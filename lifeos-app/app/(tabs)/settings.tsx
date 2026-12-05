@@ -1,9 +1,216 @@
-import { InfoCard, ScreenSurface } from '../../src/components/ScreenSurface';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
+import * as DocumentPicker from 'expo-document-picker';
+import * as FileSystem from 'expo-file-system/legacy';
+import * as Sharing from 'expo-sharing';
+import { ScreenSurface } from '../../src/components/ScreenSurface';
+import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Panel, SwitchRow, TextButton } from '../../src/components/NativeUI';
+import { defaultPreferences, defaultWorkspace, mergePreferences, normalizePreferences, normalizeWorkspace } from '../../src/core/workspace';
+import type { Preferences, Workspace } from '../../src/core/types';
+import { workspaceSync } from '../../src/services/workspace-sync';
+import { currentSnapshot, useLifeOSStore } from '../../src/store/lifeos-store';
+import { ACCENT_NAMES } from '../../src/theme/tokens';
+
+const MODULES = [
+  ['tasks', 'Tasks'], ['habits', 'Habits'], ['projects', 'Goals'], ['study', 'Study'],
+  ['focus', 'Focus timer'], ['library', 'Library'], ['notes', 'Notes'], ['finance', 'Finance'], ['calendar', 'Calendar'],
+] as const;
+type BackupPayload = { app?: string; backupVersion?: number; exportedAt?: string; workspace: unknown; preferences?: unknown };
+type KeyedRow = { id?: number | string; name?: string };
+function objectOf(value: unknown): Record<string, unknown> | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+function isBackup(value: unknown): value is BackupPayload {
+  const payload = objectOf(value);
+  if (!payload) return false;
+  const source = objectOf(payload.workspace);
+  if (!source || !Array.isArray(source.tasks) || !Array.isArray(source.habits)) return false;
+  const arrays = ['routines', 'notes', 'sessions', 'syllabus', 'transactions', 'budgets', 'resources', 'goals', 'projects', 'investments', 'assets', 'liabilities', 'exams', 'subjects'];
+  return arrays.every((key) => source[key] === undefined || Array.isArray(source[key]));
+}
+function mergeRows<T extends KeyedRow>(current: T[], incoming: T[]): T[] {
+  const result = [...current];
+  const keys = new Set(current.map((row) => String(row.id ?? row.name ?? '')));
+  for (const row of incoming) {
+    const key = String(row.id ?? row.name ?? '');
+    if (key && !keys.has(key)) { result.push(row); keys.add(key); }
+  }
+  return result;
+}
+function mergeWorkspace(current: Workspace, incoming: Workspace): Workspace {
+  return {
+    ...current,
+    tasks: mergeRows(current.tasks, incoming.tasks),
+    habits: mergeRows(current.habits, incoming.habits),
+    routines: mergeRows(current.routines, incoming.routines),
+    notes: mergeRows(current.notes, incoming.notes),
+    sessions: mergeRows(current.sessions, incoming.sessions),
+    syllabus: mergeRows(current.syllabus, incoming.syllabus),
+    transactions: mergeRows(current.transactions, incoming.transactions),
+    budgets: mergeRows(current.budgets, incoming.budgets),
+    resources: mergeRows(current.resources, incoming.resources),
+    goals: mergeRows(current.goals, incoming.goals),
+    projects: mergeRows(current.projects, incoming.projects),
+    investments: mergeRows(current.investments, incoming.investments),
+    assets: mergeRows(current.assets, incoming.assets),
+    liabilities: mergeRows(current.liabilities, incoming.liabilities),
+    exams: mergeRows(current.exams, incoming.exams),
+    subjects: [...new Set([...current.subjects, ...incoming.subjects])],
+  };
+}
 
 export default function SettingsScreen() {
-  return (
-    <ScreenSurface title="Settings" subtitle="Appearance, planning and notification preferences.">
-      <InfoCard title="Porting in progress" description="This native screen will preserve the existing LifeOS behaviour and workspace fields. No new feature areas are being introduced." />
-    </ScreenSurface>
-  );
+  const preferences = useLifeOSStore((state) => state.preferences);
+  const workspace = useLifeOSStore((state) => state.workspace);
+  const [resetDay, setResetDay] = useState(String(preferences.budgetResetDay));
+  const [target, setTarget] = useState(String(preferences.studyTargetMins));
+  const [busy, setBusy] = useState(false);
+  const [backupCounts, setBackupCounts] = useState<Record<string, number> | null>(null);
+  const [pendingBackup, setPendingBackup] = useState<{ workspace: Workspace; preferences: Preferences; fileName: string } | null>(null);
+
+  const updatePreference = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
+    void workspaceSync.updatePreferences((p) => { p[key] = value; });
+  };
+  const toggleModule = (id: string, visible: boolean) => void workspaceSync.updatePreferences((p) => {
+    p.hiddenModules = visible ? p.hiddenModules.filter((value) => value !== id) : [...new Set([...p.hiddenModules, id])];
+  });
+  const saveBudgetReset = () => {
+    const value = Math.floor(Number(resetDay));
+    if (!Number.isFinite(value) || value < 1 || value > 28) { Alert.alert('Invalid reset day', 'Choose a day from 1 to 28.'); return; }
+    void workspaceSync.updatePreferences((p) => { p.budgetResetDay = value; });
+  };
+  const saveTarget = () => {
+    const value = Math.floor(Number(target));
+    if (!Number.isFinite(value) || value < 5 || value > 1440) { Alert.alert('Invalid target', 'Set a daily study target between 5 and 1440 minutes.'); return; }
+    void workspaceSync.updatePreferences((p) => { p.studyTargetMins = value; });
+  };
+  const exportBackup = async () => {
+    setBusy(true);
+    try {
+      const snapshot = currentSnapshot();
+      const payload = { app: 'LifeOS', backupVersion: 1, exportedAt: new Date().toISOString(), workspace: snapshot.workspace, preferences: snapshot.preferences };
+      const directory = FileSystem.cacheDirectory;
+      if (!directory) throw new Error('Temporary file storage is unavailable on this device.');
+      const uri = directory + 'lifeos-workspace-backup.json';
+      await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2), { encoding: FileSystem.EncodingType.UTF8 });
+      if (!await Sharing.isAvailableAsync()) throw new Error('File sharing is not available on this device.');
+      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Export LifeOS backup' });
+    } catch (error) {
+      Alert.alert('Backup export failed', error instanceof Error ? error.message : 'Could not export the workspace backup.');
+    } finally { setBusy(false); }
+  };
+  const importBackup = async () => {
+    setBusy(true);
+    try {
+      const picked = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/json'], copyToCacheDirectory: true, multiple: false });
+      if (picked.canceled || !picked.assets[0]) return;
+      const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri, { encoding: FileSystem.EncodingType.UTF8 });
+      const parsed: unknown = JSON.parse(raw);
+      if (!isBackup(parsed)) throw new Error('This does not look like a valid LifeOS backup.');
+      const incoming = normalizeWorkspace(parsed.workspace);
+      const incomingPreferences = normalizePreferences(parsed.preferences ?? {});
+      const counts = Object.fromEntries(Object.entries(incoming).filter(([, value]) => Array.isArray(value)).map(([key, value]) => [key, (value as unknown[]).length]));
+      setBackupCounts(counts);
+      setPendingBackup({ workspace: incoming, preferences: incomingPreferences, fileName: picked.assets[0].name });
+    } catch (error) {
+      Alert.alert('Could not read backup', error instanceof Error ? error.message : 'The selected file could not be imported.');
+    } finally { setBusy(false); }
+  };
+  const applyBackup = (mode: 'replace' | 'merge') => {
+    if (!pendingBackup) return;
+    const selected = pendingBackup;
+    Alert.alert(mode === 'replace' ? 'Replace workspace?' : 'Merge backup?', mode === 'replace'
+      ? 'The current workspace and preferences will be replaced. Export a copy of the current workspace first if you may need it.'
+      : 'Current matching records will be kept. New records from the backup will be added.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: mode === 'replace' ? 'Replace' : 'Merge', style: mode === 'replace' ? 'destructive' : 'default', onPress: () => {
+        const current = currentSnapshot();
+        const next = mode === 'replace'
+          ? { workspace: selected.workspace, preferences: selected.preferences }
+          : { workspace: mergeWorkspace(current.workspace, selected.workspace), preferences: mergePreferences(current.preferences, selected.preferences) };
+        useLifeOSStore.getState().setSnapshot(next);
+        void workspaceSync.markDirty();
+        setPendingBackup(null);
+        setBackupCounts(null);
+      } },
+    ]);
+  };
+  const resetPreferences = () => Alert.alert('Reset preferences?', 'Appearance, profile and planning preferences will return to defaults. Workspace records will remain unchanged.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Reset preferences', style: 'destructive', onPress: () => void workspaceSync.updatePreferences((p) => Object.assign(p, defaultPreferences())) },
+  ]);
+  const resetWorkspace = () => Alert.alert('Reset workspace?', 'This permanently clears all workspace records from the synced workspace. Preferences remain unchanged. Export a backup first if you may need these records.', [
+    { text: 'Cancel', style: 'cancel' },
+    { text: 'Continue', style: 'destructive', onPress: () => Alert.alert('Final confirmation', 'Delete tasks, habits, notes, goals, study records, finance records and all other workspace data?', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete workspace', style: 'destructive', onPress: () => {
+        if (busy) return;
+        setBusy(true);
+        const previous = currentSnapshot();
+        useLifeOSStore.getState().setSnapshot({ workspace: defaultWorkspace(), preferences: previous.preferences });
+        void workspaceSync.markDirty().then(() => workspaceSync.flushCloud()).then((saved) => {
+          if (saved) {
+            Alert.alert('Workspace reset', 'The empty workspace was saved to your account. Your preferences were kept.');
+            return;
+          }
+          useLifeOSStore.getState().setSnapshot(previous);
+          return workspaceSync.markDirty().then(() => {
+            Alert.alert('Reset not confirmed', 'The previous workspace has been restored on this device. Reconnect and retry.');
+          });
+        }).catch((error: unknown) => {
+          useLifeOSStore.getState().setSnapshot(previous);
+          void workspaceSync.markDirty();
+          Alert.alert('Reset failed', error instanceof Error ? error.message : 'The previous workspace was restored.');
+        }).finally(() => setBusy(false));
+      } },
+    ]) },
+  ]);
+
+  return <ScreenSurface title="Settings" subtitle="Appearance, workspace preferences, module visibility and backups.">
+    <Panel title="Appearance">
+      <ChoiceField label="Theme" value={preferences.theme} options={['dark', 'light', 'system']} onChange={(v) => updatePreference('theme', v as Preferences['theme'])} />
+      <ChoiceField label="Accent colour" value={preferences.accent} options={ACCENT_NAMES} onChange={(v) => updatePreference('accent', v as Preferences['accent'])} />
+      <ChoiceField label="Density" value={preferences.density} options={['compact', 'comfortable', 'spacious']} onChange={(v) => updatePreference('density', v as Preferences['density'])} />
+      <ChoiceField label="Font size" value={preferences.font} options={['small', 'default', 'large']} onChange={(v) => updatePreference('font', v as Preferences['font'])} />
+    </Panel>
+    <Panel title="Date and time">
+      <ChoiceField label="Clock" value={preferences.clock} options={['12', '24']} onChange={(v) => updatePreference('clock', v as '12' | '24')} />
+      <ChoiceField label="Date format" value={preferences.dateFormat} options={['dmy', 'mdy', 'iso']} onChange={(v) => updatePreference('dateFormat', v as Preferences['dateFormat'])} />
+      <BodyText text="Calendar weeks start on Monday." muted size={11} />
+    </Panel>
+    <Panel title="Finance and study">
+      <Field label="Budget cycle reset day (1–28)" value={resetDay} onChangeText={setResetDay} keyboardType="numeric" />
+      <ActionButton label="Save budget reset day" onPress={saveBudgetReset} />
+      <Field label="Daily study target (minutes)" value={target} onChangeText={setTarget} keyboardType="numeric" />
+      <ActionButton label="Save study target" onPress={saveTarget} />
+    </Panel>
+    <Panel title="Dashboard summaries">
+      <SwitchRow label="Today's tasks" value={preferences.summaries.tasks} onChange={(v) => updatePreference('summaries', { ...preferences.summaries, tasks: v })} />
+      <SwitchRow label="Study progress" value={preferences.summaries.study} onChange={(v) => updatePreference('summaries', { ...preferences.summaries, study: v })} />
+      <SwitchRow label="Habits" value={preferences.summaries.habits} onChange={(v) => updatePreference('summaries', { ...preferences.summaries, habits: v })} />
+    </Panel>
+    <Panel title="Module visibility">
+      <BodyText text="Hidden modules remain in your workspace. Their data is not deleted." muted size={11} />
+      {MODULES.map(([id, label]) => <SwitchRow key={id} label={label} value={!preferences.hiddenModules.includes(id)} onChange={(visible) => toggleModule(id, visible)} />)}
+    </Panel>
+    <Panel title="Backup and restore">
+      <BodyText text="Export a JSON copy of the whole workspace. Import validates the file and shows its record counts before you merge or replace." muted />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <ActionButton label={busy ? 'Working…' : 'Export backup'} disabled={busy} onPress={() => void exportBackup()} />
+        <ActionButton label={busy ? 'Working…' : 'Import backup'} variant="secondary" disabled={busy} onPress={() => void importBackup()} />
+      </View>
+      {pendingBackup ? <>
+        <BodyText text={`Validated backup: ${pendingBackup.fileName}`} strong />
+        <BodyText text={`Imported ${Object.values(backupCounts ?? {}).reduce((a, b) => a + b, 0)} records across ${Object.keys(backupCounts ?? {}).length} categories. Current workspace: ${workspace.tasks.length} tasks, ${workspace.habits.length} habits.`} muted />
+        <ActionButton label="Merge new records (keep existing)" onPress={() => applyBackup('merge')} />
+        <ActionButton label="Replace entire workspace" variant="danger" onPress={() => applyBackup('replace')} />
+        <TextButton label="Cancel restore" onPress={() => { setPendingBackup(null); setBackupCounts(null); }} />
+      </> : <EmptyState text="No backup selected." />}
+    </Panel>
+    <Panel title="Reset options">
+      <BodyText text="Resetting preferences leaves your records untouched. Resetting the workspace requires two confirmations and a confirmed cloud save; otherwise the previous local snapshot is restored." muted />
+      <ActionButton label="Reset preferences" variant="secondary" onPress={resetPreferences} />
+      <ActionButton label="Reset workspace" variant="danger" disabled={busy} onPress={resetWorkspace} />
+    </Panel>
+  </ScreenSurface>;
 }
