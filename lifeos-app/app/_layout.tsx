@@ -123,7 +123,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (Platform.OS !== 'android' || !userId || !isReady || focusTimer.mode !== 'countdown' || !focusTimer.running || !focusTimer.startedAt) {
-      void cancelFocusCompletionNotification();
+      void cancelFocusCompletionNotification().catch(() => undefined);
       return;
     }
     const elapsed = Math.floor((Date.now() - focusTimer.startedAt) / 1000);

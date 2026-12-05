@@ -80,27 +80,37 @@ export function refreshAndroidReminders(
   return task;
 }
 
-export async function scheduleFocusCompletionNotification(seconds: number): Promise<void> {
-  if (Platform.OS !== 'android') return;
-  await ensureAndroidNotificationChannel();
-  await cancelKind('focus');
-  if (!Number.isFinite(seconds) || seconds <= 0) return;
-  const permission = await Notifications.getPermissionsAsync();
-  if (!permission.granted) return;
-  await Notifications.scheduleNotificationAsync({
-    content: {
-      title: 'Focus session complete',
-      body: 'Your countdown has finished.',
-      data: { lifeosKind: 'focus' },
-    },
-    trigger: {
-      type: Notifications.SchedulableTriggerInputTypes.DATE,
-      date: new Date(Date.now() + Math.ceil(seconds) * 1000),
-      channelId: CHANNEL_ID,
-    },
+let focusQueue: Promise<void> = Promise.resolve();
+
+function enqueueFocusTask(task: () => Promise<void>): Promise<void> {
+  const next = focusQueue.then(task);
+  focusQueue = next.catch(() => undefined);
+  return next;
+}
+
+export function scheduleFocusCompletionNotification(seconds: number): Promise<void> {
+  return enqueueFocusTask(async () => {
+    if (Platform.OS !== 'android') return;
+    await ensureAndroidNotificationChannel();
+    await cancelKind('focus');
+    if (!Number.isFinite(seconds) || seconds <= 0) return;
+    const permission = await Notifications.getPermissionsAsync();
+    if (!permission.granted) return;
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: 'Focus session complete',
+        body: 'Your countdown has finished.',
+        data: { lifeosKind: 'focus' },
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: new Date(Date.now() + Math.ceil(seconds) * 1000),
+        channelId: CHANNEL_ID,
+      },
+    });
   });
 }
 
-export async function cancelFocusCompletionNotification(): Promise<void> {
-  await cancelKind('focus');
+export function cancelFocusCompletionNotification(): Promise<void> {
+  return enqueueFocusTask(async () => { await cancelKind('focus'); });
 }
