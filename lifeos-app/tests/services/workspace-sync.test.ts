@@ -211,6 +211,34 @@ describe('WorkspaceSyncService', () => {
     await service.deactivate();
   });
 
+  it('reloads a conflicting remote revision and retries with both devices’ independent additions', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Shared base')], 4));
+    harness.setRpcOverride(async (args) => {
+      if (harness.calls.length === 1) {
+        harness.setRow(remoteRow([task(1, 'Shared base'), task(3, 'Laptop addition')], 5));
+        return { data: [{ saved: false, new_revision: null }], error: null };
+      }
+      const nextRevision = (harness.getRow()?.revision ?? 0) + 1;
+      harness.setRow({
+        data: args.p_data as TestRow['data'],
+        updated_at: '2026-12-05T10:02:00.000Z',
+        revision: nextRevision,
+      });
+      return { data: [{ saved: true, new_revision: nextRevision }], error: null };
+    });
+
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    await service.updateWorkspace((workspace) => { workspace.tasks.push(task(2, 'Phone addition')); });
+    await expect(service.flushCloud()).resolves.toBe(true);
+    expect(harness.calls).toHaveLength(2);
+    expect(harness.calls[1]?.p_expected_revision).toBe(5);
+    const saved = (harness.calls[1]?.p_data as TestRow['data']).workspace;
+    expect(saved.tasks.map((item) => item.id).sort()).toEqual([1, 2, 3]);
+    expect(harness.getRow()?.revision).toBe(6);
+    await service.deactivate();
+  });
+
   it('retains failed offline writes in the per-user queue and flushes them after reconnect', async () => {
     const harness = createHarness(remoteRow([task(1, 'Base')], 2));
     const service = new WorkspaceSyncService(harness.client, harness.cache);
