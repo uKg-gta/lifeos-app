@@ -53,7 +53,7 @@ describe('native UI interactions', () => {
       </>,
     );
 
-    const actionStyle = screen.getByRole('button', { name: 'Save' }).props.style({ pressed: false });
+    const actionStyle = screen.getByRole('button', { name: 'Save' }).props.style;
     expect(StyleSheet.flatten(actionStyle).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Daily' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByLabelText('Target').props.style).minHeight).toBeGreaterThanOrEqual(44);
