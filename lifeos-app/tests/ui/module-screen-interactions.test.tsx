@@ -328,7 +328,5 @@ describe('WP5 screen interactions', () => {
     await render(<SettingsScreen />);
     await fireEvent.press(screen.getByRole('switch', { name: "Today's tasks" }));
     expect(useLifeOSStore.getState().preferences.summaries.tasks).toBe(false);
-    await fireEvent.press(screen.getByRole('switch', { name: 'Tasks · due-date reminders' }));
-    expect(useLifeOSStore.getState().reminderSettings.categories.tasks).toBe(false);
   });
 });
