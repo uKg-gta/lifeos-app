@@ -50,14 +50,16 @@ export default function StudyScreen() {
   };
 
   useEffect(() => {
-    if (examName !== 'Semester 5' || workspace.syllabus.some((item) => item.exam === examName && item.subject)) return;
+    if (examName !== 'Semester 5') return;
+    const existingForExam = new Set(workspace.syllabus.filter((item) => item.exam === examName && item.subject).map((item) => item.subject));
     const assignedElsewhere = new Set(workspace.syllabus.filter((item) => item.exam && item.exam !== examName && item.subject).map((item) => item.subject));
     const legacySubjects = [...new Set([...workspace.subjects, ...workspace.sessions.filter((item) => item.exam === examName).map((item) => item.subject)])]
-      .filter((subject) => Boolean(subject) && !assignedElsewhere.has(subject));
+      .filter((subject) => Boolean(subject) && !assignedElsewhere.has(subject) && !existingForExam.has(subject));
     if (legacySubjects.length) {
       void workspaceSync.updateWorkspace((w) => {
-        if (w.syllabus.some((item) => item.exam === examName && item.subject)) return;
-        legacySubjects.forEach((subject) => w.syllabus.push({
+        const existing = new Set(w.syllabus.filter((item) => item.exam === examName && item.subject).map((item) => item.subject));
+        const assignedElsewhere = new Set(w.syllabus.filter((item) => item.exam && item.exam !== examName && item.subject).map((item) => item.subject));
+        legacySubjects.filter((subject) => !existing.has(subject) && !assignedElsewhere.has(subject)).forEach((subject) => w.syllabus.push({
           id: createRecordId(), subject, topic: '', status: 'Not started', revisions: 0, exam: examName,
         }));
       });
