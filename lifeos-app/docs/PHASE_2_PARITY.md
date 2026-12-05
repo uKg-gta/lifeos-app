@@ -36,7 +36,7 @@ This branch ports the existing LifeOS workflows into Expo and React Native. It d
 
 ## Completion gate — still required before Phase 2 is declared complete
 
-- [ ] GitHub Actions passes Expo compatibility, TypeScript, ESLint, Vitest and Expo web export on this branch.
+- [x] GitHub Actions passes Expo compatibility, TypeScript, ESLint, all 32 Vitest tests and Expo web export on this branch ([run #52](https://github.com/uKg-gta/lifeos-app/actions/runs/47550744211), revision `d27846d6`).
 - [ ] Run the app and manually walk through each screen and its create/edit/delete/filter/toggle flows.
 - [ ] Compare all 16 workspace collections and preferences with a real existing account without editing or deleting its records.
 - [ ] Verify auth, sign-out, account switching, offline cache, revision protection and realtime sync on multiple clients.
