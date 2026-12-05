@@ -42,3 +42,10 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 - Core tests are deterministic and pass explicit dates/timestamps instead of depending on the machine clock.
 - React Native Testing Library 14.1.1, Test Renderer 1.3.0 and vitest-native 0.14.0 now run the UI tests under the existing Vitest 4 toolchain. RNTL v14 render and event calls are awaited. These tests do not replace physical-device or screen-reader QA.
 - Native backup merge now updates matching records and appends new records, matching the original web backup contract. It preserves existing unknown fields not overwritten by the imported record.
+
+## WP4 data integrity
+
+- `tests/core/workspace.test.ts` exercises all 16 persisted collections in one JSON serialize/reload/normalize fixture, including unknown fields on records, nested routine steps, goal subgoals/timeline entries, top-level workspace fields, timer extensions and sync tombstones.
+- `tests/services/workspace-cache.test.ts` verifies account-keyed cache isolation, JSON roundtrips of unknown fields and rejection of malformed cache payloads.
+- `tests/services/workspace-sync.test.ts` covers account switching with two independently cached users, tombstone hydration/merge/cloud persistence, failed-write queue retention and successful reconnect flush, in addition to the existing revision, Realtime and multi-device merge cases.
+- Normalization validates known fields but spreads each incoming record before overriding those known fields, so additive server fields survive native reads and subsequent writes. No database schema, RPC, RLS policy or existing user data is changed.
