@@ -36,7 +36,7 @@ The `main` branch contains the port of existing LifeOS workflows into Expo and R
 
 ## Remaining completion gate before release readiness
 
-- [x] GitHub Actions passes Expo compatibility, TypeScript, ESLint, all 75 Vitest tests across 23 files and Expo web export on `main` (run [#71](https://github.com/uKg-gta/lifeos-app/actions/runs/47558741715), revision `cc784b3`).
+- [x] GitHub Actions passes Expo compatibility, TypeScript, ESLint, all 81 Vitest tests across 26 files and Expo web export on `main` (run [#74](https://github.com/uKg-gta/lifeos-app/actions/runs/47559591488), revision `4ade7d6`).
 - [ ] Run the app and manually walk through each screen and its create/edit/delete/filter/toggle flows.
 - [ ] Compare all 16 workspace collections and preferences with a real existing account without editing or deleting its records.
 - [ ] Verify auth, sign-out, account switching, offline cache, revision protection and realtime sync on multiple clients.

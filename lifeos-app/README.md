@@ -35,7 +35,7 @@ npm test
 npx expo export --platform web
 ```
 
-The root GitHub Actions workflow runs these checks on pushes to `main`. The latest run (#71, commit `cc784b3`) passed Expo compatibility, TypeScript, ESLint, 75 tests across 23 files, and the Expo web export. A successful static check does not replace verification with a real existing account or physical devices.
+The root GitHub Actions workflow runs these checks on pushes to `main`. The latest run (#74, commit `4ade7d6`) passed Expo compatibility, TypeScript, ESLint, 81 tests across 26 files, and the Expo web export. A successful static check does not replace verification with a real existing account or physical devices.
 
 ## Data compatibility
 

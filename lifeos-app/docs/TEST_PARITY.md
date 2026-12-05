@@ -9,7 +9,7 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 | `study-page.test.js` | `tests/core/study-utils.test.ts` | Ported study totals and syllabus progress; screen interactions are covered in WP5 |
 | `study-utils.test.js` | `tests/core/date-format-study.test.ts`, `tests/core/study-utils.test.ts` | Ported formatting, progress text, session totals and weekly target |
 | `study-target-correctness.test.js` | `tests/core/study-target-correctness.test.ts` | Ported daily/weekly target arithmetic and current-week boundaries |
-| `study-target-location.test.js` | `tests/ui/study-target-location.test.tsx` | Adapted to assert the target editor is in Settings, not the Study screen; WP5 render test |
+| `study-target-location.test.js` | `tests/ui/study-target-location.test.tsx` | Ported and running: asserts the target editor is in Settings, not the Study screen |
 | `finance-page.test.js` | `tests/core/finance-utils.test.ts` | Ported budget reset cycles, historical transaction filtering, usage and net worth |
 | `focus-timer.test.js` | `tests/core/focus-utils.test.ts` | Ported timestamp-based elapsed time, countdown completion and custom activity logging |
 | `library-page.test.js` | `tests/core/library-utils.test.ts` | Ported title/author/type search, type/status filters and pinned ordering |
@@ -27,8 +27,8 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 | `system-theme.test.js` | `tests/core/theme.test.ts` | Ported system/dark/light theme resolution |
 | `push-notifications.test.js` | `tests/core/reminders.test.ts` | Adapted to native local scheduling; server push remains proposal-only |
 | `reliability.test.js` | `tests/core/sync-core.test.ts`, `tests/services/workspace-sync.test.ts` | Ported merge, revision, stale acknowledgement, tombstone and offline queue invariants |
-| `mobile-accessibility.test.js` | `tests/ui/mobile-accessibility.test.tsx` | Adapted to React Native roles, labels, touch targets and font scaling; WP5 render test |
-| `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Additional native adaptation for the shared Sheet component; WP5 render test |
+| `mobile-accessibility.test.js` | `tests/ui/mobile-accessibility.test.tsx` | Ported and running: asserts accessible input labels and button/switch roles; physical touch-target, screen-reader and font-scaling checks remain manual |
+| `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Partial port: covers shared ActionButton, ChoiceField and SwitchRow interactions; Sheet modal and Escape-close behavior remain manual |
 | `app-boot.test.js` | Not applicable | Browser script boot order is not used by Expo Router |
 | `cloud-only.test.js` | Not applicable; see `tests/services/workspace-sync.test.ts` | The old online-only runtime is intentionally replaced by the native offline queue; service tests cover the new contract |
 | `csp.test.js` | Not applicable | Browser Content Security Policy does not govern the native app |
@@ -40,5 +40,5 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 ## Notes
 
 - Core tests are deterministic and pass explicit dates/timestamps instead of depending on the machine clock.
-- The UI-only adaptations are intentionally assigned to WP5, where React Native Testing Library is added. They are not represented as completed until those tests exist and run.
+- React Native Testing Library 14.1.1, Test Renderer 1.3.0 and vitest-native 0.14.0 now run the UI tests under the existing Vitest 4 toolchain. RNTL v14 render and event calls are awaited. These tests do not replace physical-device or screen-reader QA.
 - Native backup merge now updates matching records and appends new records, matching the original web backup contract. It preserves existing unknown fields not overwritten by the imported record.
