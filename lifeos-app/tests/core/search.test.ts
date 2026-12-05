@@ -30,6 +30,12 @@ describe('global workspace search', () => {
     expect(searchWorkspace(workspace, 'political science')[0]).toMatchObject({ key: 'syllabus-3', title: 'Federalism', category: 'Syllabus', route: '/study' });
   });
 
+  it('searches syllabus entries by their owning exam name', () => {
+    const workspace = defaultWorkspace();
+    workspace.syllabus.push({ id: 30, subject: 'Political Science', topic: 'Federalism', status: 'Not started', revisions: 0, exam: 'CUET PG' });
+    expect(searchWorkspace(workspace, 'cuet pg')[0]).toMatchObject({ key: 'syllabus-30', title: 'Federalism', category: 'Syllabus', route: '/study' });
+  });
+
   it('searches library titles and authors', () => {
     const workspace = defaultWorkspace();
     workspace.resources.push({ id: 4, title: 'The Republic', author: 'Plato', type: 'Books', status: 'Reading', rating: null, pinned: false });
