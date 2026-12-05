@@ -17,10 +17,10 @@ describe('backup parsing and merge', () => {
   it('counts all present collections and updates matching IDs while appending new rows', () => {
     const counts = backupRecordCounts({ tasks: [{ id: 1 }], habits: [], routines: [{ id: 2 }] });
     expect(counts).toEqual({ tasks: 1, habits: 0, routines: 1 });
-    const currentRows: Array<Record<string, unknown>> = [
+    const currentRows: Record<string, unknown>[] = [
       { id: 1, title: 'Old', localField: 'preserve' }, { id: 2, title: 'Keep' },
     ];
-    const importedRows: Array<Record<string, unknown>> = [
+    const importedRows: Record<string, unknown>[] = [
       { id: 1, title: 'Imported', importedField: true }, { id: 3, title: 'New' },
     ];
     const merged = mergeBackupRows(currentRows, importedRows);

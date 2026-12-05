@@ -31,7 +31,7 @@ export default function FocusScreen() {
   }, [timer.running, timer.startedAt, timer.remaining]);
 
   const currentTime = now || timer.startedAt || 0;
-  const seconds = focusTimerSeconds(timer, currentTime || Date.now());
+  const seconds = focusTimerSeconds(timer, currentTime);
   const minutes = Math.max(1, Math.round(Number(durationInput)) || Math.round(timer.duration / 60) || 25);
   const updateTimer = (update: (current: FocusTimer) => void) => workspaceSync.updateWorkspace((w) => { update(w.timer); });
 
