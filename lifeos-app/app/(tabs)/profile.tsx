@@ -8,6 +8,7 @@ import { supabase } from '../../src/services/supabase';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { useThemeTokens } from '../../src/theme/use-theme';
+import { normalizeProfileText } from '../../src/core/profile-utils';
 
 const AVATARS = ['UG', 'U', 'L', '⭐', '◉', '📚', '🎯', '🌱'];
 export default function ProfileScreen() {
@@ -20,8 +21,8 @@ export default function ProfileScreen() {
   const [working, setWorking] = useState(false);
   const saveProfile = () => {
     void workspaceSync.updatePreferences((p) => {
-      p.name = name.trim().slice(0, 60);
-      p.motto = motto.trim().slice(0, 120);
+      p.name = normalizeProfileText(name, 60);
+      p.motto = normalizeProfileText(motto, 120);
       p.avatar = avatar;
     });
   };

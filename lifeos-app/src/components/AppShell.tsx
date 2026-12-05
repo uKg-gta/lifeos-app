@@ -16,6 +16,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLifeOSStore } from '../store/lifeos-store';
 import { useThemeTokens } from '../theme/use-theme';
 import { searchWorkspace } from '../core/search';
+import { toggledTheme } from '../core/profile-utils';
 import { SyncIndicator } from './SyncIndicator';
 import { workspaceSync } from '../services/workspace-sync';
 
@@ -87,7 +88,7 @@ export function AppShell() {
     router.push({ pathname: route, params: { quickAdd: type } } as never);
   };
   const toggleTheme = () => {
-    void workspaceSync.updatePreferences((prefs) => { prefs.theme = theme.mode === 'dark' ? 'light' : 'dark'; });
+    void workspaceSync.updatePreferences((prefs) => { prefs.theme = toggledTheme(theme.mode); });
   };
   const toggleSidebar = () => {
     void workspaceSync.updatePreferences((prefs) => { prefs.sidebarCollapsed = !prefs.sidebarCollapsed; });

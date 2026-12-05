@@ -5,6 +5,7 @@ import { BodyText, EmptyState, Metric, Panel, RecordRow, TextButton } from '../.
 import { dayKey, weekdayKey, fullDateLabel } from '../../src/core/date-utils';
 import { formatMinutes, formatRupees, priorityWeight } from '../../src/core/format-utils';
 import { formatDuration } from '../../src/core/study-utils';
+import { profileGreeting } from '../../src/core/profile-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { useThemeTokens } from '../../src/theme/use-theme';
@@ -28,7 +29,7 @@ export default function HomeScreen() {
   const expenseBreakdown = Object.entries(todayExpenses.reduce<Record<string, number>>((acc, item) => {
     const key = item.category || 'Other'; acc[key] = (acc[key] ?? 0) + item.amount; return acc;
   }, {})).map(([key, value]) => `${key}: ${formatRupees(value)}`).join(' · ');
-  const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening';
+  const greeting = profileGreeting(preferences.name);
   const completeTask = (id: number) => void workspaceSync.updateWorkspace((w) => {
     const task = w.tasks.find((item) => item.id === id);
     if (task) task.status = task.status === 'done' ? 'todo' : 'done';
@@ -41,7 +42,7 @@ export default function HomeScreen() {
     habit.doneDate = habit.history.includes(today) ? today : '';
   });
 
-  return <ScreenSurface title={`${greeting}${preferences.name ? `, ${preferences.name.trim()}` : ''}.`} subtitle={fullDateLabel(new Date(), preferences.dateFormat) + ' · A little progress, every day.'}>
+  return <ScreenSurface title={`${greeting}.`} subtitle={fullDateLabel(new Date(), preferences.dateFormat) + ' · A little progress, every day.'}>
     <Panel title="Today's progress">
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <View style={{ width: 94, height: 94, borderRadius: 48, borderWidth: 9, borderColor: score === null ? theme.surfaceHighest : theme.mint, alignItems: 'center', justifyContent: 'center' }}>
