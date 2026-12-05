@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -24,9 +24,9 @@ const taskViewLabel = (view: TaskView, count: number) => `${view === 'none' ? 'N
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
   const params = useLocalSearchParams<{ q?: string }>();
+  const router = useRouter();
   const [view, setView] = useState<TaskView>('today');
-  const [query, setQuery] = useState(typeof params.q === 'string' ? params.q : '');
-  useEffect(() => { if (typeof params.q === 'string') setQuery(params.q); }, [params.q]);
+  const query = typeof params.q === 'string' ? params.q : '';
   const [priority, setPriority] = useState('All');
   const [editing, setEditing] = useState<Task | null>(null);
   const [open, setOpen] = useState(false);
@@ -93,7 +93,7 @@ export default function TasksScreen() {
     <Panel title="Task views">
       <ChoiceField value={taskViewLabel(view, counts[view])} options={VIEWS.map((key) => taskViewLabel(key, counts[key]))}
         onChange={(value) => setView(VIEWS.find((key) => taskViewLabel(key, counts[key]) === String(value)) ?? 'today')} />
-      <Field label="Search tasks" value={query} onChangeText={setQuery} placeholder="Search title or category" />
+      <Field label="Search tasks" value={query} onChangeText={(value) => router.setParams({ q: value })} placeholder="Search title or category" />
       <ChoiceField label="Priority" value={priority} options={['All', 'High', 'Medium', 'Low']} onChange={(value) => setPriority(String(value))} />
     </Panel>
     <Panel title={`${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} tasks`}>
