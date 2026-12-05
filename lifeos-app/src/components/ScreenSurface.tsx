@@ -17,8 +17,8 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
     keyboardShouldPersistTaps="handled">
     <View style={styles.headingRow}>
       <View style={styles.headingCopy}>
-        <Text accessibilityRole="header" style={[styles.title, { color: theme.text, fontSize: 30 * fontScale }]}>{title}</Text>
-        {subtitle ? <Text style={[styles.subtitle, { color: theme.muted, fontSize: 14 * fontScale }]}>{subtitle}</Text> : null}
+        <Text accessibilityRole="header" allowFontScaling style={[styles.title, { color: theme.text, fontSize: 30 * fontScale }]}>{title}</Text>
+        {subtitle ? <Text allowFontScaling style={[styles.subtitle, { color: theme.muted, fontSize: 14 * fontScale }]}>{subtitle}</Text> : null}
       </View>
       {right}
     </View>
@@ -28,8 +28,8 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
 export function InfoCard({ title, description }: { title: string; description: string }) {
   const theme = useThemeTokens();
   return <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-    <Text style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
-    <Text style={[styles.cardDescription, { color: theme.muted }]}>{description}</Text>
+    <Text accessibilityRole="header" allowFontScaling style={[styles.cardTitle, { color: theme.text }]}>{title}</Text>
+    <Text allowFontScaling style={[styles.cardDescription, { color: theme.muted }]}>{description}</Text>
   </View>;
 }
 const styles = StyleSheet.create({
