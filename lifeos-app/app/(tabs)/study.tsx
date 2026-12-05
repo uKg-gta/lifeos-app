@@ -6,6 +6,7 @@ import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, 
 import { dayKey, examDaysLeft } from '../../src/core/date-utils';
 import { formatMinutes } from '../../src/core/format-utils';
 import { studyTotals, syllabusProgress } from '../../src/core/study-utils';
+import { validateStudySessionInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Exam, StudySession, SyllabusItem } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -134,13 +135,13 @@ export default function StudyScreen() {
     { text: 'Delete', style: 'destructive', onPress: () => void workspaceSync.updateWorkspace((w) => { w.syllabus = w.syllabus.filter((x) => x.id !== topic.id); }) },
   ]);
   const saveSession = () => {
-    const minutes = Math.round(Number(sessionMinutes));
-    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) { Alert.alert('Check duration', 'Enter a duration from 1 to 1440 minutes.'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) { Alert.alert('Check date', 'Use YYYY-MM-DD format.'); return; }
+    const result = validateStudySessionInput(sessionMinutes, sessionDate);
+    if (!result.ok) { Alert.alert('Check study session', result.error); return; }
+    const { minutes, date } = result.value;
     const custom = customActivity.trim();
     void workspaceSync.updateWorkspace((w) => w.sessions.unshift({
       id: createRecordId(), subject: custom ? '' : sessionSubject, topic: custom || sessionTopic.trim(),
-      minutes, date: sessionDate, type: sessionType, exam: custom ? '' : examName || '',
+      minutes, date, type: sessionType, exam: custom ? '' : examName || '',
     }));
     setSheet(null); setSessionTopic(''); setCustomActivity('');
   };

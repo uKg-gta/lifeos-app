@@ -5,6 +5,7 @@ import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, 
 import { createRecordId } from '../../src/core/sync-core';
 import type { Goal } from '../../src/core/types';
 import { goalCounts, goalProgress } from '../../src/core/goal-utils';
+import { validateGoalInput } from '../../src/core/entry-validation';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -33,7 +34,8 @@ export default function GoalsScreen() {
     setSubgoalsText((item?.subgoals ?? []).map((step) => step.text).join('\n')); setFormOpen(true);
   };
   const saveGoal = () => {
-    if (!title.trim()) { Alert.alert('Goal required', 'Enter a goal name.'); return; }
+    const result = validateGoalInput(title);
+    if (!result.ok) { Alert.alert('Goal required', result.error); return; }
     const lines = subgoalsText.split('\n').map((line) => line.trim()).filter(Boolean);
     void workspaceSync.updateWorkspace((w) => {
       const existing = editing ? w.goals.find((item) => item.id === editing.id) : null;
@@ -46,7 +48,7 @@ export default function GoalsScreen() {
       });
       const timeline = existing?.timeline ?? [];
       timeline.unshift({ date: new Date().toISOString(), text: existing ? 'Goal details updated' : 'Goal created' });
-      const data = { title: title.trim(), area, date: date.trim(), status: status as Goal['status'], desc, subgoals: nextSteps, timeline };
+      const data = { title: result.value.title, area, date: date.trim(), status: status as Goal['status'], desc, subgoals: nextSteps, timeline };
       if (existing) Object.assign(existing, data);
       else w.goals.push({ id: createRecordId(), ...data });
     });

@@ -5,6 +5,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import { budgetCycleLabel as cycleLabel, budgetCycleStart as cycleStart, budgetUsage, financeCycles, financeSummary, transactionDate, transactionsForCycle } from '../../src/core/finance-utils';
+import { validateBudgetInput, validateNonNegativeValue, validateTransactionInput } from '../../src/core/entry-validation';
 import { formatRupees } from '../../src/core/format-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Asset, Budget, Investment, Liability, Transaction } from '../../src/core/types';
@@ -85,19 +86,18 @@ export default function FinanceScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveEntry = () => {
-    const amountValue = Number(amount);
     if (kind === 'transaction') {
-      if (!title.trim() || !Number.isFinite(amountValue) || amountValue <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        Alert.alert('Invalid transaction', 'Enter a description, positive amount and valid date.'); return;
-      }
+      const result = validateTransactionInput(title, amount, date);
+      if (!result.ok) { Alert.alert('Invalid transaction', result.error); return; }
       void workspaceSync.updateWorkspace((w) => {
-        const data = { title: title.trim(), amount: amountValue, type: txnType, category, date };
+        const data = { title: result.value.title, amount: result.value.amount, type: txnType, category, date: result.value.date };
         const row = editing ? w.transactions.find((x) => x.id === (editing as Transaction).id) : null;
         if (row) Object.assign(row, data); else w.transactions.push({ id: createRecordId(), ...data });
       });
     } else if (kind === 'budget') {
-      const limit = Number(budgetLimit), budgetName = name.trim();
-      if (!budgetName || !Number.isFinite(limit) || limit <= 0) { Alert.alert('Invalid budget', 'Enter a category and positive monthly limit.'); return; }
+      const result = validateBudgetInput(name, budgetLimit);
+      if (!result.ok) { Alert.alert('Invalid budget', result.error); return; }
+      const { name: budgetName, limit } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const oldName = (editing as Budget | null)?.name;
         const row = oldName ? w.budgets.find((x) => x.name === oldName) : null;
@@ -107,27 +107,32 @@ export default function FinanceScreen() {
         else w.budgets.push({ name: budgetName, total: limit, used: 0 });
       });
     } else if (kind === 'asset') {
-      if (!name.trim() || !Number.isFinite(amountValue) || amountValue < 0) { Alert.alert('Invalid asset', 'Enter a name and non-negative value.'); return; }
+      const result = validateNonNegativeValue(name, amount, 'asset value');
+      if (!result.ok) { Alert.alert('Invalid asset', result.error); return; }
+      const { name: assetName, amount: assetValue } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.assets.find((x) => x.id === (editing as Asset).id) : null;
-        const data = { name: name.trim(), type: entryType, value: amountValue };
+        const data = { name: assetName, type: entryType, value: assetValue };
         if (row) Object.assign(row, data); else w.assets.push({ id: createRecordId(), ...data });
       });
     } else if (kind === 'investment') {
-      const investedAmount = Number(invested), currentAmount = Number(currentValue);
-      if (!name.trim() || !Number.isFinite(investedAmount) || !Number.isFinite(currentAmount) || investedAmount < 0 || currentAmount < 0) {
-        Alert.alert('Invalid investment', 'Enter a name and non-negative invested/current values.'); return;
-      }
+      const investedResult = validateNonNegativeValue(name, invested, 'invested value');
+      const currentResult = validateNonNegativeValue(name, currentValue, 'current value');
+      if (!investedResult.ok || !currentResult.ok) { Alert.alert('Invalid investment', 'Enter a name and non-negative invested/current values.'); return; }
+      const investedAmount = investedResult.value.amount, currentAmount = currentResult.value.amount;
+      const investmentName = investedResult.value.name;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.investments.find((x) => x.id === (editing as Investment).id) : null;
-        const data = { name: name.trim(), type: entryType, units: units.trim(), invested: investedAmount, currentValue: currentAmount, date };
+        const data = { name: investmentName, type: entryType, units: units.trim(), invested: investedAmount, currentValue: currentAmount, date };
         if (row) Object.assign(row, data); else w.investments.push({ id: createRecordId(), ...data });
       });
     } else {
-      if (!name.trim() || !Number.isFinite(amountValue) || amountValue < 0) { Alert.alert('Invalid liability', 'Enter a name and non-negative amount.'); return; }
+      const result = validateNonNegativeValue(name, amount, 'liability amount');
+      if (!result.ok) { Alert.alert('Invalid liability', result.error); return; }
+      const { name: liabilityName, amount: liabilityAmount } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.liabilities.find((x) => x.id === (editing as Liability).id) : null;
-        const data = { name: name.trim(), type: entryType.trim(), amount: amountValue };
+        const data = { name: liabilityName, type: entryType.trim(), amount: liabilityAmount };
         if (row) Object.assign(row, data); else w.liabilities.push({ id: createRecordId(), ...data });
       });
     }

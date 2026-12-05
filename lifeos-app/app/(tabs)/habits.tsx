@@ -5,6 +5,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import { habitDoneOn, habitHistory, habitScheduledOn, habitStreak, habitStats } from '../../src/core/habit-utils';
+import { validateHabitInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Habit } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -37,10 +38,10 @@ export default function HabitsScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveHabit = () => {
-    if (!name.trim()) { Alert.alert('Habit required', 'Enter a name for this habit.'); return; }
-    if (frequency === 'selected' && !days.length) { Alert.alert('Choose days', 'Select at least one day for this habit.'); return; }
+    const result = validateHabitInput(name, frequency, days);
+    if (!result.ok) { Alert.alert('Habit required', result.error); return; }
     void workspaceSync.updateWorkspace((w) => {
-      const data = { name: name.trim(), icon, frequency, days: frequency === 'selected' ? [...days].sort((a,b)=>a-b) : [], history: editing ? habitHistory(editing) : [], doneDate: editing?.doneDate ?? '' };
+      const data = { name: result.value.name, icon, frequency, days: frequency === 'selected' ? result.value.days.sort((a, b) => a - b) : [], history: editing ? habitHistory(editing) : [], doneDate: editing?.doneDate ?? '' };
       if (editing) {
         const current = w.habits.find((item) => item.id === editing.id);
         if (current) Object.assign(current, data);

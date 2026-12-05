@@ -5,6 +5,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey, addDays } from '../../src/core/date-utils';
 import { filterTasks, taskBucketCounts, type TaskBucket } from '../../src/core/task-utils';
+import { validateTaskInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Task, TaskDate, Priority } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -62,19 +63,9 @@ export default function TasksScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveTask = () => {
-    const name = title.trim();
-    if (!name) { Alert.alert('Task required', 'Enter a task title before saving.'); return; }
-    let finalDue = '';
-    const finalDate: TaskDate = dateMode;
-    if (dateMode === 'today') finalDue = today;
-    else if (dateMode === 'tomorrow') finalDue = dayKey(addDays(1));
-    else if (dateMode === 'later') {
-      const valid = /^\d{4}-\d{2}-\d{2}$/.test(due);
-      if (!valid || (!editing && due < today)) { Alert.alert('Check due date', 'Choose a valid date. New tasks must be dated today or later.'); return; }
-      finalDue = due;
-    }
-    const minutes = Math.floor(Number(estimate) || 0);
-    if (minutes < 0 || minutes > 1440) { Alert.alert('Invalid estimate', 'Enter an estimate between 0 and 1440 minutes.'); return; }
+    const result = validateTaskInput(title, dateMode, due, estimate, today, dayKey(addDays(1)), Boolean(editing));
+    if (!result.ok) { Alert.alert('Check task', result.error); return; }
+    const { title: name, date: finalDate, due: finalDue, estimate: minutes } = result.value;
     void workspaceSync.updateWorkspace((workspace) => {
       const data = { title: name, date: finalDate, due: finalDue, priority: taskPriority, category, estimate: minutes };
       if (editing) {
