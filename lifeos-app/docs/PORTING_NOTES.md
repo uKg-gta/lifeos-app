@@ -193,47 +193,26 @@ The repository test command is `npm test` (`node --test`); `jsdom` is the only d
 
 Port pure functions to TypeScript and preserve their observable results. Existing tests should be ported to Jest or Vitest; add native integration tests for auth state, local cache queue, realtime merge, and stale remote revision protection. Browser-specific markup/CSS assertions should become native component/accessibility tests rather than be copied verbatim.
 
-## 7. Feature-parity checklist
+## 7. Current feature-parity status
 
-Status at the current implementation snapshot: foundation scaffolding and core TypeScript port are authored. Screen parity and release checks remain incomplete; boxes are ticked only when the item has been implemented and verified, not merely scaffolded.
+The original discovery checklist below was superseded by [PHASE_2_PARITY.md](PHASE_2_PARITY.md), which is the authoritative screen-by-screen implementation map and remaining completion gate.
 
-- [ ] Auth: Google sign-in, session restore/refresh, account switch, sign-out flush guard.
-- [x] Typed workspace model and normalizer authored for all 16 existing collections, timer, sync metadata and preferences (strict core TypeScript check passed).
-- [ ] Existing workspace model parity suite fully executed against the reference fixture set.
-- [x] TypeScript `src/core/sync-core.ts` port authored from the existing merge/stamp/save logic (strict core TypeScript check passed).
-- [ ] Full sync-core parity tests executed and compared with the original Node test suite.
-- [ ] Revision-aware RPC save, 400ms debounce equivalent, bounded retry, conflict re-fetch/merge.
-- [ ] Realtime updates with revision guard and account-scoped channel.
-- [ ] Offline cache, queued edits, safe reconciliation and stale-remote protection.
-- [ ] Dashboard metrics and current dashboard modules.
-- [ ] Tasks: all five buckets, search, priority, due date, rollover, edit/delete.
-- [ ] Habits: frequency, check-in history, streaks and 30-day stats.
-- [ ] Preserve `routines` collection and nested step fields through load/cache/sync/realtime/backup. No Routines screen exists in the reference UI; do not add one.
-- [ ] Goals (existing `projects` route): details, description, status, target, sub-goals, timeline.
-- [ ] Preserve the separate `projects` collection (`id`, `title`, `status`, `tasks`, `done`) byte-for-byte/field-for-field through load/cache/sync/realtime/backup. The reference UI has no Projects screen or CRUD behaviour; do not add one.
-- [ ] Study: exams, exam-specific subjects/topics, status, revisions, session history, target.
-- [ ] Custom study activity labels kept independent of syllabus/exam links.
-- [ ] Focus timer: countdown/stopwatch, pause/resume/finish, background accuracy, completion notification.
-- [ ] Notes: create/edit/search/pin/delete.
-- [ ] Library: resource CRUD, status/type/search/rating/pin and view modes.
-- [ ] Finance: transactions, budgets/cycles, assets, investments, liabilities, net worth and edit flows.
-- [ ] Calendar: Monday-first weekly task view and navigation.
-- [ ] Global search with the same included/excluded collections.
-- [ ] Settings: theme, all accents, density/font, date/clock, budget reset, study target, summary/module visibility.
-- [ ] Profile: name, motto, avatar/photo and account controls.
-- [ ] Backup JSON export, validation/preview, merge/replace, safety backup and failure rollback.
-- [ ] Import via document picker on device and download/picker on web.
-- [ ] Local notifications for focus completion and reminders; permission lifecycle and rescheduling.
-- [ ] Server push extension design for FCM/APNs/Expo Push Tokens; preserve current Web Push backend.
-- [x] Responsive foundation shell authored: phone bottom navigation, wide-screen sidebar, safe-area provider, vector icons and 900px breakpoint.
-- [ ] Bottom sheets, keyboard-aware forms, pull-to-refresh and haptics integrated into each create/edit flow.
-- [x] Laptop sidebar and shared responsive shell authored with web hover-capable navigation.
-- [ ] Multi-column page layouts and keyboard shortcuts integrated across feature screens.
-- [ ] PWA manifest/installability for Expo web.
-- [ ] Empty/loading/error states, accessibility labels/order/contrast and dynamic font scaling.
-- [x] Strict isolated core TypeScript check (`tsc -p tsconfig.core.json`) passed in this environment.
-- [ ] Full app typecheck, lint, Vitest, Expo web export and EAS APK build (blocked here because npm registry DNS is unavailable; complete on a network-enabled machine).
-- [ ] Real-data parity verification using a safe test account/copy; never destructive operations on production data.
+As of 2026-12-05:
+
+- [x] Native source implementations for the existing visible LifeOS areas: dashboard, tasks, habits, Goals, Study, Focus, Notes, Library, Finance, Calendar, Settings and Profile.
+- [x] Typed data model and normalization for all 16 workspace collections, preferences and timer state; data-only `routines` and `projects` remain preserved.
+- [x] Supabase auth/session adapters, account-scoped local cache, revision-aware sync, realtime update handling and offline-safe reconciliation are implemented in the Phase 2 branch.
+- [x] Global Search covers Tasks, Notes, Syllabus and Library and intentionally excludes Finance; search terms are carried into the destination section.
+- [x] Automated CI passed Expo compatibility, app TypeScript, ESLint, 31 Vitest tests and static Expo web export on source revision `57e50e80`. Later search-navigation and dependency changes are undergoing a fresh CI run.
+- [ ] Manual screen-by-screen verification on an Android device and laptop browser.
+- [ ] Non-destructive comparison of all 16 collections and preferences against a safe existing-account/test-account snapshot.
+- [ ] Real Google authentication, session restore, account switching, sign-out flush, realtime and offline multi-client verification.
+- [ ] Backup export/import, merge/replace and rollback exercised on both web and native platforms.
+- [ ] Focus timer suspension/resume verification; ongoing local notification and reminder lifecycle remains a Phase 4 item.
+- [ ] Accessibility, keyboard, responsive layout and dynamic-font manual QA.
+- [ ] EAS/APK build and distribution. These remain deliberately deferred until source parity and the applicable manual checks are complete.
+
+The legacy three-day task-expiry filter is intentionally not reproduced yet: older overdue records remain visible in native until a data-preserving archival/retention rule is explicitly validated. See Known item 10 below.
 
 ## 8. Known items to verify during implementation (not permission to change backend)
 
