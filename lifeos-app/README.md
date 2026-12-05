@@ -4,7 +4,7 @@ An Expo + React Native + TypeScript port of the existing LifeOS personal workspa
 
 ## Current status
 
-Existing LifeOS feature screens and workflows are being ported on the `phase-2-feature-parity` branch. See [Phase 2 parity and QA checklist](docs/PHASE_2_PARITY.md) for the feature map and completion gates.
+The Phase 2 feature port and Phase 3 core-logic/test work are merged into `main`. The implementation map and remaining release gates are tracked in [Phase 2 parity and QA checklist](docs/PHASE_2_PARITY.md).
 
 This is not a release build. APK/EAS builds, distribution and deployment are deliberately deferred until feature parity, sync safety and manual QA are complete.
 
@@ -35,7 +35,7 @@ npm test
 npx expo export --platform web
 ```
 
-The root GitHub Actions workflow runs these checks against the feature-parity branch. A successful static check does not replace verification with a real existing account or physical devices.
+The root GitHub Actions workflow runs these checks on pushes to `main`. The latest run (#71, commit `cc784b3`) passed Expo compatibility, TypeScript, ESLint, 75 tests across 23 files, and the Expo web export. A successful static check does not replace verification with a real existing account or physical devices.
 
 ## Data compatibility
 

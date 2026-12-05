@@ -197,13 +197,13 @@ Port pure functions to TypeScript and preserve their observable results. Existin
 
 The original discovery checklist below was superseded by [PHASE_2_PARITY.md](PHASE_2_PARITY.md), which is the authoritative screen-by-screen implementation map and remaining completion gate.
 
-As of 2026-12-05:
+As of 2026-12-06:
 
 - [x] Native source implementations for the existing visible LifeOS areas: dashboard, tasks, habits, Goals, Study, Focus, Notes, Library, Finance, Calendar, Settings and Profile.
 - [x] Typed data model and normalization for all 16 workspace collections, preferences and timer state; data-only `routines` and `projects` remain preserved.
-- [x] Supabase auth/session adapters, account-scoped local cache, revision-aware sync, realtime update handling and offline-safe reconciliation are implemented in the Phase 2 branch.
+- [x] Supabase auth/session adapters, account-scoped local cache, revision-aware sync, realtime update handling and offline-safe reconciliation are merged into `main`.
 - [x] Global Search covers Tasks, Notes, Syllabus and Library and intentionally excludes Finance; search terms are carried into the destination section.
-- [x] Latest automated CI passed Expo compatibility, app TypeScript, ESLint, 32 Vitest tests and static Expo web export on source revision `d27846d6` (GitHub Actions run [#52](https://github.com/uKg-gta/lifeos-app/actions/runs/47550744211)).
+- [x] Latest automated CI passed Expo compatibility, app TypeScript, ESLint, 75 Vitest tests across 23 files and static Expo web export on `main` revision `cc784b3` (GitHub Actions run [#71](https://github.com/uKg-gta/lifeos-app/actions/runs/47558741715)).
 - [ ] Manual screen-by-screen verification on an Android device and laptop browser.
 - [ ] Non-destructive comparison of all 16 collections and preferences against a safe existing-account/test-account snapshot.
 - [ ] Real Google authentication, session restore, account switching, sign-out flush, realtime and offline multi-client verification.

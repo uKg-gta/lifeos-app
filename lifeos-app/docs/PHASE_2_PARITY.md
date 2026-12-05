@@ -1,10 +1,10 @@
 # Phase 2 — Existing LifeOS feature parity
 
-**Working branch:** `phase-2-feature-parity`  
+**Canonical working branch:** `main`  
 **Target repository:** `uKg-gta/lifeos-app`  
 **Source of truth:** `uKg-gta/Lifeos` — `main`
 
-This branch ports the existing LifeOS workflows into Expo and React Native. It does not change the original repository, Supabase schema, Supabase policies, or existing account records. APK builds, EAS release work, and deployment are intentionally out of scope until feature parity and QA are complete.
+The `main` branch contains the port of existing LifeOS workflows into Expo and React Native. It does not change the original repository, Supabase schema, Supabase policies, or existing account records. APK builds, EAS release work, and deployment are intentionally out of scope until feature parity and QA are complete.
 
 ## Feature implementation map
 
@@ -34,9 +34,9 @@ This branch ports the existing LifeOS workflows into Expo and React Native. It d
 - Backup import accepts the wrapped and legacy workspace/data JSON forms. Restore makes a safety export first, previews the imported record counts, asks before merge/replace, and confirms the cloud save. A failed save restores the prior snapshot.
 - Resetting the workspace is separately confirmed and attempts a cloud rollback if the reset save cannot be confirmed.
 
-## Completion gate — still required before Phase 2 is declared complete
+## Remaining completion gate before release readiness
 
-- [x] GitHub Actions passes Expo compatibility, TypeScript, ESLint, all 32 Vitest tests and Expo web export on this branch ([run #52](https://github.com/uKg-gta/lifeos-app/actions/runs/47550744211), revision `d27846d6`).
+- [x] GitHub Actions passes Expo compatibility, TypeScript, ESLint, all 75 Vitest tests across 23 files and Expo web export on `main` (run [#71](https://github.com/uKg-gta/lifeos-app/actions/runs/47558741715), revision `cc784b3`).
 - [ ] Run the app and manually walk through each screen and its create/edit/delete/filter/toggle flows.
 - [ ] Compare all 16 workspace collections and preferences with a real existing account without editing or deleting its records.
 - [ ] Verify auth, sign-out, account switching, offline cache, revision protection and realtime sync on multiple clients.
