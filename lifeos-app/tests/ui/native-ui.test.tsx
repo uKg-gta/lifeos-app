@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
-import { ActionButton, ChoiceField, Sheet, SwitchRow } from '../../src/components/NativeUI';
+import { StyleSheet } from 'react-native';
+import { ActionButton, ChoiceField, Field, Sheet, SwitchRow } from '../../src/components/NativeUI';
 
 afterEach(async () => {
   await cleanup();
@@ -39,6 +40,24 @@ describe('native UI interactions', () => {
 
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+
+  it('keeps interactive controls at or above the 44-point touch target baseline', async () => {
+    await render(
+      <>
+        <ActionButton label="Save" onPress={vi.fn()} />
+        <ChoiceField label="Frequency" value="Daily" options={['Daily', 'Weekly']} onChange={vi.fn()} />
+        <Field label="Target" value="180" onChangeText={vi.fn()} />
+        <SwitchRow label="Reminders" value onChange={vi.fn()} />
+      </>,
+    );
+
+    const actionStyle = screen.getByRole('button', { name: 'Save' }).props.style({ pressed: false });
+    expect(StyleSheet.flatten(actionStyle).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Daily' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByLabelText('Target').props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(screen.getByRole('switch', { name: 'Reminders' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
   });
 
   it('exposes switch state and reports the toggled value', async () => {
