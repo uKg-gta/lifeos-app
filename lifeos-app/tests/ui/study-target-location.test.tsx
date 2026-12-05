@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react-native';
+import StudyScreen from '../../app/(tabs)/study';
+import SettingsScreen from '../../app/(tabs)/settings';
 
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => ({}),
@@ -22,8 +24,6 @@ vi.mock('../../src/services/reminder-scheduler', () => ({
 }));
 vi.mock('../../src/services/reminder-settings', () => ({ saveReminderSettings: vi.fn(async () => undefined) }));
 
-import StudyScreen from '../../app/(tabs)/study';
-import SettingsScreen from '../../app/(tabs)/settings';
 
 afterEach(async () => {
   await cleanup();

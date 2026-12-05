@@ -28,7 +28,7 @@ interface GoogleSignInResponseShape {
 
 export async function signInWithGoogle(): Promise<void> {
   if (Platform.OS === 'web') {
-    const redirectTo = typeof window !== 'undefined' ? window.location.href.split('#')[0] : undefined;
+    const redirectTo = typeof window !== 'undefined' ? window.location?.href.split('#')[0] : undefined;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
