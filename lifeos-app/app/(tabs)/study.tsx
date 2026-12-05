@@ -69,7 +69,7 @@ export default function StudyScreen() {
   const subjects = [...new Set(examItems.map((item) => item.subject))].sort((a, b) => a.localeCompare(b));
   const topics = examItems.filter((item) => item.topic);
   const groupedSubjects = subjects.map((subject) => ({ name: subject, topics: topics.filter((item) => item.subject === subject) }));
-  const sessions = examName ? workspace.sessions.filter((item) => item.exam === examName).sort((a, b) => b.date.localeCompare(a.date)) : [];
+  const sessions = workspace.sessions.filter((item) => examName ? item.exam === examName : true).sort((a, b) => b.date.localeCompare(a.date));
   const today = dayKey();
   const monday = weekStartKey();
   const todayMinutes = workspace.sessions.filter((s) => s.date === today).reduce((sum, s) => sum + s.minutes, 0);
@@ -206,7 +206,7 @@ export default function StudyScreen() {
       {examName && sessions.length ? sessions.slice(0, 30).map((session) => <RecordRow key={session.id} title={session.subject ? `${session.subject}${session.topic ? ` · ${session.topic}` : ''}` : session.topic || 'No subject'}
         subtitle={`${session.date} · ${session.type || 'Study'}${session.topic && !session.subject ? ' · Custom activity' : ''}`}
         right={<View style={{ alignItems: 'flex-end', gap: 6 }}><BodyText text={formatMinutes(session.minutes)} /><TextButton label="Delete" danger onPress={() => deleteSession(session)} /></View>} />)
-        : <EmptyState text={examName ? 'No sessions logged for this exam yet.' : 'Select an exam to see its linked sessions.'} />}
+        : <EmptyState text={examName ? 'No sessions logged for this exam yet.' : 'No study sessions recorded yet.'} />}
     </Panel>
     <Sheet visible={sheet === 'exam'} title={editingExam ? 'Edit exam' : 'New exam'} onClose={() => setSheet(null)} onSave={saveExam}>
       <Field label="Exam name" value={examTitle} onChangeText={setExamTitle} placeholder="e.g. CUET PG" />
