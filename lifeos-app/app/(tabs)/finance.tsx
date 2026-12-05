@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -81,7 +81,7 @@ export default function FinanceScreen() {
   const assetsTotal = workspace.investments.reduce((sum, item) => sum + Number(item.currentValue || 0), 0) + workspace.assets.reduce((sum, item) => sum + Number(item.value || 0), 0);
   const liabilitiesTotal = workspace.liabilities.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-  const openForm = (entryKind: EntryKind, item?: EditableEntry) => {
+  const openForm = useCallback((entryKind: EntryKind, item?: EditableEntry) => {
     setKind(entryKind); setEditing(item ?? null);
     if (entryKind === 'transaction') {
       const row = item as Transaction | undefined;
@@ -98,7 +98,7 @@ export default function FinanceScreen() {
       const row = item as Liability | undefined; setName(row?.name ?? ''); setEntryType(row?.type ?? ''); setAmount(row ? String(row.amount) : '');
     }
     setOpen(true);
-  };
+  }, [today]);
   useEffect(() => {
     if (params.quickAdd !== 'expense') return;
     const handle = setTimeout(() => {

@@ -1,3 +1,4 @@
+import { AndroidImportance, SchedulableTriggerInputTypes } from 'expo-notifications';
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { buildReminderSchedule, type ReminderSettings } from '../core/reminders';
@@ -18,7 +19,7 @@ export async function ensureAndroidNotificationChannel(): Promise<void> {
   if (Platform.OS !== 'android') return;
   await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'LifeOS reminders',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#B89A62',
   });
@@ -68,7 +69,7 @@ export function refreshAndroidReminders(
           data: { lifeosKind: 'reminder', reminderKey: candidate.id, category: candidate.category },
         },
         trigger: {
-          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          type: SchedulableTriggerInputTypes.DATE,
           date: candidate.triggerAt,
           channelId: CHANNEL_ID,
         },

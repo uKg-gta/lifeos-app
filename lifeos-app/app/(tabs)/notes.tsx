@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -23,10 +23,10 @@ export default function NotesScreen() {
   const visible = useMemo(() => notes
     .filter((note) => (note.title + ' ' + note.body + ' ' + note.category).toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned)), [notes, query]);
-  const openForm = (item?: Note) => {
+  const openForm = useCallback((item?: Note) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setBody(item?.body ?? '');
     setCategory(item?.category ?? 'Personal'); setPinned(item?.pinned ?? false); setOpen(true);
-  };
+  }, []);
   useEffect(() => {
     if (params.quickAdd !== 'note') return;
     const handle = setTimeout(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -60,10 +60,10 @@ export default function HabitsScreen() {
     return { total, done, rate: total ? Math.round(done / total * 100) : 0, best: streaks.length ? Math.max(...streaks) : 0 };
   }, [habits, streaks]);
 
-  const openForm = (habit?: Habit) => {
+  const openForm = useCallback((habit?: Habit) => {
     setEditing(habit ?? null); setName(habit?.name ?? ''); setIcon(habit?.icon ?? '◉');
     setFrequency(habit?.frequency ?? 'daily'); setDays(habit?.days ?? []); setOpen(true);
-  };
+  }, []);
   useEffect(() => {
     if (params.quickAdd !== 'habit') return;
     const handle = setTimeout(() => {

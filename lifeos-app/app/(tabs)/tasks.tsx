@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -53,7 +53,7 @@ export default function TasksScreen() {
     .filter((task) => priority === 'All' || task.priority === priority)
     .sort((a, b) => priorityWeight(b.priority) - priorityWeight(a.priority) || (a.due || '').localeCompare(b.due || '')), [tasks, today, view, query, priority]);
 
-  const openForm = (task?: Task) => {
+  const openForm = useCallback((task?: Task) => {
     setEditing(task ?? null);
     setTitle(task?.title ?? '');
     setDateMode(task?.date ?? 'today');
@@ -62,7 +62,7 @@ export default function TasksScreen() {
     setCategory(task?.category ?? 'Study');
     setEstimate(task?.estimate ? String(task.estimate) : '');
     setOpen(true);
-  };
+  }, []);
   useEffect(() => {
     if (params.quickAdd !== 'task') return;
     const handle = setTimeout(() => {
