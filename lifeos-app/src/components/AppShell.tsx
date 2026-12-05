@@ -49,9 +49,10 @@ export function AppShell() {
   const visibleItems = NAV_ITEMS.filter((item) => !hiddenModules.includes(item.path.slice(1)));
   const active = visibleItems.find((item) => pathname.endsWith(item.path))?.path ?? '/home';
 
-  const go = (path: string) => {
+  const go = (path: string, query?: string) => {
     setMoreOpen(false);
-    router.push(path as never);
+    if (query !== undefined) router.push({ pathname: path, params: { q: query } } as never);
+    else router.push(path as never);
   };
 
   return (
@@ -141,7 +142,7 @@ export function AppShell() {
             <Text style={[styles.searchHint, { color: theme.muted }]}>Finance is excluded from global search.</Text>
             <ScrollView keyboardShouldPersistTaps="handled" style={styles.searchResults}>
               {searchResults.length ? searchResults.map((result) => (
-                <Pressable key={result.key} accessibilityRole="button" onPress={() => { setSearchOpen(false); go(result.route); }} style={[styles.searchResult, { borderBottomColor: theme.border }]}>
+                <Pressable key={result.key} accessibilityRole="button" onPress={() => { setSearchOpen(false); go(result.route, searchQuery); }} style={[styles.searchResult, { borderBottomColor: theme.border }]}>
                   <View style={{ flex: 1, gap: 3 }}>
                     <Text numberOfLines={2} style={[styles.searchResultTitle, { color: theme.text }]}>{result.title}</Text>
                     <Text style={[styles.searchResultType, { color: theme.muted }]}>{result.category}</Text>
