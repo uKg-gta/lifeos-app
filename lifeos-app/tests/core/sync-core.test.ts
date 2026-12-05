@@ -10,7 +10,7 @@ import {
 import { defaultPreferences, defaultWorkspace } from '../../src/core/workspace';
 import type { SyncMeta } from '../../src/core/types';
 
-const snapshot = (tasks: Array<Record<string, unknown>>) => ({
+const snapshot = (tasks: Record<string, unknown>[]) => ({
   workspace: { ...defaultWorkspace(), tasks },
   preferences: defaultPreferences(),
 });
