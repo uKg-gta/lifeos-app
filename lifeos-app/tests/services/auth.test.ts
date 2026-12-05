@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { signInWithGoogle, signOutLifeOS } from '../../src/services/auth';
 
 const mocks = vi.hoisted(() => ({
   platformOS: 'android',
@@ -43,8 +44,6 @@ vi.mock('../../src/store/lifeos-store', () => ({
     getState: () => ({ syncStatus: mocks.syncStatus, resetSignedOut: mocks.resetSignedOut }),
   },
 }));
-
-import { signInWithGoogle, signOutLifeOS } from '../../src/services/auth';
 
 describe('LifeOS authentication adapters', () => {
   beforeEach(() => {

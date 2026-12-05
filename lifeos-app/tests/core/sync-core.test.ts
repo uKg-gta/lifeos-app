@@ -10,7 +10,7 @@ import {
 import { defaultPreferences, defaultWorkspace } from '../../src/core/workspace';
 import type { SyncMeta } from '../../src/core/types';
 
-const snapshot = (tasks: Array<Record<string, unknown>>) => ({
+const snapshot = (tasks: Record<string, unknown>[]) => ({
   workspace: { ...defaultWorkspace(), tasks },
   preferences: defaultPreferences(),
 });
@@ -68,7 +68,7 @@ describe('LifeOS sync core parity', () => {
   });
 
   it('stamps record changes monotonically and records deletions', () => {
-    type StampableWorkspace = { tasks: Array<Record<string, unknown>>; _lifeosSync: SyncMeta };
+    type StampableWorkspace = { tasks: Record<string, unknown>[]; _lifeosSync: SyncMeta };
     const before: StampableWorkspace = {
       tasks: [{ id: 9, title: 'Old', _lifeosUpdatedAt: 100 }],
       _lifeosSync: defaultWorkspace()._lifeosSync,

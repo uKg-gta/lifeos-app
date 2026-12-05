@@ -14,7 +14,7 @@ export interface Database {
     Functions: {
       save_lifeos_workspace: {
         Args: { p_data: Json; p_expected_revision: number };
-        Returns: Array<{ saved: boolean; new_revision: number | null }>;
+        Returns: { saved: boolean; new_revision: number | null }[];
       };
     };
     Enums: Record<string, never>;

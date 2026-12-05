@@ -38,7 +38,7 @@ class MemoryCache implements WorkspaceCache {
 
 function createHarness(initialRow: TestRow | null) {
   let row = initialRow ? structuredClone(initialRow) : null;
-  const realtimeHandlers: Array<(payload: { new: unknown }) => void> = [];
+  const realtimeHandlers: ((payload: { new: unknown }) => void)[] = [];
   const calls: RpcArgs[] = [];
   let rpcOverride: ((args: RpcArgs) => Promise<unknown>) | null = null;
   interface TestChannel {

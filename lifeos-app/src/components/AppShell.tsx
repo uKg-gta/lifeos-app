@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
   type PressableStateCallbackType,
@@ -14,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLifeOSStore } from '../store/lifeos-store';
 import { useThemeTokens } from '../theme/use-theme';
+import { searchWorkspace } from '../core/search';
 import { SyncIndicator } from './SyncIndicator';
 
 const NAV_ITEMS = [
@@ -38,14 +40,19 @@ export function AppShell() {
   const pathname = usePathname();
   const router = useRouter();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const theme = useThemeTokens();
+  const workspace = useLifeOSStore((state) => state.workspace);
+  const searchResults = searchWorkspace(workspace, searchQuery);
   const hiddenModules = useLifeOSStore((state) => state.preferences.hiddenModules);
   const visibleItems = NAV_ITEMS.filter((item) => !hiddenModules.includes(item.path.slice(1)));
   const active = visibleItems.find((item) => pathname.endsWith(item.path))?.path ?? '/home';
 
-  const go = (path: string) => {
+  const go = (path: string, query?: string) => {
     setMoreOpen(false);
-    router.push(path as never);
+    if (query !== undefined) router.push({ pathname: path, params: { q: query } } as never);
+    else router.push(path as never);
   };
 
   return (
@@ -58,7 +65,12 @@ export function AppShell() {
             <Text style={[styles.brandSub, { color: theme.muted }]}>PERSONAL COMMAND CENTRE</Text>
           </View>
         </View>
-        <SyncIndicator />
+        <View style={styles.topbarActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Search LifeOS" onPress={() => { setSearchQuery(''); setSearchOpen(true); }} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}>
+            <Feather name="search" size={19} color={theme.text} />
+          </Pressable>
+          <SyncIndicator />
+        </View>
       </View>
 
       <View style={styles.body}>
@@ -105,6 +117,45 @@ export function AppShell() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal visible={searchOpen} transparent animationType="fade" onRequestClose={() => setSearchOpen(false)}>
+        <Pressable style={styles.searchBackdrop} onPress={() => setSearchOpen(false)}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.searchPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.searchHeader}>
+              <Text style={[styles.sheetTitle, { color: theme.text }]}>Search LifeOS</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close search" onPress={() => setSearchOpen(false)} style={styles.searchClose}>
+                <Feather name="x" size={20} color={theme.muted} />
+              </Pressable>
+            </View>
+            <TextInput
+              accessibilityLabel="Search tasks, notes, study and library"
+              autoFocus
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="Search tasks, notes, study…"
+              placeholderTextColor={theme.muted}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}
+            />
+            <Text style={[styles.searchHint, { color: theme.muted }]}>Finance is excluded from global search.</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" style={styles.searchResults}>
+              {searchResults.length ? searchResults.map((result) => (
+                <Pressable key={result.key} accessibilityRole="button" onPress={() => { setSearchOpen(false); go(result.route, searchQuery); }} style={[styles.searchResult, { borderBottomColor: theme.border }]}>
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <Text numberOfLines={2} style={[styles.searchResultTitle, { color: theme.text }]}>{result.title}</Text>
+                    <Text style={[styles.searchResultType, { color: theme.muted }]}>{result.category}</Text>
+                  </View>
+                  <Feather name="arrow-up-right" size={17} color={theme.muted} />
+                </Pressable>
+              )) : (
+                <Text style={[styles.searchEmpty, { color: theme.muted }]}>{searchQuery.trim() ? 'No matching records.' : 'Start typing to search.'}</Text>
+              )}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -138,6 +189,8 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   topbar: { height: 66, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 19, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  topbarActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchButton: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   logo: { height: 36, width: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: 'PlusJakartaSans_700Bold' },
   brandName: { fontSize: 16, lineHeight: 20, fontFamily: 'PlusJakartaSans_700Bold' },
@@ -153,6 +206,17 @@ const styles = StyleSheet.create({
   phoneItem: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 4 },
   phoneLabel: { fontSize: 10, fontFamily: 'Inter_500Medium' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
+  searchBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 74 },
+  searchPanel: { width: '100%', maxWidth: 560, maxHeight: '78%', borderWidth: 1, borderRadius: 20, padding: 18, gap: 10 },
+  searchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  searchClose: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  searchInput: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, fontSize: 15 },
+  searchHint: { fontSize: 11 },
+  searchResults: { flexGrow: 0 },
+  searchResult: { minHeight: 53, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchResultTitle: { fontSize: 14, fontWeight: '600' },
+  searchResultType: { fontSize: 11 },
+  searchEmpty: { paddingVertical: 20, textAlign: 'center', fontSize: 13 },
   moreSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, padding: 20, paddingBottom: 34, gap: 18 },
   sheetHandle: { width: 44, height: 4, borderRadius: 3, alignSelf: 'center' },
   sheetTitle: { fontSize: 20, fontFamily: 'PlusJakartaSans_700Bold' },

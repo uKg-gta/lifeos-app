@@ -16,11 +16,7 @@
         }
       ],
       "expo-notifications",
-      "expo-document-picker",
-      [
-        "@react-native-google-signin/google-signin",
-        {}
-      ]
+      "expo-document-picker"
     ],
     "experiments": {
       "typedRoutes": true
