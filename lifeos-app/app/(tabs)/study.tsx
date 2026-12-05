@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -16,9 +17,11 @@ const SESSION_TYPES = ['Reading', 'Lecture', 'Practice/Test', 'Revision', 'Other
 export default function StudyScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
   const preferences = useLifeOSStore((state) => state.preferences);
+  const params = useLocalSearchParams<{ q?: string }>();
+  const router = useRouter();
+  const searchQuery = typeof params.q === 'string' ? params.q : '';
   const [examName, setExamName] = useState('');
   const [subjectName, setSubjectName] = useState('');
-  const [searchQuery, setSearchQuery] = useState('');
   const [sheet, setSheet] = useState<'exam' | 'subject' | 'topic' | 'session' | null>(null);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [examTitle, setExamTitle] = useState('');
@@ -191,12 +194,12 @@ export default function StudyScreen() {
       </View> : null}
     </Panel>
     <Panel title="Find syllabus">
-      <Field label="Search all exams" value={searchQuery} onChangeText={setSearchQuery} placeholder="Search subjects and topics" />
+      <Field label="Search all exams" value={searchQuery} onChangeText={(value) => router.setParams({ q: value })} placeholder="Search subjects and topics" />
     </Panel>
     {searchQuery.trim() ? <Panel title="Syllabus search results">
       {allSyllabusMatches.length ? allSyllabusMatches.map((item) => <RecordRow key={item.id} title={item.topic || item.subject}
         subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject}
-        onPress={() => { setExamName(item.exam ?? ''); setSubjectName(item.subject); setSearchQuery(''); }} />)
+        onPress={() => { setExamName(item.exam ?? ''); setSubjectName(item.subject); router.setParams({ q: '' }); }} />)
         : <EmptyState text="No syllabus entries match your search." />}
     </Panel> : examName ? <Panel title="Syllabus" right={subjectName ? <TextButton label="← All subjects" onPress={() => setSubjectName('')} /> : <ActionButton label="+ Subject" onPress={() => { setNewSubject(''); setSheet('subject'); }} />}>
       {subjectName ? <>
