@@ -205,7 +205,7 @@ export default function StudyScreen() {
     </Panel> : searchQuery.trim() ? <Panel title="Syllabus search results">
       <Field label="Search all exams" value={searchQuery} onChangeText={setSearchQuery} placeholder="Search subjects and topics" />
       {allSyllabusMatches.length ? allSyllabusMatches.map((item) => <RecordRow key={item.id} title={item.topic || item.subject}
-        subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject} />)
+        subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject} onPress={() => { setExamName(item.exam ?? ''); setSubjectName(item.subject); }} />)
         : <EmptyState text="No syllabus entries match your search." />}
     </Panel> : <EmptyState text="Select or create an exam, then add subjects." />}
     <Panel title={examName ? `Sessions · ${examName}` : 'Study sessions'}>
