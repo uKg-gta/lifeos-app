@@ -65,14 +65,14 @@ describe('Android notification scheduling', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [{ id: 1, title: 'Read polity', date: 'today', due: '2026-12-06', priority: 'High', category: 'Study', estimate: 0, status: 'todo' }];
 
-    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7), 0);
+    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7));
 
     expect(mocks.cancel).toHaveBeenCalledWith('old-reminder');
     expect(mocks.cancel).not.toHaveBeenCalledWith('focus');
     expect(mocks.cancel).not.toHaveBeenCalledWith('unrelated');
-    expect(mocks.schedule).toHaveBeenCalledTimes(3);
+    expect(mocks.schedule).toHaveBeenCalledTimes(24);
     expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(1);
-    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder')).toHaveLength(3);
+    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder')).toHaveLength(24);
   });
 
   it('cancels existing reminders when the user disables them', async () => {
