@@ -28,7 +28,7 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 | `push-notifications.test.js` | `tests/core/reminders.test.ts` | Adapted to native local scheduling; server push remains proposal-only |
 | `reliability.test.js` | `tests/core/sync-core.test.ts`, `tests/services/workspace-sync.test.ts` | Ported merge, revision, stale acknowledgement, tombstone and offline queue invariants |
 | `mobile-accessibility.test.js` | `tests/ui/mobile-accessibility.test.tsx` | Ported and running: asserts accessible input labels and button/switch roles; physical touch-target, screen-reader and font-scaling checks remain manual |
-| `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Partial port: covers shared ActionButton, ChoiceField and SwitchRow interactions; Sheet modal and Escape-close behavior remain manual |
+| `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Partial port: covers ActionButton, ChoiceField, SwitchRow and Sheet save/close interactions; web Escape-close and physical modal behavior remain manual |
 | `app-boot.test.js` | Not applicable | Browser script boot order is not used by Expo Router |
 | `cloud-only.test.js` | Not applicable; see `tests/services/workspace-sync.test.ts` | The old online-only runtime is intentionally replaced by the native offline queue; service tests cover the new contract |
 | `csp.test.js` | Not applicable | Browser Content Security Policy does not govern the native app |

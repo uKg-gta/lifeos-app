@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
-import { ActionButton, ChoiceField, SwitchRow } from '../../src/components/NativeUI';
+import { ActionButton, ChoiceField, Sheet, SwitchRow } from '../../src/components/NativeUI';
 
 afterEach(async () => {
   await cleanup();
@@ -24,6 +24,21 @@ describe('native UI interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Weekly' }));
 
     expect(onChange).toHaveBeenCalledWith('Weekly');
+  });
+
+  it('renders a sheet and invokes its close and save actions', async () => {
+    const onClose = vi.fn();
+    const onSave = vi.fn();
+    await render(<Sheet visible title="Edit task" onClose={onClose} onSave={onSave}>
+      <ActionButton label="Inside sheet" onPress={vi.fn()} />
+    </Sheet>);
+
+    expect(screen.getByText('Edit task')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('exposes switch state and reports the toggled value', async () => {
