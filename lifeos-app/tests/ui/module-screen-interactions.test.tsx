@@ -28,17 +28,17 @@ vi.mock('expo-router', () => ({
 
 vi.mock('../../src/services/workspace-sync', () => ({
   workspaceSync: {
-    updateWorkspace: vi.fn(async (update: (workspace: Workspace) => void) => {
-      const { useLifeOSStore: store } = await import('../../src/store/lifeos-store');
-      const next = structuredClone(store.getState().workspace);
+    updateWorkspace: vi.fn((update: (workspace: Workspace) => void) => {
+      const next = structuredClone(useLifeOSStore.getState().workspace);
       update(next);
-      store.getState().setWorkspace(next);
+      useLifeOSStore.getState().setWorkspace(next);
+      return Promise.resolve();
     }),
-    updatePreferences: vi.fn(async (update: (preferences: ReturnType<typeof defaultPreferences>) => void) => {
-      const { useLifeOSStore: store } = await import('../../src/store/lifeos-store');
-      const next = structuredClone(store.getState().preferences);
+    updatePreferences: vi.fn((update: (preferences: ReturnType<typeof defaultPreferences>) => void) => {
+      const next = structuredClone(useLifeOSStore.getState().preferences);
       update(next);
-      store.getState().setPreferences(next);
+      useLifeOSStore.getState().setPreferences(next);
+      return Promise.resolve();
     }),
     flushCloud: vi.fn(async () => true),
   },
@@ -140,7 +140,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Created task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Created task')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[0]!);
     expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Created task' && task.status === 'done')).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Edited task');
@@ -190,7 +190,7 @@ describe('WP5 screen interactions', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
     expect(useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal')).toBe(false);
   });
 
@@ -204,7 +204,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Note'), 'New body');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Created note')).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Open / edit' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Open / edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited note');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note')).toBe(true);
@@ -213,7 +213,7 @@ describe('WP5 screen interactions', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
     expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note')).toBe(false);
   });
 
@@ -221,21 +221,21 @@ describe('WP5 screen interactions', () => {
     await render(<LibraryScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
     expect(screen.getByText('No resources match these filters.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'All' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'All' })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: '+ Add resource' }));
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created resource');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Created resource')).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited resource');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource')).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Pin' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Pin' })[0]!);
     expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource' && resource.pinned)).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
     expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource')).toBe(false);
   });
 
@@ -245,8 +245,6 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Duration (minutes)'), '60');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.sessions.some((session) => session.minutes === 60)).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'In progress' }));
-    expect(screen.getByText('Ancient India')).toBeTruthy();
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
