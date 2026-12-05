@@ -4,10 +4,10 @@ Use a separate test Google account or an approved non-production workspace copy.
 
 ## Before testing
 
-- [x] Install dependencies and run `npx expo install --check` (GitHub Actions run #74).
-- [x] Run `npm run typecheck`, `npm run lint` and `npm test` (81 tests across 26 files; GitHub Actions run #74).
+- [x] Install dependencies and run `npx expo install --check` (GitHub Actions run #76).
+- [x] Run `npm run typecheck`, `npm run lint` and `npm test` (82 tests across 26 files; GitHub Actions run #74).
 - [ ] Run `npm run format:check` (not included in the current CI workflow).
-- [x] Run `npx expo export --platform web` and confirm the export completes (GitHub Actions run #71).
+- [x] Run `npx expo export --platform web` and confirm the export completes (GitHub Actions run #76).
 - [ ] Confirm no `.env`, service-role key, Google client secret, keystore or signing password is committed.
 - [ ] Confirm Supabase URL/publishable key point to the intended existing project.
 - [ ] Record the test account, device model, Android version, web browser and test workspace snapshot (without sharing private data).
