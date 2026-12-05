@@ -68,7 +68,7 @@ describe('LifeOS sync core parity', () => {
   });
 
   it('stamps record changes monotonically and records deletions', () => {
-    type StampableWorkspace = { tasks: Array<Record<string, unknown>>; _lifeosSync: SyncMeta };
+    type StampableWorkspace = { tasks: Record<string, unknown>[]; _lifeosSync: SyncMeta };
     const before: StampableWorkspace = {
       tasks: [{ id: 9, title: 'Old', _lifeosUpdatedAt: 100 }],
       _lifeosSync: defaultWorkspace()._lifeosSync,
