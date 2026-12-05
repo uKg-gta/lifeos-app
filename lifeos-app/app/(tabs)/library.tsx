@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
@@ -12,7 +13,9 @@ const TYPES = ['Books', 'Articles', 'Research Papers', 'PDFs', 'Websites', 'Othe
 
 export default function LibraryScreen() {
   const resources = useLifeOSStore((state) => state.workspace.resources);
-  const [query, setQuery] = useState('');
+  const params = useLocalSearchParams<{ q?: string }>();
+  const router = useRouter();
+  const query = typeof params.q === 'string' ? params.q : '';
   const [statusFilter, setStatusFilter] = useState('All');
   const [typeFilter, setTypeFilter] = useState('All');
   const [view, setView] = useState<'Cards' | 'List'>('Cards');
@@ -63,7 +66,7 @@ export default function LibraryScreen() {
       <Metric label="Completed" value={String(resources.filter((x) => x.status === 'Completed').length)} />
     </View>
     <Panel title="Find a resource">
-      <Field label="Search" value={query} onChangeText={setQuery} placeholder="Title, author or type" />
+      <Field label="Search" value={query} onChangeText={(value) => router.setParams({ q: value })} placeholder="Title, author or type" />
       <ChoiceField label="Status" value={statusFilter} options={['All', ...STATUSES]} onChange={(v) => setStatusFilter(String(v))} />
       <ChoiceField label="Type" value={typeFilter} options={['All', ...TYPES]} onChange={(v) => setTypeFilter(String(v))} />
       <ChoiceField label="Layout" value={view} options={['Cards', 'List']} onChange={(v) => setView(v as 'Cards' | 'List')} />
