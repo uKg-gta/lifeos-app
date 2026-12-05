@@ -65,9 +65,12 @@ export default function TasksScreen() {
   };
   useEffect(() => {
     if (params.quickAdd !== 'task') return;
-    openForm();
-    router.setParams({ quickAdd: undefined });
-  }, [params.quickAdd]);
+    const handle = setTimeout(() => {
+      openForm();
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
 
   const saveTask = () => {
     const name = title.trim();

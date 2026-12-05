@@ -101,9 +101,12 @@ export default function FinanceScreen() {
   };
   useEffect(() => {
     if (params.quickAdd !== 'expense') return;
-    openForm('transaction');
-    router.setParams({ quickAdd: undefined });
-  }, [params.quickAdd]);
+    const handle = setTimeout(() => {
+      openForm('transaction');
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
 
   const saveEntry = () => {
     const amountValue = Number(amount);

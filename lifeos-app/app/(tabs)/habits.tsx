@@ -66,9 +66,12 @@ export default function HabitsScreen() {
   };
   useEffect(() => {
     if (params.quickAdd !== 'habit') return;
-    openForm();
-    router.setParams({ quickAdd: undefined });
-  }, [params.quickAdd]);
+    const handle = setTimeout(() => {
+      openForm();
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
 
   const saveHabit = () => {
     if (!name.trim()) { Alert.alert('Habit required', 'Enter a name for this habit.'); return; }

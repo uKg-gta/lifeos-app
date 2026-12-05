@@ -165,11 +165,14 @@ export default function StudyScreen() {
   };
   useEffect(() => {
     if (params.quickAdd !== 'study') return;
-    setSessionSubject(''); setSessionTopic(''); setCustomActivity('');
-    setSessionMinutes('45'); setSessionType('Reading'); setSessionDate(dayKey());
-    setSheet('session');
-    router.setParams({ quickAdd: undefined });
-  }, [params.quickAdd]);
+    const handle = setTimeout(() => {
+      setSessionSubject(''); setSessionTopic(''); setCustomActivity('');
+      setSessionMinutes('45'); setSessionType('Reading'); setSessionDate(dayKey());
+      setSheet('session');
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, router]);
 
   const deleteSession = (session: StudySession) => Alert.alert('Delete study session', 'Remove this session from your study history?', [
     { text: 'Cancel', style: 'cancel' },

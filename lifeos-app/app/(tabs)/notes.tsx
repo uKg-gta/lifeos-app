@@ -29,9 +29,12 @@ export default function NotesScreen() {
   };
   useEffect(() => {
     if (params.quickAdd !== 'note') return;
-    openForm();
-    router.setParams({ quickAdd: undefined });
-  }, [params.quickAdd]);
+    const handle = setTimeout(() => {
+      openForm();
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
 
   const saveNote = () => {
     if (!title.trim()) { Alert.alert('Title required', 'Enter a title for this note.'); return; }
