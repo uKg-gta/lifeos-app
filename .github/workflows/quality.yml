@@ -24,8 +24,8 @@ jobs:
           cache-dependency-path: lifeos-app/package-lock.json
       - name: Install and reconcile the dependency lock
         run: npm install --no-audit --no-fund
-      - name: Commit reconciled lockfile on the feature branch
-        if: github.ref == 'refs/heads/phase-2-feature-parity'
+      - name: Commit reconciled lockfile on main or the legacy feature branch
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/phase-2-feature-parity'
         run: |
           if ! git diff --quiet -- package-lock.json; then
             git config user.name "github-actions[bot]"

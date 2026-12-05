@@ -31,7 +31,7 @@ export function TextButton({ label, onPress, danger = false }: { label: string; 
 export function Field({ label, value, onChangeText, placeholder, multiline = false, keyboardType = 'default' }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: 'default' | 'numeric' | 'decimal-pad' }) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.12 : t.font === 'small' ? 0.92 : 1;
-  return <View style={s.field}>{label ? <Text style={[s.label, { color: t.muted, fontSize: 11 * scale }]}>{label}</Text> : null}<TextInput value={value} onChangeText={onChangeText} placeholder={placeholder ?? label} placeholderTextColor={t.muted} keyboardType={keyboardType} multiline={multiline}
+  return <View style={s.field}>{label ? <Text style={[s.label, { color: t.muted, fontSize: 11 * scale }]}>{label}</Text> : null}<TextInput value={value} onChangeText={onChangeText} placeholder={placeholder ?? label} accessibilityLabel={label} placeholderTextColor={t.muted} keyboardType={keyboardType} multiline={multiline}
     style={[s.input, multiline && s.multiline, { color: t.text, backgroundColor: t.surfaceRaised, borderColor: t.border, fontSize: 14 * scale, minHeight: multiline ? 94 : t.density === 'compact' ? 37 : t.density === 'spacious' ? 50 : 43 }]} /></View>;
 }
 export function ChoiceField({ label, value, options, onChange, multi = false }: { label?: string; value: string | string[]; options: string[]; onChange: (value: string | string[]) => void; multi?: boolean }) {
