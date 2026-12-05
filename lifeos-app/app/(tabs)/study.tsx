@@ -36,7 +36,7 @@ export default function StudyScreen() {
     : String(Math.floor(preferences.studyTargetMins / 60));
   const targetMinutes = targetDraft?.baseline === preferences.studyTargetMins
     ? targetDraft.minutes
-    : String(preferences.studyTargetMins % 60));
+    : String(preferences.studyTargetMins % 60);
   const updateTargetDraft = (field: 'hours' | 'minutes', value: string) => {
     const baseline = preferences.studyTargetMins;
     setTargetDraft((currentDraft) => {
