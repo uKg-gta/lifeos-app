@@ -1,6 +1,6 @@
 # Original web test parity
 
-Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/core/`; component-level adaptations are listed as WP5 work until their render tests are added.
+Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/core/`, `tests/services/` and `tests/ui/`. WP5 screen-level render and interaction coverage is tracked below.
 
 | Original test | Native destination | Status / reason |
 |---|---|---|
@@ -50,3 +50,12 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 - `tests/services/workspace-cache.test.ts` verifies account-keyed cache isolation, JSON roundtrips of unknown fields and rejection of malformed cache payloads.
 - `tests/services/workspace-sync.test.ts` covers account switching with two independently cached users, tombstone hydration/merge/cloud persistence, failed-write queue retention and successful reconnect flush, in addition to the existing revision, Realtime and multi-device merge cases.
 - Normalization validates known fields but spreads each incoming record before overriding those known fields, so additive server fields survive native reads and subsequent writes. No database schema, RPC, RLS policy or existing user data is changed.
+
+
+## WP5 automated UI coverage
+
+- `tests/ui/module-screen-interactions.test.tsx` mounts all 12 user-facing modules (Home, Tasks, Habits, Goals, Calendar, Study, Focus, Notes, Library, Finance, Settings and Profile) against a shared fixture containing representative records.
+- The suite exercises task search/create/edit/complete/delete; habit create/edit/delete/check-in; goal create/edit/delete/sub-goal completion; note search/create/edit/pin/delete; resource filter/create/edit/status/pin/delete; study session create/delete; finance transaction creation; focus start/pause/resume/reset; calendar week navigation; dashboard task completion; profile preference saving; and a Settings dashboard-summary toggle.
+- Existing `tests/ui/app-shell.test.tsx` covers Quick Add routes and theme preference updates. `tests/ui/native-ui.test.tsx` covers shared buttons, choice fields, sheets, switches and 44-point minimum control heights. `tests/ui/mobile-accessibility.test.tsx` covers basic accessible names and roles. `tests/ui/study-target-location.test.tsx` covers the study target editor location.
+- The test fixture is deterministic in record shape but uses the current local date for date-sensitive screen calculations. UI tests run in the standard Vitest/RNTL environment; they are not a physical device test.
+- Remaining WP5 limits: module-screen tests do not yet exhaust every edit/delete/filter/toggle permutation for every data type on every screen; Calendar and Focus do not expose the same CRUD/filter affordances as record-management screens. Dedicated responsive snapshots at 390px and 900px+, screen-level loading/empty/error assertions, and full screen-reader/device checks remain separate follow-up QA.
