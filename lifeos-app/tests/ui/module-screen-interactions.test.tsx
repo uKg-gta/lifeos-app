@@ -140,7 +140,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Created task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Created task')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
     expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Created task' && task.status === 'done')).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Edited task');
@@ -182,7 +182,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Open' })[0]!);
     await fireEvent.press(screen.getByRole('switch', { name: 'First milestone' }));
     expect(useLifeOSStore.getState().workspace.goals[0]?.subgoals[0]?.done).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[1]!);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Goal name'), 'Edited goal');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
