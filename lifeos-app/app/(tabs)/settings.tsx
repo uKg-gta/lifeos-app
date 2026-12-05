@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -32,7 +32,7 @@ function mergeRows<T extends KeyedRow>(current: T[], incoming: T[]): T[] {
   const result = [...current];
   const keys = new Set(current.map((row) => String(row.id ?? row.name ?? '')));
   for (const row of incoming) {
-    const key = String(row.id ?? row.name ?? '');
+    const key = String(row.id ?? (row.name ? `name:${row.name}` : JSON.stringify(row)));
     if (key && !keys.has(key)) { result.push(row); keys.add(key); }
   }
   return result;
@@ -84,17 +84,32 @@ export default function SettingsScreen() {
     if (!Number.isFinite(value) || value < 5 || value > 1440) { Alert.alert('Invalid target', 'Set a daily study target between 5 and 1440 minutes.'); return; }
     void workspaceSync.updatePreferences((p) => { p.studyTargetMins = value; });
   };
+  const writeAndShareBackup = async (snapshot: ReturnType<typeof currentSnapshot>, label: string) => {
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const fileName = `lifeos-${label}-${timestamp}.json`;
+    const payload = { app: 'LifeOS', backupVersion: 1, exportedAt: new Date().toISOString(), workspace: snapshot.workspace, preferences: snapshot.preferences };
+    const json = JSON.stringify(payload, null, 2);
+    if (Platform.OS === 'web') {
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement('a');
+      anchor.href = url;
+      anchor.download = fileName;
+      anchor.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const directory = FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
+    if (!directory) throw new Error('File storage is unavailable on this device.');
+    const uri = directory + fileName;
+    await FileSystem.writeAsStringAsync(uri, json, { encoding: FileSystem.EncodingType.UTF8 });
+    if (!await Sharing.isAvailableAsync()) throw new Error('File sharing is not available on this device.');
+    await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Save LifeOS backup' });
+  };
   const exportBackup = async () => {
     setBusy(true);
     try {
-      const snapshot = currentSnapshot();
-      const payload = { app: 'LifeOS', backupVersion: 1, exportedAt: new Date().toISOString(), workspace: snapshot.workspace, preferences: snapshot.preferences };
-      const directory = FileSystem.cacheDirectory;
-      if (!directory) throw new Error('Temporary file storage is unavailable on this device.');
-      const uri = directory + 'lifeos-workspace-backup.json';
-      await FileSystem.writeAsStringAsync(uri, JSON.stringify(payload, null, 2), { encoding: FileSystem.EncodingType.UTF8 });
-      if (!await Sharing.isAvailableAsync()) throw new Error('File sharing is not available on this device.');
-      await Sharing.shareAsync(uri, { mimeType: 'application/json', dialogTitle: 'Export LifeOS backup' });
+      await writeAndShareBackup(currentSnapshot(), 'backup');
     } catch (error) {
       Alert.alert('Backup export failed', error instanceof Error ? error.message : 'Could not export the workspace backup.');
     } finally { setBusy(false); }
@@ -107,7 +122,7 @@ export default function SettingsScreen() {
       const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri, { encoding: FileSystem.EncodingType.UTF8 });
       const parsed: unknown = JSON.parse(raw);
       if (!isBackup(parsed)) throw new Error('This does not look like a valid LifeOS backup.');
-      const incoming = normalizeWorkspace(parsed.workspace);
+      const incoming = normalizeWorkspace(parsed.workspace ?? parsed);
       const incomingPreferences = normalizePreferences(parsed.preferences ?? {});
       const counts = Object.fromEntries(Object.entries(incoming).filter(([, value]) => Array.isArray(value)).map(([key, value]) => [key, (value as unknown[]).length]));
       setBackupCounts(counts);
@@ -117,21 +132,43 @@ export default function SettingsScreen() {
     } finally { setBusy(false); }
   };
   const applyBackup = (mode: 'replace' | 'merge') => {
-    if (!pendingBackup) return;
+    if (!pendingBackup || busy) return;
     const selected = pendingBackup;
     Alert.alert(mode === 'replace' ? 'Replace workspace?' : 'Merge backup?', mode === 'replace'
-      ? 'The current workspace and preferences will be replaced. Export a copy of the current workspace first if you may need it.'
-      : 'Current matching records will be kept. New records from the backup will be added.', [
+      ? 'LifeOS will first export a safety copy, then replace workspace records. Preferences are merged with the imported preferences.'
+      : 'LifeOS will first export a safety copy. Existing matching records will be kept and new records added.', [
       { text: 'Cancel', style: 'cancel' },
       { text: mode === 'replace' ? 'Replace' : 'Merge', style: mode === 'replace' ? 'destructive' : 'default', onPress: () => {
-        const current = currentSnapshot();
-        const next = mode === 'replace'
-          ? { workspace: selected.workspace, preferences: selected.preferences }
-          : { workspace: mergeWorkspace(current.workspace, selected.workspace), preferences: mergePreferences(current.preferences, selected.preferences) };
-        useLifeOSStore.getState().setSnapshot(next);
-        void workspaceSync.markDirty();
-        setPendingBackup(null);
-        setBackupCounts(null);
+        setBusy(true);
+        const previous = currentSnapshot();
+        void (async () => {
+          try {
+            await writeAndShareBackup(previous, 'before-restore');
+            const nextSnapshot = {
+              workspace: mode === 'replace' ? selected.workspace : mergeWorkspace(previous.workspace, selected.workspace),
+              preferences: mergePreferences(previous.preferences, selected.preferences),
+            };
+            useLifeOSStore.getState().setSnapshot(nextSnapshot);
+            await workspaceSync.markDirty();
+            const saved = await workspaceSync.flushCloud();
+            if (!saved) {
+              useLifeOSStore.getState().setSnapshot(previous);
+              await workspaceSync.markDirty();
+              await workspaceSync.flushCloud();
+              Alert.alert('Restore not confirmed', 'The previous workspace has been restored. The backup was not applied.');
+              return;
+            }
+            setPendingBackup(null);
+            setBackupCounts(null);
+            Alert.alert('Backup restored', mode === 'replace' ? 'The workspace has been replaced from the selected backup.' : 'New records have been merged; existing matching records were preserved.');
+          } catch (error) {
+            useLifeOSStore.getState().setSnapshot(previous);
+            await workspaceSync.markDirty();
+            Alert.alert('Restore failed', error instanceof Error ? error.message : 'Your previous workspace has been restored.');
+          } finally {
+            setBusy(false);
+          }
+        })();
       } },
     ]);
   };
