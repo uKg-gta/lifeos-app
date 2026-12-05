@@ -237,7 +237,7 @@ function PhoneNavItem({ item, selected, onPress }: {
 }) {
   const theme = useThemeTokens();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected }} onPress={onPress} style={styles.phoneItem}>
+    <Pressable accessibilityRole="button" accessibilityLabel={item.label} accessibilityState={{ selected }} onPress={onPress} style={styles.phoneItem}>
       <Feather name={item.icon} size={20} color={selected ? theme.accent : theme.muted} />
       <Text style={[styles.phoneLabel, { color: selected ? theme.accent : theme.muted }]}>{item.label}</Text>
     </Pressable>
