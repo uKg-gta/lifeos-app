@@ -15,7 +15,7 @@ const MODULES = [
   ['tasks', 'Tasks'], ['habits', 'Habits'], ['projects', 'Goals'], ['study', 'Study'],
   ['focus', 'Focus timer'], ['library', 'Library'], ['notes', 'Notes'], ['finance', 'Finance'], ['calendar', 'Calendar'],
 ] as const;
-type BackupPayload = { app?: string; backupVersion?: number; exportedAt?: string; workspace: unknown; preferences?: unknown };
+type BackupPayload = { app?: string; backupVersion?: number; exportedAt?: string; workspace?: unknown; data?: unknown; preferences?: unknown };
 type KeyedRow = { id?: number | string; name?: string };
 function objectOf(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -23,16 +23,17 @@ function objectOf(value: unknown): Record<string, unknown> | null {
 function isBackup(value: unknown): value is BackupPayload {
   const payload = objectOf(value);
   if (!payload) return false;
-  const source = objectOf(payload.workspace);
+  const source = objectOf(payload.workspace ?? payload.data ?? value);
   if (!source || !Array.isArray(source.tasks) || !Array.isArray(source.habits)) return false;
   const arrays = ['routines', 'notes', 'sessions', 'syllabus', 'transactions', 'budgets', 'resources', 'goals', 'projects', 'investments', 'assets', 'liabilities', 'exams', 'subjects'];
   return arrays.every((key) => source[key] === undefined || Array.isArray(source[key]));
 }
 function mergeRows<T extends KeyedRow>(current: T[], incoming: T[]): T[] {
   const result = [...current];
-  const keys = new Set(current.map((row) => String(row.id ?? row.name ?? '')));
+  const keyOf = (row: T) => String(row.id ?? (row.name ? `name:${row.name}` : JSON.stringify(row)));
+  const keys = new Set(current.map(keyOf));
   for (const row of incoming) {
-    const key = String(row.id ?? (row.name ? `name:${row.name}` : JSON.stringify(row)));
+    const key = keyOf(row);
     if (key && !keys.has(key)) { result.push(row); keys.add(key); }
   }
   return result;
@@ -122,7 +123,7 @@ export default function SettingsScreen() {
       const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri, { encoding: FileSystem.EncodingType.UTF8 });
       const parsed: unknown = JSON.parse(raw);
       if (!isBackup(parsed)) throw new Error('This does not look like a valid LifeOS backup.');
-      const incoming = normalizeWorkspace(parsed.workspace ?? parsed);
+      const incoming = normalizeWorkspace(parsed.workspace ?? parsed.data ?? parsed);
       const incomingPreferences = normalizePreferences(parsed.preferences ?? {});
       const counts = Object.fromEntries(Object.entries(incoming).filter(([, value]) => Array.isArray(value)).map(([key, value]) => [key, (value as unknown[]).length]));
       setBackupCounts(counts);
