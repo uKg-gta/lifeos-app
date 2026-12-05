@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
@@ -10,7 +11,9 @@ import { useLifeOSStore } from '../../src/store/lifeos-store';
 const CATEGORIES = ['Personal', 'Study', 'Writing', 'Other'];
 export default function NotesScreen() {
   const notes = useLifeOSStore((state) => state.workspace.notes);
-  const [query, setQuery] = useState('');
+  const params = useLocalSearchParams<{ q?: string }>();
+  const router = useRouter();
+  const query = typeof params.q === 'string' ? params.q : '';
   const [editing, setEditing] = useState<Note | null>(null);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -44,7 +47,7 @@ export default function NotesScreen() {
   ]);
 
   return <ScreenSurface title="Notes" subtitle="Capture thoughts, study notes and ideas." right={<ActionButton label="+ New note" onPress={() => openForm()} />}>
-    <Panel title="Search notes"><Field label="Search" value={query} onChangeText={setQuery} placeholder="Title, note text or category" /></Panel>
+    <Panel title="Search notes"><Field label="Search" value={query} onChangeText={(value) => router.setParams({ q: value })} placeholder="Title, note text or category" /></Panel>
     <Panel title={`Notes · ${visible.length}`}>
       {visible.length ? visible.map((note) => <RecordRow key={note.id} title={`${note.pinned ? '📌 ' : ''}${note.title}`} subtitle={note.category}
         right={<View style={{ alignItems: 'flex-end', gap: 5 }}>
