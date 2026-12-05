@@ -46,6 +46,10 @@ export default function FinanceScreen() {
   const resetDay = Math.min(28, Math.max(1, preferences.budgetResetDay || 1));
   const today = dayKey();
   const currentCycle = cycleStart(today, resetDay);
+  const transactionCategories = [...new Set([...CATEGORIES, ...workspace.transactions.map((item) => item.category).filter(Boolean)])];
+  const budgetCategories = [...new Set([...CATEGORIES, ...workspace.budgets.map((item) => item.name).filter(Boolean)])];
+  const assetTypes = [...new Set([...ASSET_TYPES, ...workspace.assets.map((item) => item.type).filter(Boolean)])];
+  const investmentTypes = [...new Set([...INVESTMENT_TYPES, ...workspace.investments.map((item) => item.type).filter(Boolean)])];
   const cycles = useMemo(() => [...new Set([currentCycle, ...workspace.transactions.map((t) => cycleStart(transactionDate(t.date), resetDay) || 'undated')])]
     .sort((a, b) => (a === 'undated' ? 1 : 0) - (b === 'undated' ? 1 : 0) || b.localeCompare(a)), [workspace.transactions, currentCycle, resetDay]);
   const [selectedCycle, setSelectedCycle] = useState(currentCycle);
@@ -216,21 +220,21 @@ export default function FinanceScreen() {
         <ChoiceField label="Type" value={txnType} options={['expense', 'income']} onChange={(v) => setTxnType(v as 'expense' | 'income')} />
         <Field label="Description" value={title} onChangeText={setTitle} placeholder="e.g. Books, allowance" />
         <Field label="Amount (₹)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
-        <ChoiceField label="Category" value={category} options={CATEGORIES} onChange={(v) => setCategory(String(v))} />
+        <ChoiceField label="Category" value={category} options={transactionCategories} onChange={(v) => setCategory(String(v))} />
         <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
       </> : null}
       {kind === 'budget' ? <>
-        <ChoiceField label="Expense category" value={name} options={['Living', 'Study', 'Health', 'Personal', 'Other']} onChange={(v) => setName(String(v))} />
+        <ChoiceField label="Expense category" value={name} options={budgetCategories} onChange={(v) => setName(String(v))} />
         <Field label="Monthly limit (₹)" value={budgetLimit} onChangeText={setBudgetLimit} keyboardType="decimal-pad" />
       </> : null}
       {kind === 'asset' ? <>
         <Field label="Name" value={name} onChangeText={setName} placeholder="e.g. Savings account" />
-        <ChoiceField label="Type" value={entryType} options={ASSET_TYPES} onChange={(v) => setEntryType(String(v))} />
+        <ChoiceField label="Type" value={entryType} options={assetTypes} onChange={(v) => setEntryType(String(v))} />
         <Field label="Current value (₹)" value={amount} onChangeText={setAmount} keyboardType="decimal-pad" />
       </> : null}
       {kind === 'investment' ? <>
         <Field label="Investment name" value={name} onChangeText={setName} placeholder="e.g. Index fund" />
-        <ChoiceField label="Type" value={entryType} options={INVESTMENT_TYPES} onChange={(v) => setEntryType(String(v))} />
+        <ChoiceField label="Type" value={entryType} options={investmentTypes} onChange={(v) => setEntryType(String(v))} />
         <Field label="Units / quantity (optional)" value={units} onChangeText={setUnits} />
         <Field label="Amount invested (₹)" value={invested} onChangeText={setInvested} keyboardType="decimal-pad" />
         <Field label="Current value (₹)" value={currentValue} onChangeText={setCurrentValue} keyboardType="decimal-pad" />
