@@ -12,6 +12,19 @@ Use a separate test Google account or an approved non-production workspace copy.
 - [ ] Confirm the developer's actual local `.env` uses the intended existing project and publishable key. The checked-in `.env.example` host matches the existing LifeOS Supabase project; the local `.env` is not visible to this review.
 - [ ] Record the test account, device model, Android version, web browser and test workspace snapshot (without sharing private data).
 
+
+## WP6 polish and accessibility implementation
+
+- [x] Shared controls explicitly preserve system font scaling and the app's small/default/large font preference.
+- [x] Shared multi-select choices expose checkbox roles and checked state; switches expose labels, hints and checked state.
+- [x] Empty states and metrics expose concise accessible text; actionable record rows expose button names.
+- [x] Shared sheets expose modal context and heading semantics.
+- [x] App-shell icon actions and close controls meet a 44-point minimum; phone navigation controls expose accessible names and selected state.
+- [x] Automated regression tests cover shared accessible semantics and app-shell touch-target dimensions.
+- [ ] Physical TalkBack traversal, OS font scaling, contrast and touch-target verification.
+- [ ] Responsive layout walkthrough at narrow phone widths, 899px and 900px+; automated tests do not replace browser/device inspection.
+- [ ] Per-screen loading, empty and error-state walkthrough, including offline and failed-write recovery.
+
 ## Android phone
 
 ### Install and authentication
@@ -37,10 +50,10 @@ Use a separate test Google account or an approved non-production workspace copy.
 ### Layout and interactions
 
 - [ ] Confirm bottom tabs and More sheet remain above the system navigation area and safe-area inset.
-- [ ] Confirm every visible tap target is at least 44 points high where practical.
+- [ ] Confirm every visible tap target is at least 44 points high where practical on physical devices. Shared controls and app-shell actions have automated 44-point regression coverage; custom screen-level controls still require inspection.
 - [ ] Confirm keyboard does not cover focused form fields on each create/edit sheet.
-- [ ] Confirm dynamic font scaling and screen-reader labels/order.
-- [ ] Confirm task, habit, goal, study, focus, notes, library and finance screens show loading, empty and error states when appropriate.
+- [ ] Confirm dynamic font scaling and screen-reader labels/order on physical Android devices (TalkBack and OS font-size settings).
+- [ ] Confirm task, habit, goal, study, focus, notes, library and finance screens show loading, empty and error states when appropriate. Empty states and operation/validation errors exist, but a complete per-screen loading/error-state walkthrough remains outstanding.
 - [ ] Verify no Projects or Routines screen is introduced. The route labelled Goals remains the existing `goals` collection screen; `workspace.projects` and `workspace.routines` remain data-preservation-only.
 
 ### Focus and notifications (Phase 4)
