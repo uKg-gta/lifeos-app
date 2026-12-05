@@ -30,8 +30,24 @@ export default function StudyScreen() {
   const [sessionMinutes, setSessionMinutes] = useState('45');
   const [sessionType, setSessionType] = useState('Reading');
   const [sessionDate, setSessionDate] = useState(dayKey());
-  const [targetHours, setTargetHours] = useState(String(Math.floor(preferences.studyTargetMins / 60)));
-  const [targetMinutes, setTargetMinutes] = useState(String(preferences.studyTargetMins % 60));
+  const [targetDraft, setTargetDraft] = useState<{ baseline: number; hours: string; minutes: string } | null>(null);
+  const targetHours = targetDraft?.baseline === preferences.studyTargetMins
+    ? targetDraft.hours
+    : String(Math.floor(preferences.studyTargetMins / 60));
+  const targetMinutes = targetDraft?.baseline === preferences.studyTargetMins
+    ? targetDraft.minutes
+    : String(preferences.studyTargetMins % 60));
+  const updateTargetDraft = (field: 'hours' | 'minutes', value: string) => {
+    const baseline = preferences.studyTargetMins;
+    setTargetDraft((currentDraft) => {
+      const current = currentDraft?.baseline === baseline ? currentDraft : null;
+      return {
+        baseline,
+        hours: field === 'hours' ? value : current?.hours ?? String(Math.floor(baseline / 60)),
+        minutes: field === 'minutes' ? value : current?.minutes ?? String(baseline % 60),
+      };
+    });
+  };
 
   useEffect(() => {
     if (examName !== 'Semester 5' || workspace.syllabus.some((item) => item.exam === examName && item.subject)) return;
@@ -47,11 +63,6 @@ export default function StudyScreen() {
       });
     }
   }, [examName, workspace.syllabus, workspace.subjects, workspace.sessions]);
-
-  useEffect(() => {
-    setTargetHours(String(Math.floor(preferences.studyTargetMins / 60)));
-    setTargetMinutes(String(preferences.studyTargetMins % 60));
-  }, [preferences.studyTargetMins]);
 
   const selectedExam = workspace.exams.find((item) => item.name === examName) ?? null;
   const examItems = workspace.syllabus.filter((item) => item.exam === examName && item.subject);
@@ -162,8 +173,8 @@ export default function StudyScreen() {
     </View>
     <Panel title="Daily study target">
       <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}><Field label="Hours" value={targetHours} onChangeText={setTargetHours} keyboardType="numeric" /></View>
-        <View style={{ flex: 1 }}><Field label="Minutes" value={targetMinutes} onChangeText={setTargetMinutes} keyboardType="numeric" /></View>
+        <View style={{ flex: 1 }}><Field label="Hours" value={targetHours} onChangeText={(value) => updateTargetDraft('hours', value)} keyboardType="numeric" /></View>
+        <View style={{ flex: 1 }}><Field label="Minutes" value={targetMinutes} onChangeText={(value) => updateTargetDraft('minutes', value)} keyboardType="numeric" /></View>
         <View style={{ justifyContent: 'flex-end' }}><ActionButton label="Save target" onPress={saveTarget} /></View>
       </View>
       <BodyText text={`${formatDuration(todayMinutes)} studied · ${formatDuration(preferences.studyTargetMins)} target · ${preferences.studyTargetMins ? Math.round(todayMinutes / preferences.studyTargetMins * 100) : 0}%`} />
