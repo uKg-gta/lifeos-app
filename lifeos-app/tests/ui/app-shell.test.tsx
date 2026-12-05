@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import { AppShell } from '../../src/components/AppShell';
 
 const mocks = vi.hoisted(() => ({
@@ -63,6 +64,20 @@ describe('AppShell WP1 controls', () => {
         params: { quickAdd: entry.type },
       });
     }
+  });
+
+
+  it('keeps app-shell icon actions and phone navigation at accessible target sizes', async () => {
+    await render(<AppShell />);
+
+    const quickAdd = StyleSheet.flatten(screen.getByRole('button', { name: 'Quick add' }).props.style);
+    const home = StyleSheet.flatten(screen.getByRole('button', { name: 'Home' }).props.style);
+    const more = StyleSheet.flatten(screen.getByRole('button', { name: 'More sections' }).props.style);
+
+    expect(quickAdd.width).toBeGreaterThanOrEqual(44);
+    expect(quickAdd.height).toBeGreaterThanOrEqual(44);
+    expect(home.minHeight ?? home.height).toBeGreaterThanOrEqual(44);
+    expect(more.minHeight ?? more.height).toBeGreaterThanOrEqual(44);
   });
 
   it('persists a theme toggle through workspace preferences', async () => {
