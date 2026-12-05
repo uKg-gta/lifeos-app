@@ -95,8 +95,9 @@ export default function RootLayout() {
     const checkDay = () => {
       if (!useLifeOSStore.getState().isReady) return;
       const today = dayKey();
-      if (today === lastCheckedDay) return;
-      lastCheckedDay = today;
+      const checkKey = `${useLifeOSStore.getState().user?.id ?? 'signed-out'}:${today}`;
+      if (checkKey === lastCheckedDay) return;
+      lastCheckedDay = checkKey;
       const result = rolloverWorkspace(useLifeOSStore.getState().workspace, new Date());
       if (result.changed) void workspaceSync.updateWorkspace((workspace) => { Object.assign(workspace, result.workspace); });
     };
