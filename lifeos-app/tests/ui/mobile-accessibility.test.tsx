@@ -11,6 +11,7 @@ describe('mobile accessibility labels and roles', () => {
     await render(<Field label="Daily study target" value="180" onChangeText={vi.fn()} keyboardType="numeric" />);
 
     expect(screen.getByLabelText('Daily study target')).toBeTruthy();
+    expect(screen.getByLabelText('Daily study target').props.allowFontScaling).toBe(true);
   });
 
   it('exposes buttons and switches with their visible names', async () => {
