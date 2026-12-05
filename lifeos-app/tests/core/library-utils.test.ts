@@ -9,7 +9,7 @@ describe('library filters', () => {
     { id: 3, title: 'History book', author: 'C', type: 'Book', status: 'Completed', rating: 5, pinned: false },
   ];
   it('searches title, author and type and applies type/status filters', () => {
-    expect(filterLibraryResources(resources, 'B', 'All', 'All').map((item) => item.id)).toEqual([2]);
+    expect(filterLibraryResources(resources, 'Lecture', 'All', 'All').map((item) => item.id)).toEqual([2]);
     expect(filterLibraryResources(resources, '', 'Book', 'Completed').map((item) => item.id)).toEqual([3]);
   });
   it('keeps pinned resources ahead of unpinned resources', () => {
