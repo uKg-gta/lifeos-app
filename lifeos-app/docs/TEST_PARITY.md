@@ -59,3 +59,13 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 - Existing `tests/ui/app-shell.test.tsx` covers Quick Add routes and theme preference updates. `tests/ui/native-ui.test.tsx` covers shared buttons, choice fields, sheets, switches and 44-point minimum control heights. `tests/ui/mobile-accessibility.test.tsx` covers basic accessible names and roles. `tests/ui/study-target-location.test.tsx` covers the study target editor location.
 - The test fixture is deterministic in record shape but uses the current local date for date-sensitive screen calculations. UI tests run in the standard Vitest/RNTL environment; they are not a physical device test.
 - Remaining WP5 limits: module-screen tests do not yet exhaust every edit/delete/filter/toggle permutation for every data type on every screen; Calendar and Focus do not expose the same CRUD/filter affordances as record-management screens. Dedicated responsive snapshots at 390px and 900px+, screen-level loading/empty/error assertions, and full screen-reader/device checks remain separate follow-up QA.
+
+## WP6 polish and accessibility coverage
+
+- Shared NativeUI controls retain React Native system font scaling alongside the app's explicit small/default/large typography preference.
+- Multi-select choices announce checkbox roles and checked state; switches expose labels, descriptions and checked state; buttons and actionable record rows expose accessible names.
+- Empty-state and metric summaries expose a single concise accessible text value. Sheet content exposes modal context and a semantic heading.
+- App-shell quick actions and modal close controls have 44×44-point hit areas; sidebar items and phone navigation meet the 44-point minimum and expose accessible names/selection state.
+- tests/ui/native-ui.test.tsx covers multi-select checkbox state, accessible empty states and actionable record rows. tests/ui/app-shell.test.tsx checks quick-action and phone-navigation target dimensions.
+- Automated component tests do not validate actual TalkBack traversal, OS-level font scaling behavior, contrast under device display settings, physical hit areas, or real responsive layouts. These remain explicit manual QA gates in docs/QA.md.
+- Loading and error handling is not yet uniform across all screens. The signed-out entry flow has a visible restore/loading state and retry affordance; several create/edit and backup/reminder workflows surface validation or operation failures, but there is no complete screen-by-screen loading/error-state matrix. Do not treat the presence of an EmptyState as proof of full state coverage.
