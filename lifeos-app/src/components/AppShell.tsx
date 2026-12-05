@@ -138,7 +138,7 @@ export function AppShell() {
             if (!item) return null;
             return <PhoneNavItem key={path} item={item} selected={active === path} onPress={() => go(path)} />;
           })}
-          <Pressable accessibilityRole="button" accessibilityLabel="More sections" onPress={() => setMoreOpen(true)} style={styles.phoneItem}>
+          <Pressable accessibilityRole="button" accessibilityLabel="More sections" accessibilityState={{ expanded: moreOpen }} onPress={() => setMoreOpen(true)} style={styles.phoneItem}>
             <Feather name="grid" size={20} color={theme.muted} />
             <Text style={[styles.phoneLabel, { color: theme.muted }]}>More</Text>
           </Pressable>
@@ -147,12 +147,12 @@ export function AppShell() {
 
       <Modal visible={moreOpen} transparent animationType="slide" onRequestClose={() => setMoreOpen(false)}>
         <Pressable style={styles.modalBackdrop} onPress={() => setMoreOpen(false)}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.moreSheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Pressable accessibilityViewIsModal accessibilityLabel="All sections" onPress={(event) => event.stopPropagation()} style={[styles.moreSheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={[styles.sheetHandle, { backgroundColor: theme.borderStrong }]} />
-            <Text style={[styles.sheetTitle, { color: theme.text }]}>All sections</Text>
+            <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.text }]}>All sections</Text>
             <View style={styles.moreGrid}>
               {visibleItems.filter((item) => !PHONE_ITEMS.includes(item.path)).map((item) => (
-                <Pressable key={item.path} accessibilityRole="button" onPress={() => go(item.path)} style={[styles.moreItem, { backgroundColor: theme.surfaceRaised, borderColor: theme.border }]}>
+                <Pressable key={item.path} accessibilityRole="button" accessibilityLabel={item.label} onPress={() => go(item.path)} style={[styles.moreItem, { backgroundColor: theme.surfaceRaised, borderColor: theme.border }]}>
                   <Feather name={item.icon} size={19} color={theme.accent} />
                   <Text style={[styles.moreLabel, { color: theme.text }]}>{item.label}</Text>
                 </Pressable>
@@ -167,9 +167,9 @@ export function AppShell() {
 
 
         <Pressable style={styles.searchBackdrop} onPress={() => setSearchOpen(false)}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.searchPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Pressable accessibilityViewIsModal accessibilityLabel="Search LifeOS" onPress={(event) => event.stopPropagation()} style={[styles.searchPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.searchHeader}>
-              <Text style={[styles.sheetTitle, { color: theme.text }]}>Search LifeOS</Text>
+              <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.text }]}>Search LifeOS</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close search" onPress={() => setSearchOpen(false)} style={styles.searchClose}>
                 <Feather name="x" size={20} color={theme.muted} />
               </Pressable>
@@ -205,9 +205,9 @@ export function AppShell() {
       </Modal>
       <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
         <Pressable style={styles.searchBackdrop} onPress={() => setQuickAddOpen(false)}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.quickAddPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <Pressable accessibilityViewIsModal accessibilityLabel="Quick add" onPress={(event) => event.stopPropagation()} style={[styles.quickAddPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.searchHeader}>
-              <Text style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
+              <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close quick add" onPress={() => setQuickAddOpen(false)} style={styles.searchClose}><Feather name="x" size={20} color={theme.muted} /></Pressable>
             </View>
             <Text style={{ color: theme.muted, fontSize: 12 }}>Choose what you want to add.</Text>
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   topbar: { height: 66, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 19, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   topbarActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  searchButton: { width: 40, height: 40, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  searchButton: { width: 44, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   logo: { height: 36, width: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: 'PlusJakartaSans_700Bold' },
   brandName: { fontSize: 16, lineHeight: 20, fontFamily: 'PlusJakartaSans_700Bold' },
@@ -258,11 +258,11 @@ const styles = StyleSheet.create({
   sidebar: { borderRightWidth: StyleSheet.hairlineWidth, padding: 10 },
   navList: { gap: 4, paddingBottom: 18 },
   navCaption: { fontSize: 10, fontFamily: 'Inter_600SemiBold', letterSpacing: 1.3, marginHorizontal: 10, marginTop: 12, marginBottom: 8 },
-  navItem: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 11, paddingHorizontal: 12 },
+  navItem: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 11, paddingHorizontal: 12 },
   navLabel: { fontSize: 13 },
   content: { flex: 1, minWidth: 0 },
   bottomBar: { height: 64, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingBottom: 4 },
-  phoneItem: { flex: 1, height: 54, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  phoneItem: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 4 },
   phoneLabel: { fontSize: 10, fontFamily: 'Inter_500Medium' },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
   searchBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 74 },
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   quickAddPanel: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 18, gap: 10 },
   quickAddItem: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   searchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  searchClose: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  searchClose: { width: 44, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   searchInput: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, fontSize: 15 },
   searchHint: { fontSize: 11 },
   searchResults: { flexGrow: 0 },
