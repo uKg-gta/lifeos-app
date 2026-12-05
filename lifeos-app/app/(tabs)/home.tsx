@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -26,9 +25,9 @@ export default function HomeScreen() {
   const target = preferences.studyTargetMins;
   const todayExpenses = workspace.transactions.filter((transaction) => transaction.type === 'expense' && transaction.date === today);
   const expenseTotal = todayExpenses.reduce((sum, transaction) => sum + transaction.amount, 0);
-  const expenseBreakdown = useMemo(() => Object.entries(todayExpenses.reduce<Record<string, number>>((acc, item) => {
+  const expenseBreakdown = Object.entries(todayExpenses.reduce<Record<string, number>>((acc, item) => {
     const key = item.category || 'Other'; acc[key] = (acc[key] ?? 0) + item.amount; return acc;
-  }, {})).map(([key, value]) => `${key}: ${formatRupees(value)}`).join(' · '), [todayExpenses]);
+  }, {})).map(([key, value]) => `${key}: ${formatRupees(value)}`).join(' · ');
   const greeting = new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening';
   const completeTask = (id: number) => void workspaceSync.updateWorkspace((w) => {
     const task = w.tasks.find((item) => item.id === id);
