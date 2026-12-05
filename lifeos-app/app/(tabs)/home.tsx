@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
-import { ActionButton, BodyText, EmptyState, Metric, Panel, RecordRow, TextButton } from '../../src/components/NativeUI';
+import { BodyText, EmptyState, Metric, Panel, RecordRow, TextButton } from '../../src/components/NativeUI';
 import { dayKey, weekdayKey, fullDateLabel } from '../../src/core/date-utils';
 import { formatMinutes, formatRupees, priorityWeight } from '../../src/core/format-utils';
 import { formatDuration } from '../../src/core/study-utils';
@@ -75,13 +75,6 @@ export default function HomeScreen() {
     <Panel title="Today's expenses" right={<TextButton label="Open finance" onPress={() => router.push('/finance')} />}>
       <Metric label="Total expenses today" value={formatRupees(expenseTotal)} />
       <BodyText text={todayExpenses.length ? expenseBreakdown : 'No expenses recorded today.'} muted />
-    </Panel>
-    <Panel title="Quick actions">
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <ActionButton label="+ Add task" onPress={() => router.push('/tasks')} />
-        <ActionButton label="Start focus" variant="secondary" onPress={() => router.push('/focus')} />
-        <ActionButton label="+ Log study" variant="secondary" onPress={() => router.push('/study')} />
-      </View>
     </Panel>
   </ScreenSurface>;
 }
