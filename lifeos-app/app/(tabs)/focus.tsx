@@ -4,7 +4,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, Field, Metric, Panel } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import { formatClockSeconds, formatMinutes } from '../../src/core/format-utils';
-import { buildFocusSession, focusSessionSeconds, focusTimerSeconds } from '../../src/core/focus-utils';
+import { buildFocusSession, finishFocusTimer, focusSessionSeconds, focusTimerSeconds, pauseFocusTimer, resetFocusTimer, setFocusTimerMode, setFocusTimerPreset, startFocusTimer } from '../../src/core/focus-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { FocusTimer } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -37,46 +37,23 @@ export default function FocusScreen() {
 
   const setMode = (mode: 'countdown' | 'stopwatch') => {
     if (timer.running || timer.paused) { Alert.alert('Timer active', 'Finish or reset the current session before changing timer mode.'); return; }
-    void updateTimer((t) => {
-      t.mode = mode; t.duration = mode === 'countdown' ? 1500 : 0;
-      t.remaining = t.duration; t.startedAt = null; t.running = false; t.paused = false;
-    });
+    void updateTimer((t) => Object.assign(t, setFocusTimerMode(t, mode)));
     setDurationInput(mode === 'countdown' ? '25' : '0');
   };
   const setPreset = (value: string) => {
     const amount = Number(value);
     setDurationInput(String(amount));
     if (!Number.isFinite(amount) || amount < 1 || amount > 1440) return;
-    void updateTimer((t) => {
-      t.mode = 'countdown'; t.duration = amount * 60; t.remaining = amount * 60;
-      t.running = false; t.paused = false; t.startedAt = null;
-    });
+    void updateTimer((t) => Object.assign(t, setFocusTimerPreset(t, amount)));
   };
   const start = () => {
     if (timer.mode === 'countdown' && (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440)) {
       Alert.alert('Invalid duration', 'Choose a countdown from 1 to 1440 minutes.'); return;
     }
-    void updateTimer((t) => {
-      if (t.running) return;
-      if (t.mode === 'countdown') {
-        const target = minutes * 60;
-        if (!t.paused || t.remaining <= 0 || t.duration !== target) { t.duration = target; t.remaining = target; }
-      }
-      t.startedAt = Date.now(); t.running = true; t.paused = false;
-    });
+    void updateTimer((t) => Object.assign(t, startFocusTimer(t, Date.now(), minutes)));
   };
-  const pause = () => {
-    if (!timer.running || !timer.startedAt) return;
-    const elapsed = Math.floor((Date.now() - timer.startedAt) / 1000);
-    void updateTimer((t) => {
-      t.remaining = t.mode === 'countdown' ? Math.max(0, t.remaining - elapsed) : t.remaining + elapsed;
-      t.running = false; t.paused = true; t.startedAt = null;
-    });
-  };
-  const reset = () => void updateTimer((t) => {
-    t.running = false; t.paused = false; t.startedAt = null;
-    t.remaining = t.mode === 'countdown' ? t.duration : 0;
-  });
+  const pause = () => void updateTimer((t) => Object.assign(t, pauseFocusTimer(t, Date.now())));
+  const reset = () => void updateTimer((t) => Object.assign(t, resetFocusTimer(t)));
   const finish = useCallback((automatic = false) => {
     if (!(timer.running || timer.paused) || finishing.current) return;
     finishing.current = true;
@@ -84,8 +61,7 @@ export default function FocusScreen() {
     const session = buildFocusSession(createRecordId(), actualSeconds, dayKey(), { subject, topic, exam, customActivity });
     void workspaceSync.updateWorkspace((w) => {
       w.sessions.unshift(session);
-      w.timer.running = false; w.timer.paused = false; w.timer.startedAt = null;
-      w.timer.remaining = w.timer.mode === 'countdown' ? w.timer.duration : 0;
+      Object.assign(w.timer, finishFocusTimer(w.timer));
     }).then(() => {
       finishing.current = false; setCustomActivity(''); setTopic(''); setSubject('');
     }).catch((error: unknown) => {
