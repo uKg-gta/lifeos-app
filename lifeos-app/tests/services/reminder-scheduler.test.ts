@@ -65,7 +65,7 @@ describe('Android notification scheduling', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [{ id: 1, title: 'Read polity', date: 'today', due: '2026-12-06', priority: 'High', category: 'Study', estimate: 0, status: 'todo' }];
 
-    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7));
+    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7), 0);
 
     expect(mocks.cancel).toHaveBeenCalledWith('old-reminder');
     expect(mocks.cancel).not.toHaveBeenCalledWith('focus');

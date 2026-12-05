@@ -129,7 +129,7 @@ export default function RootLayout() {
     const elapsed = Math.floor((Date.now() - focusTimer.startedAt) / 1000);
     const remaining = Math.max(0, focusTimer.remaining - elapsed);
     if (remaining > 0) void scheduleFocusCompletionNotification(remaining).catch(() => undefined);
-    else void cancelFocusCompletionNotification();
+    else void cancelFocusCompletionNotification().catch(() => undefined);
   }, [userId, isReady, focusTimer.mode, focusTimer.running, focusTimer.startedAt, focusTimer.remaining]);
 
 
