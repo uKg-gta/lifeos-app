@@ -299,6 +299,9 @@ describe('WP5 screen interactions', () => {
     expect(useLifeOSStore.getState().workspace.timer.running).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Reset' }));
     expect(useLifeOSStore.getState().workspace.timer.running).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Start focus' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish & save' }));
+    expect(useLifeOSStore.getState().workspace.sessions.length).toBe(2);
   });
 
   it('navigates calendar weeks and toggles dashboard completion', async () => {
@@ -309,16 +312,23 @@ describe('WP5 screen interactions', () => {
     await render(<HomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Complete' }));
     expect(useLifeOSStore.getState().workspace.tasks[0]?.status).toBe('done');
+    await fireEvent.press(screen.getByRole('button', { name: 'Check in +' }));
+    expect(useLifeOSStore.getState().workspace.habits[0]?.history.length).toBe(1);
   });
 
   it('updates profile preferences and settings switches', async () => {
+    useLifeOSStore.getState().setPreferences({ ...useLifeOSStore.getState().preferences, picture: 'data:image/png;base64,AAAA' });
     await render(<ProfileScreen />);
     await fireEvent.changeText(screen.getByLabelText('Display name'), 'Fixture User');
     await fireEvent.press(screen.getByRole('button', { name: 'Save profile' }));
     expect(useLifeOSStore.getState().preferences.name).toBe('Fixture User');
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove picture' }));
+    expect(useLifeOSStore.getState().preferences.picture).toBe('');
     await cleanup();
     await render(<SettingsScreen />);
     await fireEvent.press(screen.getByRole('switch', { name: "Today's tasks" }));
     expect(useLifeOSStore.getState().preferences.summaries.tasks).toBe(false);
+    await fireEvent.press(screen.getByRole('switch', { name: 'Tasks · due-date reminders' }));
+    expect(useLifeOSStore.getState().reminderSettings.categories.tasks).toBe(false);
   });
 });
