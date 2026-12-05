@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -33,7 +33,7 @@ function formatStoredDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
   const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const [view, setView] = useState<TaskView>('today');
   const query = typeof params.q === 'string' ? params.q : '';
@@ -53,7 +53,7 @@ export default function TasksScreen() {
     .filter((task) => priority === 'All' || task.priority === priority)
     .sort((a, b) => priorityWeight(b.priority) - priorityWeight(a.priority) || (a.due || '').localeCompare(b.due || '')), [tasks, today, view, query, priority]);
 
-  const openForm = (task?: Task) => {
+  const openForm = useCallback((task?: Task) => {
     setEditing(task ?? null);
     setTitle(task?.title ?? '');
     setDateMode(task?.date ?? 'today');
@@ -62,7 +62,16 @@ export default function TasksScreen() {
     setCategory(task?.category ?? 'Study');
     setEstimate(task?.estimate ? String(task.estimate) : '');
     setOpen(true);
-  };
+  }, [setEditing, setTitle, setDateMode, setDue, setTaskPriority, setCategory, setEstimate, setOpen]);
+  useEffect(() => {
+    if (params.quickAdd !== 'task') return;
+    const handle = setTimeout(() => {
+      openForm();
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
+
   const saveTask = () => {
     const name = title.trim();
     if (!name) { Alert.alert('Task required', 'Enter a task title before saving.'); return; }

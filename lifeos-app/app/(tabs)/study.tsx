@@ -17,7 +17,7 @@ const SESSION_TYPES = ['Reading', 'Lecture', 'Practice/Test', 'Revision', 'Other
 export default function StudyScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
   const preferences = useLifeOSStore((state) => state.preferences);
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const searchQuery = typeof params.q === 'string' ? params.q : '';
   const [examName, setExamName] = useState('');
@@ -163,6 +163,17 @@ export default function StudyScreen() {
     }));
     setSheet(null); setSessionTopic(''); setCustomActivity('');
   };
+  useEffect(() => {
+    if (params.quickAdd !== 'study') return;
+    const handle = setTimeout(() => {
+      setSessionSubject(''); setSessionTopic(''); setCustomActivity('');
+      setSessionMinutes('45'); setSessionType('Reading'); setSessionDate(dayKey());
+      setSheet('session');
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, router]);
+
   const deleteSession = (session: StudySession) => Alert.alert('Delete study session', 'Remove this session from your study history?', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: () => void workspaceSync.updateWorkspace((w) => { w.sessions = w.sessions.filter((x) => x.id !== session.id); }) },

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -11,7 +11,7 @@ import { useLifeOSStore } from '../../src/store/lifeos-store';
 const CATEGORIES = ['Personal', 'Study', 'Writing', 'Other'];
 export default function NotesScreen() {
   const notes = useLifeOSStore((state) => state.workspace.notes);
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const query = typeof params.q === 'string' ? params.q : '';
   const [editing, setEditing] = useState<Note | null>(null);
@@ -23,10 +23,19 @@ export default function NotesScreen() {
   const visible = useMemo(() => notes
     .filter((note) => (note.title + ' ' + note.body + ' ' + note.category).toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(b.pinned) - Number(a.pinned)), [notes, query]);
-  const openForm = (item?: Note) => {
+  const openForm = useCallback((item?: Note) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setBody(item?.body ?? '');
     setCategory(item?.category ?? 'Personal'); setPinned(item?.pinned ?? false); setOpen(true);
-  };
+  }, [setEditing, setTitle, setBody, setCategory, setPinned, setOpen]);
+  useEffect(() => {
+    if (params.quickAdd !== 'note') return;
+    const handle = setTimeout(() => {
+      openForm();
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
+
   const saveNote = () => {
     if (!title.trim()) { Alert.alert('Title required', 'Enter a title for this note.'); return; }
     void workspaceSync.updateWorkspace((w) => {

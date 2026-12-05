@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -40,6 +41,8 @@ function cycleLabel(key: string, resetDay: number): string {
 }
 
 export default function FinanceScreen() {
+  const params = useLocalSearchParams<{ quickAdd?: string }>();
+  const router = useRouter();
   const workspace = useLifeOSStore((state) => state.workspace);
   const preferences = useLifeOSStore((state) => state.preferences);
   const theme = useThemeTokens();
@@ -78,7 +81,7 @@ export default function FinanceScreen() {
   const assetsTotal = workspace.investments.reduce((sum, item) => sum + Number(item.currentValue || 0), 0) + workspace.assets.reduce((sum, item) => sum + Number(item.value || 0), 0);
   const liabilitiesTotal = workspace.liabilities.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
-  const openForm = (entryKind: EntryKind, item?: EditableEntry) => {
+  const openForm = useCallback((entryKind: EntryKind, item?: EditableEntry) => {
     setKind(entryKind); setEditing(item ?? null);
     if (entryKind === 'transaction') {
       const row = item as Transaction | undefined;
@@ -95,7 +98,16 @@ export default function FinanceScreen() {
       const row = item as Liability | undefined; setName(row?.name ?? ''); setEntryType(row?.type ?? ''); setAmount(row ? String(row.amount) : '');
     }
     setOpen(true);
-  };
+  }, [today, setKind, setEditing, setTitle, setAmount, setTxnType, setCategory, setDate, setName, setBudgetLimit, setEntryType, setUnits, setInvested, setCurrentValue, setOpen]);
+  useEffect(() => {
+    if (params.quickAdd !== 'expense') return;
+    const handle = setTimeout(() => {
+      openForm('transaction');
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, openForm, router]);
+
   const saveEntry = () => {
     const amountValue = Number(amount);
     if (kind === 'transaction') {
