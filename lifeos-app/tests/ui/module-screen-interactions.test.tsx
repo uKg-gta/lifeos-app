@@ -123,7 +123,7 @@ describe('WP5 module render coverage against the shared fixture', () => {
     ['Profile', ProfileScreen],
   ] as const;
 
-  it.each(modules)('%s renders its screen heading and fixture-backed content', async (label, Screen) => {
+  it.each(modules)('%s renders its screen heading and fixture-backed content', async (_label, Screen) => {
     await render(<Screen />);
     expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
   });
