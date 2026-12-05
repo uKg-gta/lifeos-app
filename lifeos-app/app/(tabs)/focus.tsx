@@ -4,6 +4,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, Field, Metric, Panel } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import { formatClockSeconds, formatMinutes } from '../../src/core/format-utils';
+import { buildFocusSession, focusSessionSeconds, focusTimerSeconds } from '../../src/core/focus-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { FocusTimer } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -30,9 +31,7 @@ export default function FocusScreen() {
   }, [timer.running, timer.startedAt, timer.remaining]);
 
   const currentTime = now || timer.startedAt || 0;
-  const seconds = timer.running && timer.startedAt
-    ? (timer.mode === 'countdown' ? Math.max(0, timer.remaining - Math.floor((currentTime - timer.startedAt) / 1000)) : timer.remaining + Math.floor((currentTime - timer.startedAt) / 1000))
-    : timer.remaining;
+  const seconds = focusTimerSeconds(timer, currentTime || Date.now());
   const minutes = Math.max(1, Math.round(Number(durationInput)) || Math.round(timer.duration / 60) || 25);
   const updateTimer = (update: (current: FocusTimer) => void) => workspaceSync.updateWorkspace((w) => { update(w.timer); });
 
@@ -81,16 +80,10 @@ export default function FocusScreen() {
   const finish = useCallback((automatic = false) => {
     if (!(timer.running || timer.paused) || finishing.current) return;
     finishing.current = true;
-    const elapsed = timer.running && timer.startedAt ? Math.floor((Date.now() - timer.startedAt) / 1000) : 0;
-    const actualSeconds = automatic ? timer.duration : timer.mode === 'countdown'
-      ? Math.max(0, timer.duration - timer.remaining + elapsed) : timer.remaining + elapsed;
-    const loggedMinutes = Math.max(1, Math.round(actualSeconds / 60));
-    const custom = customActivity.trim();
+    const actualSeconds = focusSessionSeconds(timer, Date.now(), automatic);
+    const session = buildFocusSession(createRecordId(), actualSeconds, dayKey(), { subject, topic, exam, customActivity });
     void workspaceSync.updateWorkspace((w) => {
-      w.sessions.unshift({
-        id: createRecordId(), subject: custom ? '' : subject, topic: custom || topic.trim(),
-        minutes: loggedMinutes, date: dayKey(), type: 'Study', exam: custom ? '' : exam,
-      });
+      w.sessions.unshift(session);
       w.timer.running = false; w.timer.paused = false; w.timer.startedAt = null;
       w.timer.remaining = w.timer.mode === 'countdown' ? w.timer.duration : 0;
     }).then(() => {

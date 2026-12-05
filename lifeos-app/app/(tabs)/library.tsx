@@ -5,6 +5,8 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Resource } from '../../src/core/types';
+import { filterLibraryResources } from '../../src/core/library-utils';
+import { validateResourceInput } from '../../src/core/entry-validation';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -27,20 +29,17 @@ export default function LibraryScreen() {
   const [status, setStatus] = useState<Resource['status']>('Want to Read');
   const [rating, setRating] = useState('');
   const [pinned, setPinned] = useState(false);
-  const visible = useMemo(() => resources.filter((item) =>
-    (statusFilter === 'All' || item.status === statusFilter) &&
-    (typeFilter === 'All' || item.type === typeFilter) &&
-    (item.title + ' ' + item.author + ' ' + item.type).toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned)), [resources, query, statusFilter, typeFilter]);
+  const visible = useMemo(() => filterLibraryResources(resources, query, typeFilter, statusFilter), [resources, query, statusFilter, typeFilter]);
   const openForm = (item?: Resource) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setAuthor(item?.author ?? '');
     setType(item?.type ?? 'Books'); setStatus(item?.status ?? 'Want to Read');
     setRating(item?.rating ? String(item.rating) : ''); setPinned(item?.pinned ?? false); setOpen(true);
   };
   const saveResource = () => {
-    if (!title.trim()) { Alert.alert('Title required', 'Enter a resource title.'); return; }
+    const result = validateResourceInput(title);
+    if (!result.ok) { Alert.alert('Title required', result.error); return; }
     void workspaceSync.updateWorkspace((w) => {
-      const data = { title: title.trim(), author: author.trim(), type, status, rating: rating ? Number(rating) : null, pinned };
+      const data = { title: result.value.title, author: author.trim(), type, status, rating: rating ? Number(rating) : null, pinned };
       const existing = editing ? w.resources.find((item) => item.id === editing.id) : null;
       if (existing) Object.assign(existing, data); else w.resources.unshift({ id: createRecordId(), ...data });
     });

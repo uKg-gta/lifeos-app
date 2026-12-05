@@ -4,6 +4,8 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Goal } from '../../src/core/types';
+import { goalCounts, goalProgress } from '../../src/core/goal-utils';
+import { validateGoalInput } from '../../src/core/entry-validation';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -23,15 +25,17 @@ export default function GoalsScreen() {
   const [desc, setDesc] = useState('');
   const [subgoalsText, setSubgoalsText] = useState('');
   const goal = goals.find((item) => item.id === selectedId) ?? null;
-  const activeCount = goals.filter((item) => item.status !== 'Completed').length;
-  const completedCount = goals.filter((item) => item.status === 'Completed').length;
+  const counts = goalCounts(goals);
+  const activeCount = counts.active;
+  const completedCount = counts.completed;
   const openForm = (item?: Goal) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setArea(item?.area ?? 'Studies');
     setDate(item?.date ?? ''); setStatus(item?.status ?? 'Not started'); setDesc(item?.desc ?? '');
     setSubgoalsText((item?.subgoals ?? []).map((step) => step.text).join('\n')); setFormOpen(true);
   };
   const saveGoal = () => {
-    if (!title.trim()) { Alert.alert('Goal required', 'Enter a goal name.'); return; }
+    const result = validateGoalInput(title);
+    if (!result.ok) { Alert.alert('Goal required', result.error); return; }
     const lines = subgoalsText.split('\n').map((line) => line.trim()).filter(Boolean);
     void workspaceSync.updateWorkspace((w) => {
       const existing = editing ? w.goals.find((item) => item.id === editing.id) : null;
@@ -44,7 +48,7 @@ export default function GoalsScreen() {
       });
       const timeline = existing?.timeline ?? [];
       timeline.unshift({ date: new Date().toISOString(), text: existing ? 'Goal details updated' : 'Goal created' });
-      const data = { title: title.trim(), area, date: date.trim(), status: status as Goal['status'], desc, subgoals: nextSteps, timeline };
+      const data = { title: result.value.title, area, date: date.trim(), status: status as Goal['status'], desc, subgoals: nextSteps, timeline };
       if (existing) Object.assign(existing, data);
       else w.goals.push({ id: createRecordId(), ...data });
     });
@@ -83,8 +87,8 @@ export default function GoalsScreen() {
     </View>
     <Panel title="Your goals">
       {goals.length ? goals.map((item) => {
-        const count = item.subgoals.length, done = item.subgoals.filter((step) => step.done).length;
-        const percent = count ? Math.round(done / count * 100) : 0;
+        const progress = goalProgress(item);
+        const { total: count, completed: done, percent } = progress;
         return <RecordRow key={item.id} title={item.title} subtitle={`${item.area} · ${item.status} · ${item.date || 'No target date'} · ${count ? `${done}/${count} sub-goals · ${percent}%` : 'No sub-goals'}`}
           right={<View style={{ alignItems: 'flex-end', gap: 5 }}><TextButton label="Open" onPress={() => { setSelectedId(item.id); setDetailOpen(true); }} /><TextButton label="Edit" onPress={() => openForm(item)} /><TextButton label="Delete" danger onPress={() => deleteGoal(item)} /></View>}>
           {count ? <View style={{ height: 5, backgroundColor: 'rgba(128,128,128,0.2)', borderRadius: 6, overflow: 'hidden', marginTop: 8 }}><View style={{ width: `${percent}%`, height: 5, backgroundColor: '#10b981' }} /></View> : null}

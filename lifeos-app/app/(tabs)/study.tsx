@@ -3,9 +3,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
-import { dayKey, weekStartKey, examDaysLeft } from '../../src/core/date-utils';
+import { dayKey, examDaysLeft } from '../../src/core/date-utils';
 import { formatMinutes } from '../../src/core/format-utils';
-import { formatDuration } from '../../src/core/study-utils';
+import { studyTotals, syllabusProgress } from '../../src/core/study-utils';
+import { validateStudySessionInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Exam, StudySession, SyllabusItem } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -16,7 +17,6 @@ const SESSION_TYPES = ['Reading', 'Lecture', 'Practice/Test', 'Revision', 'Other
 
 export default function StudyScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
-  const preferences = useLifeOSStore((state) => state.preferences);
   const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const searchQuery = typeof params.q === 'string' ? params.q : '';
@@ -34,25 +34,6 @@ export default function StudyScreen() {
   const [sessionMinutes, setSessionMinutes] = useState('45');
   const [sessionType, setSessionType] = useState('Reading');
   const [sessionDate, setSessionDate] = useState(dayKey());
-  const [targetDraft, setTargetDraft] = useState<{ baseline: number; hours: string; minutes: string } | null>(null);
-  const targetHours = targetDraft?.baseline === preferences.studyTargetMins
-    ? targetDraft.hours
-    : String(Math.floor(preferences.studyTargetMins / 60));
-  const targetMinutes = targetDraft?.baseline === preferences.studyTargetMins
-    ? targetDraft.minutes
-    : String(preferences.studyTargetMins % 60);
-  const updateTargetDraft = (field: 'hours' | 'minutes', value: string) => {
-    const baseline = preferences.studyTargetMins;
-    setTargetDraft((currentDraft) => {
-      const current = currentDraft?.baseline === baseline ? currentDraft : null;
-      return {
-        baseline,
-        hours: field === 'hours' ? value : current?.hours ?? String(Math.floor(baseline / 60)),
-        minutes: field === 'minutes' ? value : current?.minutes ?? String(baseline % 60),
-      };
-    });
-  };
-
   useEffect(() => {
     if (examName !== 'Semester 5') return;
     const existingForExam = new Set(workspace.syllabus.filter((item) => item.exam === examName && item.subject).map((item) => item.subject));
@@ -77,11 +58,12 @@ export default function StudyScreen() {
   const groupedSubjects = subjects.map((subject) => ({ name: subject, topics: topics.filter((item) => item.subject === subject) }));
   const sessions = workspace.sessions.filter((item) => examName ? item.exam === examName : true).sort((a, b) => b.date.localeCompare(a.date));
   const today = dayKey();
-  const monday = weekStartKey();
-  const todayMinutes = workspace.sessions.filter((s) => s.date === today).reduce((sum, s) => sum + s.minutes, 0);
-  const weekMinutes = workspace.sessions.filter((s) => s.date >= monday && s.date <= today).reduce((sum, s) => sum + s.minutes, 0);
-  const completedTopics = topics.filter((item) => item.status === 'Completed').length;
-  const topicPercent = topics.length ? Math.round(completedTopics / topics.length * 100) : 0;
+  const totals = studyTotals(workspace.sessions);
+  const todayMinutes = totals.today;
+  const weekMinutes = totals.week;
+  const topicProgress = syllabusProgress(examItems);
+  const completedTopics = topicProgress.completed;
+  const topicPercent = topicProgress.percent;
   const selectedSubjectTopics = topics.filter((item) => item.subject === subjectName);
   const allSyllabusMatches = workspace.syllabus.filter((item) => (item.subject + ' ' + item.topic + ' ' + (item.exam ?? '')).toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
@@ -153,13 +135,13 @@ export default function StudyScreen() {
     { text: 'Delete', style: 'destructive', onPress: () => void workspaceSync.updateWorkspace((w) => { w.syllabus = w.syllabus.filter((x) => x.id !== topic.id); }) },
   ]);
   const saveSession = () => {
-    const minutes = Math.round(Number(sessionMinutes));
-    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) { Alert.alert('Check duration', 'Enter a duration from 1 to 1440 minutes.'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(sessionDate)) { Alert.alert('Check date', 'Use YYYY-MM-DD format.'); return; }
+    const result = validateStudySessionInput(sessionMinutes, sessionDate);
+    if (!result.ok) { Alert.alert('Check study session', result.error); return; }
+    const { minutes, date } = result.value;
     const custom = customActivity.trim();
     void workspaceSync.updateWorkspace((w) => w.sessions.unshift({
       id: createRecordId(), subject: custom ? '' : sessionSubject, topic: custom || sessionTopic.trim(),
-      minutes, date: sessionDate, type: sessionType, exam: custom ? '' : examName || '',
+      minutes, date, type: sessionType, exam: custom ? '' : examName || '',
     }));
     setSheet(null); setSessionTopic(''); setCustomActivity('');
   };
@@ -178,25 +160,11 @@ export default function StudyScreen() {
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: () => void workspaceSync.updateWorkspace((w) => { w.sessions = w.sessions.filter((x) => x.id !== session.id); }) },
   ]);
-  const saveTarget = () => {
-    const h = Math.floor(Number(targetHours) || 0), m = Math.floor(Number(targetMinutes) || 0), total = h * 60 + m;
-    if (h < 0 || m < 0 || m > 59 || total < 5 || total > 1440) { Alert.alert('Invalid target', 'Set a daily target between 5 minutes and 24 hours.'); return; }
-    void workspaceSync.updatePreferences((p) => { p.studyTargetMins = total; });
-  };
-
   return <ScreenSurface title="Study" subtitle="Exams, exam-scoped syllabus, revisions and study-session history." right={<ActionButton label="+ Log session" onPress={() => { setSessionSubject(''); setSessionTopic(''); setCustomActivity(''); setSessionMinutes('45'); setSessionType('Reading'); setSessionDate(today); setSheet('session'); }} />}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
       <Metric label="Today" value={formatMinutes(todayMinutes)} /><Metric label="This week" value={formatMinutes(weekMinutes)} />
-      <Metric label="Daily target" value={formatDuration(preferences.studyTargetMins)} /><Metric label="All sessions" value={String(workspace.sessions.length)} />
+      <Metric label="Topics completed" value={`${completedTopics}/${topicProgress.total}`} /><Metric label="All sessions" value={String(workspace.sessions.length)} />
     </View>
-    <Panel title="Daily study target">
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <View style={{ flex: 1 }}><Field label="Hours" value={targetHours} onChangeText={(value) => updateTargetDraft('hours', value)} keyboardType="numeric" /></View>
-        <View style={{ flex: 1 }}><Field label="Minutes" value={targetMinutes} onChangeText={(value) => updateTargetDraft('minutes', value)} keyboardType="numeric" /></View>
-        <View style={{ justifyContent: 'flex-end' }}><ActionButton label="Save target" onPress={saveTarget} /></View>
-      </View>
-      <BodyText text={`${formatDuration(todayMinutes)} studied · ${formatDuration(preferences.studyTargetMins)} target · ${preferences.studyTargetMins ? Math.round(todayMinutes / preferences.studyTargetMins * 100) : 0}%`} />
-    </Panel>
     <Panel title="Exams" right={<ActionButton label="+ Add exam" onPress={() => openExamForm()} />}>
       {workspace.exams.length ? <ChoiceField value={examName || 'None'} options={['None', ...workspace.exams.map((x) => x.name)]} onChange={(v) => { setExamName(String(v) === 'None' ? '' : String(v)); setSubjectName(''); }} /> : <EmptyState text="Create an exam before adding exam-specific subjects and topics." />}
       {selectedExam ? <View style={{ gap: 8 }}>

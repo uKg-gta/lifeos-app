@@ -5,6 +5,8 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Note } from '../../src/core/types';
+import { filterNotes } from '../../src/core/note-utils';
+import { validateNoteInput } from '../../src/core/entry-validation';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -20,9 +22,7 @@ export default function NotesScreen() {
   const [body, setBody] = useState('');
   const [category, setCategory] = useState('Personal');
   const [pinned, setPinned] = useState(false);
-  const visible = useMemo(() => notes
-    .filter((note) => (note.title + ' ' + note.body + ' ' + note.category).toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned)), [notes, query]);
+  const visible = useMemo(() => filterNotes(notes, query), [notes, query]);
   const openForm = useCallback((item?: Note) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setBody(item?.body ?? '');
     setCategory(item?.category ?? 'Personal'); setPinned(item?.pinned ?? false); setOpen(true);
@@ -37,9 +37,10 @@ export default function NotesScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveNote = () => {
-    if (!title.trim()) { Alert.alert('Title required', 'Enter a title for this note.'); return; }
+    const result = validateNoteInput(title);
+    if (!result.ok) { Alert.alert('Title required', result.error); return; }
     void workspaceSync.updateWorkspace((w) => {
-      const data = { title: title.trim(), body, category, pinned };
+      const data = { title: result.value.title, body, category, pinned };
       const current = editing ? w.notes.find((item) => item.id === editing.id) : null;
       if (current) Object.assign(current, data);
       else w.notes.unshift({ id: createRecordId(), ...data });

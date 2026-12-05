@@ -6,7 +6,8 @@ import * as Sharing from 'expo-sharing';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Panel, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { defaultPreferences, defaultWorkspace, mergePreferences, normalizePreferences, normalizeWorkspace } from '../../src/core/workspace';
-import type { Preferences, Workspace } from '../../src/core/types';
+import type { Preferences } from '../../src/core/types';
+import { backupRecordCounts, mergeBackupWorkspace, parseBackupText } from '../../src/core/backup-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { currentSnapshot, useLifeOSStore } from '../../src/store/lifeos-store';
 import { ACCENT_NAMES } from '../../src/theme/tokens';
@@ -19,51 +20,6 @@ const MODULES = [
   ['tasks', 'Tasks'], ['habits', 'Habits'], ['projects', 'Goals'], ['study', 'Study'],
   ['focus', 'Focus timer'], ['library', 'Library'], ['notes', 'Notes'], ['finance', 'Finance'], ['calendar', 'Calendar'],
 ] as const;
-type BackupPayload = { app?: string; backupVersion?: number; exportedAt?: string; workspace?: unknown; data?: unknown; preferences?: unknown };
-type KeyedRow = { id?: number | string; name?: string };
-function objectOf(value: unknown): Record<string, unknown> | null {
-  return value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
-}
-function isBackup(value: unknown): value is BackupPayload {
-  const payload = objectOf(value);
-  if (!payload) return false;
-  const source = objectOf(payload.workspace ?? payload.data ?? value);
-  if (!source || !Array.isArray(source.tasks) || !Array.isArray(source.habits)) return false;
-  const arrays = ['routines', 'notes', 'sessions', 'syllabus', 'transactions', 'budgets', 'resources', 'goals', 'projects', 'investments', 'assets', 'liabilities', 'exams', 'subjects'];
-  return arrays.every((key) => source[key] === undefined || Array.isArray(source[key]));
-}
-function mergeRows<T extends KeyedRow>(current: T[], incoming: T[]): T[] {
-  const result = [...current];
-  const keyOf = (row: T) => String(row.id ?? (row.name ? `name:${row.name}` : JSON.stringify(row)));
-  const keys = new Set(current.map(keyOf));
-  for (const row of incoming) {
-    const key = keyOf(row);
-    if (key && !keys.has(key)) { result.push(row); keys.add(key); }
-  }
-  return result;
-}
-function mergeWorkspace(current: Workspace, incoming: Workspace): Workspace {
-  return {
-    ...current,
-    tasks: mergeRows(current.tasks, incoming.tasks),
-    habits: mergeRows(current.habits, incoming.habits),
-    routines: mergeRows(current.routines, incoming.routines),
-    notes: mergeRows(current.notes, incoming.notes),
-    sessions: mergeRows(current.sessions, incoming.sessions),
-    syllabus: mergeRows(current.syllabus, incoming.syllabus),
-    transactions: mergeRows(current.transactions, incoming.transactions),
-    budgets: mergeRows(current.budgets, incoming.budgets),
-    resources: mergeRows(current.resources, incoming.resources),
-    goals: mergeRows(current.goals, incoming.goals),
-    projects: mergeRows(current.projects, incoming.projects),
-    investments: mergeRows(current.investments, incoming.investments),
-    assets: mergeRows(current.assets, incoming.assets),
-    liabilities: mergeRows(current.liabilities, incoming.liabilities),
-    exams: mergeRows(current.exams, incoming.exams),
-    subjects: [...new Set([...current.subjects, ...incoming.subjects])],
-  };
-}
-
 export default function SettingsScreen() {
   const preferences = useLifeOSStore((state) => state.preferences);
   const workspace = useLifeOSStore((state) => state.workspace);
@@ -202,11 +158,11 @@ export default function SettingsScreen() {
       const picked = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'text/json'], copyToCacheDirectory: true, multiple: false });
       if (picked.canceled || !picked.assets[0]) return;
       const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri, { encoding: FileSystem.EncodingType.UTF8 });
-      const parsed: unknown = JSON.parse(raw);
-      if (!isBackup(parsed)) throw new Error('This does not look like a valid LifeOS backup.');
-      const incoming = normalizeWorkspace(parsed.workspace ?? parsed.data ?? parsed);
+      const parsed = parseBackupText(raw);
+      if (!parsed) throw new Error('This does not look like a valid LifeOS backup.');
+      const incoming = normalizeWorkspace(parsed.workspace);
       const incomingPreferences = normalizePreferences(parsed.preferences ?? {});
-      const counts = Object.fromEntries(Object.entries(incoming).filter(([, value]) => Array.isArray(value)).map(([key, value]) => [key, (value as unknown[]).length]));
+      const counts = backupRecordCounts(parsed.workspace);
       setBackupCounts(counts);
       setPendingBackup({ workspace: incoming, preferences: incomingPreferences, fileName: picked.assets[0].name });
     } catch (error) {
@@ -218,7 +174,7 @@ export default function SettingsScreen() {
     const selected = pendingBackup;
     Alert.alert(mode === 'replace' ? 'Replace workspace?' : 'Merge backup?', mode === 'replace'
       ? 'LifeOS will first export a safety copy, then replace workspace records. Preferences are merged with the imported preferences.'
-      : 'LifeOS will first export a safety copy. Existing matching records will be kept and new records added.', [
+      : 'LifeOS will first export a safety copy. Matching records will be updated and new records added.', [
       { text: 'Cancel', style: 'cancel' },
       { text: mode === 'replace' ? 'Replace' : 'Merge', style: mode === 'replace' ? 'destructive' : 'default', onPress: () => {
         setBusy(true);
@@ -227,7 +183,7 @@ export default function SettingsScreen() {
           try {
             await writeAndShareBackup(previous, 'before-restore');
             const nextSnapshot = {
-              workspace: mode === 'replace' ? selected.workspace : mergeWorkspace(previous.workspace, selected.workspace),
+              workspace: mode === 'replace' ? selected.workspace : mergeBackupWorkspace(previous.workspace, selected.workspace),
               preferences: mergePreferences(previous.preferences, selected.preferences),
             };
             useLifeOSStore.getState().setSnapshot(nextSnapshot);
@@ -242,7 +198,7 @@ export default function SettingsScreen() {
             }
             setPendingBackup(null);
             setBackupCounts(null);
-            Alert.alert('Backup restored', mode === 'replace' ? 'The workspace has been replaced from the selected backup.' : 'New records have been merged; existing matching records were preserved.');
+            Alert.alert('Backup restored', mode === 'replace' ? 'The workspace has been replaced from the selected backup.' : 'New records have been merged; matching records were updated.');
           } catch (error) {
             useLifeOSStore.getState().setSnapshot(previous);
             await workspaceSync.markDirty();

@@ -4,22 +4,15 @@ import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey, addDays } from '../../src/core/date-utils';
-import { priorityWeight } from '../../src/core/format-utils';
+import { filterTasks, taskBucketCounts, type TaskBucket } from '../../src/core/task-utils';
+import { validateTaskInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Task, TaskDate, Priority } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
-type TaskView = 'today' | 'upcoming' | 'overdue' | 'completed' | 'none';
-const VIEWS: TaskView[] = ['today', 'upcoming', 'overdue', 'completed', 'none'];
-const bucket = (task: Task, today: string): TaskView => {
-  if (task.status === 'done') return 'completed';
-  if (task.due) return task.due < today ? 'overdue' : task.due === today ? 'today' : 'upcoming';
-  if (task.date === 'today') return 'today';
-  if (task.date === 'tomorrow' || task.date === 'later') return 'upcoming';
-  return 'none';
-};
-const taskViewLabel = (view: TaskView, count: number) => `${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} · ${count}`;
+const VIEWS: TaskBucket[] = ['today', 'upcoming', 'overdue', 'completed', 'none'];
+const taskViewLabel = (view: TaskBucket, count: number) => `${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} · ${count}`;
 
 function formatStoredDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string {
   if (format === 'iso') return value;
@@ -35,7 +28,7 @@ export default function TasksScreen() {
   const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
   const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
-  const [view, setView] = useState<TaskView>('today');
+  const [view, setView] = useState<TaskBucket>('today');
   const query = typeof params.q === 'string' ? params.q : '';
   const [priority, setPriority] = useState('All');
   const [editing, setEditing] = useState<Task | null>(null);
@@ -47,11 +40,8 @@ export default function TasksScreen() {
   const [category, setCategory] = useState('Study');
   const [estimate, setEstimate] = useState('');
   const today = dayKey();
-  const counts = useMemo(() => Object.fromEntries(VIEWS.map((key) => [key, tasks.filter((task) => bucket(task, today) === key).length])) as Record<TaskView, number>, [tasks, today]);
-  const visible = useMemo(() => tasks.filter((task) => bucket(task, today) === view)
-    .filter((task) => (task.title + ' ' + task.category).toLowerCase().includes(query.trim().toLowerCase()))
-    .filter((task) => priority === 'All' || task.priority === priority)
-    .sort((a, b) => priorityWeight(b.priority) - priorityWeight(a.priority) || (a.due || '').localeCompare(b.due || '')), [tasks, today, view, query, priority]);
+  const counts = useMemo(() => taskBucketCounts(tasks, today), [tasks, today]);
+  const visible = useMemo(() => filterTasks(tasks, today, view, query, priority), [tasks, today, view, query, priority]);
 
   const openForm = useCallback((task?: Task) => {
     setEditing(task ?? null);
@@ -73,19 +63,9 @@ export default function TasksScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveTask = () => {
-    const name = title.trim();
-    if (!name) { Alert.alert('Task required', 'Enter a task title before saving.'); return; }
-    let finalDue = '';
-    const finalDate: TaskDate = dateMode;
-    if (dateMode === 'today') finalDue = today;
-    else if (dateMode === 'tomorrow') finalDue = dayKey(addDays(1));
-    else if (dateMode === 'later') {
-      const valid = /^\d{4}-\d{2}-\d{2}$/.test(due);
-      if (!valid || (!editing && due < today)) { Alert.alert('Check due date', 'Choose a valid date. New tasks must be dated today or later.'); return; }
-      finalDue = due;
-    }
-    const minutes = Math.floor(Number(estimate) || 0);
-    if (minutes < 0 || minutes > 1440) { Alert.alert('Invalid estimate', 'Enter an estimate between 0 and 1440 minutes.'); return; }
+    const result = validateTaskInput(title, dateMode, due, estimate, today, dayKey(addDays(1)), Boolean(editing));
+    if (!result.ok) { Alert.alert('Check task', result.error); return; }
+    const { title: name, date: finalDate, due: finalDue, estimate: minutes } = result.value;
     void workspaceSync.updateWorkspace((workspace) => {
       const data = { title: name, date: finalDate, due: finalDue, priority: taskPriority, category, estimate: minutes };
       if (editing) {

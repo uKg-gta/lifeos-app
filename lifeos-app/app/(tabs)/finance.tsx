@@ -4,6 +4,8 @@ import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
+import { budgetCycleLabel as cycleLabel, budgetCycleStart as cycleStart, budgetUsage, financeCycles, financeSummary, transactionDate, transactionsForCycle } from '../../src/core/finance-utils';
+import { validateBudgetInput, validateNonNegativeValue, validateTransactionInput } from '../../src/core/entry-validation';
 import { formatRupees } from '../../src/core/format-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Asset, Budget, Investment, Liability, Transaction } from '../../src/core/types';
@@ -16,30 +18,6 @@ type EditableEntry = Transaction | Budget | Asset | Investment | Liability;
 const CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Income', 'Investment', 'Other'];
 const ASSET_TYPES = ['Cash', 'Bank account', 'Savings', 'Property', 'Other'];
 const INVESTMENT_TYPES = ['Mutual fund', 'SIP', 'Stock', 'ETF', 'Fixed deposit', 'Other'];
-function transactionDate(raw: string): string {
-  const value = String(raw || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const dayMonth = value.match(/^(\d{1,2})\s+([A-Za-z]{3,})$/);
-  const parsed = new Date(dayMonth ? `${dayMonth[2]} ${dayMonth[1]}, ${new Date().getFullYear()} 12:00:00` : value);
-  if (Number.isNaN(parsed.getTime())) return '';
-  if (!/\b\d{4}\b/.test(value)) parsed.setFullYear(new Date().getFullYear());
-  return dayKey(parsed);
-}
-function cycleStart(dateKey: string, resetDay: number): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return '';
-  const date = new Date(dateKey + 'T12:00:00');
-  if (date.getDate() < resetDay) date.setMonth(date.getMonth() - 1);
-  date.setDate(resetDay);
-  return dayKey(date);
-}
-function cycleLabel(key: string, resetDay: number): string {
-  const start = new Date(key + 'T12:00:00');
-  const end = new Date(start);
-  end.setMonth(end.getMonth() + 1);
-  end.setDate(resetDay - 1);
-  return `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-}
-
 export default function FinanceScreen() {
   const params = useLocalSearchParams<{ quickAdd?: string }>();
   const router = useRouter();
@@ -53,8 +31,7 @@ export default function FinanceScreen() {
   const budgetCategories = [...new Set([...CATEGORIES, ...workspace.budgets.map((item) => item.name).filter(Boolean)])];
   const assetTypes = [...new Set([...ASSET_TYPES, ...workspace.assets.map((item) => item.type).filter(Boolean)])];
   const investmentTypes = [...new Set([...INVESTMENT_TYPES, ...workspace.investments.map((item) => item.type).filter(Boolean)])];
-  const cycles = useMemo(() => [...new Set([currentCycle, ...workspace.transactions.map((t) => cycleStart(transactionDate(t.date), resetDay) || 'undated')])]
-    .sort((a, b) => (a === 'undated' ? 1 : 0) - (b === 'undated' ? 1 : 0) || b.localeCompare(a)), [workspace.transactions, currentCycle, resetDay]);
+  const cycles = useMemo(() => financeCycles(workspace.transactions, today, resetDay), [workspace.transactions, today, resetDay]);
   const [selectedCycle, setSelectedCycle] = useState(currentCycle);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [showAllInvestments, setShowAllInvestments] = useState(false);
@@ -74,12 +51,12 @@ export default function FinanceScreen() {
   const [budgetLimit, setBudgetLimit] = useState('');
 
   const activeCycle = cycles.includes(selectedCycle) ? selectedCycle : currentCycle;
-  const periodTransactions = workspace.transactions.filter((t) => (cycleStart(transactionDate(t.date), resetDay) || 'undated') === activeCycle);
-  const currentTransactions = workspace.transactions.filter((t) => cycleStart(transactionDate(t.date), resetDay) === currentCycle);
-  const income = currentTransactions.filter((t) => t.type === 'income').reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const expenses = currentTransactions.filter((t) => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const assetsTotal = workspace.investments.reduce((sum, item) => sum + Number(item.currentValue || 0), 0) + workspace.assets.reduce((sum, item) => sum + Number(item.value || 0), 0);
-  const liabilitiesTotal = workspace.liabilities.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const periodTransactions = transactionsForCycle(workspace.transactions, activeCycle, resetDay);
+  const summary = financeSummary(workspace, today, resetDay);
+  const income = summary.income;
+  const expenses = summary.expenses;
+  const assetsTotal = summary.assets;
+  const liabilitiesTotal = summary.liabilities;
 
   const openForm = useCallback((entryKind: EntryKind, item?: EditableEntry) => {
     setKind(entryKind); setEditing(item ?? null);
@@ -109,19 +86,18 @@ export default function FinanceScreen() {
   }, [params.quickAdd, openForm, router]);
 
   const saveEntry = () => {
-    const amountValue = Number(amount);
     if (kind === 'transaction') {
-      if (!title.trim() || !Number.isFinite(amountValue) || amountValue <= 0 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-        Alert.alert('Invalid transaction', 'Enter a description, positive amount and valid date.'); return;
-      }
+      const result = validateTransactionInput(title, amount, date);
+      if (!result.ok) { Alert.alert('Invalid transaction', result.error); return; }
       void workspaceSync.updateWorkspace((w) => {
-        const data = { title: title.trim(), amount: amountValue, type: txnType, category, date };
+        const data = { title: result.value.title, amount: result.value.amount, type: txnType, category, date: result.value.date };
         const row = editing ? w.transactions.find((x) => x.id === (editing as Transaction).id) : null;
         if (row) Object.assign(row, data); else w.transactions.push({ id: createRecordId(), ...data });
       });
     } else if (kind === 'budget') {
-      const limit = Number(budgetLimit), budgetName = name.trim();
-      if (!budgetName || !Number.isFinite(limit) || limit <= 0) { Alert.alert('Invalid budget', 'Enter a category and positive monthly limit.'); return; }
+      const result = validateBudgetInput(name, budgetLimit);
+      if (!result.ok) { Alert.alert('Invalid budget', result.error); return; }
+      const { name: budgetName, limit } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const oldName = (editing as Budget | null)?.name;
         const row = oldName ? w.budgets.find((x) => x.name === oldName) : null;
@@ -131,27 +107,32 @@ export default function FinanceScreen() {
         else w.budgets.push({ name: budgetName, total: limit, used: 0 });
       });
     } else if (kind === 'asset') {
-      if (!name.trim() || !Number.isFinite(amountValue) || amountValue < 0) { Alert.alert('Invalid asset', 'Enter a name and non-negative value.'); return; }
+      const result = validateNonNegativeValue(name, amount, 'asset value');
+      if (!result.ok) { Alert.alert('Invalid asset', result.error); return; }
+      const { name: assetName, amount: assetValue } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.assets.find((x) => x.id === (editing as Asset).id) : null;
-        const data = { name: name.trim(), type: entryType, value: amountValue };
+        const data = { name: assetName, type: entryType, value: assetValue };
         if (row) Object.assign(row, data); else w.assets.push({ id: createRecordId(), ...data });
       });
     } else if (kind === 'investment') {
-      const investedAmount = Number(invested), currentAmount = Number(currentValue);
-      if (!name.trim() || !Number.isFinite(investedAmount) || !Number.isFinite(currentAmount) || investedAmount < 0 || currentAmount < 0) {
-        Alert.alert('Invalid investment', 'Enter a name and non-negative invested/current values.'); return;
-      }
+      const investedResult = validateNonNegativeValue(name, invested, 'invested value');
+      const currentResult = validateNonNegativeValue(name, currentValue, 'current value');
+      if (!investedResult.ok || !currentResult.ok) { Alert.alert('Invalid investment', 'Enter a name and non-negative invested/current values.'); return; }
+      const investedAmount = investedResult.value.amount, currentAmount = currentResult.value.amount;
+      const investmentName = investedResult.value.name;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.investments.find((x) => x.id === (editing as Investment).id) : null;
-        const data = { name: name.trim(), type: entryType, units: units.trim(), invested: investedAmount, currentValue: currentAmount, date };
+        const data = { name: investmentName, type: entryType, units: units.trim(), invested: investedAmount, currentValue: currentAmount, date };
         if (row) Object.assign(row, data); else w.investments.push({ id: createRecordId(), ...data });
       });
     } else {
-      if (!name.trim() || !Number.isFinite(amountValue) || amountValue < 0) { Alert.alert('Invalid liability', 'Enter a name and non-negative amount.'); return; }
+      const result = validateNonNegativeValue(name, amount, 'liability amount');
+      if (!result.ok) { Alert.alert('Invalid liability', result.error); return; }
+      const { name: liabilityName, amount: liabilityAmount } = result.value;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.liabilities.find((x) => x.id === (editing as Liability).id) : null;
-        const data = { name: name.trim(), type: entryType.trim(), amount: amountValue };
+        const data = { name: liabilityName, type: entryType.trim(), amount: liabilityAmount };
         if (row) Object.assign(row, data); else w.liabilities.push({ id: createRecordId(), ...data });
       });
     }
@@ -167,7 +148,7 @@ export default function FinanceScreen() {
       else w.liabilities = w.liabilities.filter((x) => x.id !== (item as Liability).id);
     }) },
   ]);
-  const budgetSpent = (budget: Budget) => currentTransactions.filter((t) => t.type === 'expense' && String(t.category || '').trim().toLowerCase() === String(budget.name || '').trim().toLowerCase()).reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  const budgetSpent = (budget: Budget) => budgetUsage(workspace.transactions, budget, today, resetDay);
 
   return <ScreenSurface title="Finance" subtitle="Transactions, budgets, assets, investments and liabilities." right={<ActionButton label="+ Add transaction" onPress={() => openForm('transaction')} />}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
