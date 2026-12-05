@@ -27,7 +27,7 @@ export function searchWorkspace(workspace: Pick<Workspace, 'tasks' | 'notes' | '
     }
   }
   for (const item of workspace.syllabus) {
-    if (`${item.topic} ${item.subject}`.toLocaleLowerCase().includes(query)) {
+    if (`${item.topic} ${item.subject} ${item.exam ?? ''}`.toLocaleLowerCase().includes(query)) {
       results.push({ key: `syllabus-${item.id}`, title: item.topic || item.subject, category: 'Syllabus', route: '/study' });
     }
   }
