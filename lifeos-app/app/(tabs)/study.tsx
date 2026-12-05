@@ -77,6 +77,7 @@ export default function StudyScreen() {
   const completedTopics = topics.filter((item) => item.status === 'Completed').length;
   const topicPercent = topics.length ? Math.round(completedTopics / topics.length * 100) : 0;
   const selectedSubjectTopics = topics.filter((item) => item.subject === subjectName);
+  const allSyllabusMatches = workspace.syllabus.filter((item) => (item.subject + ' ' + item.topic + ' ' + (item.exam ?? '')).toLowerCase().includes(searchQuery.trim().toLowerCase()));
 
   const openExamForm = (item?: Exam) => {
     setEditingExam(item ?? null); setExamTitle(item?.name ?? ''); setExamDate(item?.date ?? ''); setSheet('exam');
@@ -201,6 +202,11 @@ export default function StudyScreen() {
           right={<TextButton label="Open ›" onPress={() => setSubjectName(group.name)} />} onPress={() => setSubjectName(group.name)} />;
       }) : <EmptyState text="No subjects yet for this exam. Add the first subject." />}
       <BodyText text={`${completedTopics} of ${topics.length} topics completed · ${topicPercent}%`} muted />
+    </Panel> : searchQuery.trim() ? <Panel title="Syllabus search results">
+      <Field label="Search all exams" value={searchQuery} onChangeText={setSearchQuery} placeholder="Search subjects and topics" />
+      {allSyllabusMatches.length ? allSyllabusMatches.map((item) => <RecordRow key={item.id} title={item.topic || item.subject}
+        subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject} />)
+        : <EmptyState text="No syllabus entries match your search." />}
     </Panel> : <EmptyState text="Select or create an exam, then add subjects." />}
     <Panel title={examName ? `Sessions · ${examName}` : 'Study sessions'}>
       {examName && sessions.length ? sessions.slice(0, 30).map((session) => <RecordRow key={session.id} title={session.subject ? `${session.subject}${session.topic ? ` · ${session.topic}` : ''}` : session.topic || 'No subject'}
