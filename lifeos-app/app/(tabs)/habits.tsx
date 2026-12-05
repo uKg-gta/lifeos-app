@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -33,6 +34,8 @@ function streakOf(habit: Habit, now = new Date()) {
 
 export default function HabitsScreen() {
   const habits = useLifeOSStore((state) => state.workspace.habits);
+  const params = useLocalSearchParams<{ quickAdd?: string }>();
+  const router = useRouter();
   const today = dayKey();
   const [editing, setEditing] = useState<Habit | null>(null);
   const [open, setOpen] = useState(false);
@@ -61,6 +64,12 @@ export default function HabitsScreen() {
     setEditing(habit ?? null); setName(habit?.name ?? ''); setIcon(habit?.icon ?? '◉');
     setFrequency(habit?.frequency ?? 'daily'); setDays(habit?.days ?? []); setOpen(true);
   };
+  useEffect(() => {
+    if (params.quickAdd !== 'habit') return;
+    openForm();
+    router.setParams({ quickAdd: undefined });
+  }, [params.quickAdd]);
+
   const saveHabit = () => {
     if (!name.trim()) { Alert.alert('Habit required', 'Enter a name for this habit.'); return; }
     if (frequency === 'selected' && !days.length) { Alert.alert('Choose days', 'Select at least one day for this habit.'); return; }

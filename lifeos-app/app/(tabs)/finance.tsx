@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -40,6 +41,8 @@ function cycleLabel(key: string, resetDay: number): string {
 }
 
 export default function FinanceScreen() {
+  const params = useLocalSearchParams<{ quickAdd?: string }>();
+  const router = useRouter();
   const workspace = useLifeOSStore((state) => state.workspace);
   const preferences = useLifeOSStore((state) => state.preferences);
   const theme = useThemeTokens();
@@ -96,6 +99,12 @@ export default function FinanceScreen() {
     }
     setOpen(true);
   };
+  useEffect(() => {
+    if (params.quickAdd !== 'expense') return;
+    openForm('transaction');
+    router.setParams({ quickAdd: undefined });
+  }, [params.quickAdd]);
+
   const saveEntry = () => {
     const amountValue = Number(amount);
     if (kind === 'transaction') {

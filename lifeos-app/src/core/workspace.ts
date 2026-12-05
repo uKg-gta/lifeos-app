@@ -134,6 +134,7 @@ export function defaultPreferences(): Preferences {
     dateFormat: 'dmy',
     budgetResetDay: 1,
     studyTargetMins: 180,
+    sidebarCollapsed: false,
   };
 }
 
@@ -180,6 +181,7 @@ export function normalizePreferences(value: unknown): Preferences {
     studyTargetMins: Number.isFinite(studyTargetCandidate) && studyTargetCandidate >= 5 && studyTargetCandidate <= 1440
       ? studyTargetCandidate
       : defaultPrefs.studyTargetMins,
+    sidebarCollapsed: input.sidebarCollapsed === true,
   };
 }
 

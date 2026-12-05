@@ -13,6 +13,8 @@ import { supabase } from '../src/services/supabase';
 import { workspaceSync } from '../src/services/workspace-sync';
 import { useLifeOSStore } from '../src/store/lifeos-store';
 import { useThemeTokens } from '../src/theme/use-theme';
+import { dayKey } from '../src/core/date-utils';
+import { rolloverWorkspace } from '../src/core/rollover';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -87,6 +89,29 @@ export default function RootLayout() {
   useEffect(() => {
     if (fontsLoaded) void SplashScreen.hideAsync();
   }, [fontsLoaded]);
+
+  useEffect(() => {
+    let lastCheckedDay = '';
+    const checkDay = () => {
+      if (!useLifeOSStore.getState().isReady) return;
+      const today = dayKey();
+      if (today === lastCheckedDay) return;
+      lastCheckedDay = today;
+      const result = rolloverWorkspace(useLifeOSStore.getState().workspace, new Date());
+      if (result.changed) void workspaceSync.updateWorkspace((workspace) => { Object.assign(workspace, result.workspace); });
+    };
+    checkDay();
+    const interval = setInterval(checkDay, 30000);
+    const appStateSubscription = Platform.OS === 'web' ? null : AppState.addEventListener('change', (state) => { if (state === 'active') checkDay(); });
+    const onVisibilityChange = () => { if (!document.hidden) checkDay(); };
+    if (Platform.OS === 'web') document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      clearInterval(interval);
+      appStateSubscription?.remove();
+      if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
 
   if (!fontsLoaded) return null;
   return (

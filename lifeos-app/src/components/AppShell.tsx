@@ -1,6 +1,6 @@
 import { Feather } from '@expo/vector-icons';
 import { usePathname, useRouter, Slot } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -10,13 +10,14 @@ import {
   TextInput,
   useWindowDimensions,
   View,
-  type PressableStateCallbackType,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLifeOSStore } from '../store/lifeos-store';
 import { useThemeTokens } from '../theme/use-theme';
 import { searchWorkspace } from '../core/search';
 import { SyncIndicator } from './SyncIndicator';
+import { workspaceSync } from '../services/workspace-sync';
 
 const NAV_ITEMS = [
   { path: '/home', label: 'Home', icon: 'home' as const },
@@ -33,6 +34,13 @@ const NAV_ITEMS = [
   { path: '/profile', label: 'Profile', icon: 'user' as const },
 ];
 const PHONE_ITEMS = ['/home', '/tasks', '/study', '/focus'];
+const QUICK_ADD_ITEMS = [
+  { type: 'task', label: 'Task', route: '/tasks' },
+  { type: 'note', label: 'Note', route: '/notes' },
+  { type: 'expense', label: 'Expense', route: '/finance' },
+  { type: 'study', label: 'Study session', route: '/study' },
+  { type: 'habit', label: 'Habit entry', route: '/habits' },
+] as const;
 
 export function AppShell() {
   const { width } = useWindowDimensions();
@@ -42,12 +50,48 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const theme = useThemeTokens();
   const workspace = useLifeOSStore((state) => state.workspace);
+  const sidebarCollapsed = useLifeOSStore((state) => state.preferences.sidebarCollapsed);
   const searchResults = searchWorkspace(workspace, searchQuery);
   const hiddenModules = useLifeOSStore((state) => state.preferences.hiddenModules);
   const visibleItems = NAV_ITEMS.filter((item) => !hiddenModules.includes(item.path.slice(1)));
   const active = visibleItems.find((item) => pathname.endsWith(item.path))?.path ?? '/home';
+
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target instanceof HTMLElement ? event.target : null;
+      const typing = Boolean(target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)));
+      if (event.key === 'Escape') {
+        if (searchOpen) setSearchOpen(false);
+        if (quickAddOpen) setQuickAddOpen(false);
+        if (moreOpen) setMoreOpen(false);
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); setSearchQuery(''); setSearchOpen(true);
+      } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'n') {
+        event.preventDefault(); setQuickAddOpen(true);
+      } else if (event.key === '/' && !typing) {
+        event.preventDefault(); setSearchQuery(''); setSearchOpen(true);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [searchOpen, quickAddOpen, moreOpen]);
+
+  const openQuickAdd = (route: string, type: string) => {
+    setQuickAddOpen(false);
+    router.push({ pathname: route, params: { quickAdd: type } } as never);
+  };
+  const toggleTheme = () => {
+    void workspaceSync.updatePreferences((prefs) => { prefs.theme = theme.mode === 'dark' ? 'light' : 'dark'; });
+  };
+  const toggleSidebar = () => {
+    void workspaceSync.updatePreferences((prefs) => { prefs.sidebarCollapsed = !prefs.sidebarCollapsed; });
+  };
 
   const go = (path: string, query?: string) => {
     setMoreOpen(false);
@@ -66,21 +110,20 @@ export function AppShell() {
           </View>
         </View>
         <View style={styles.topbarActions}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search LifeOS" onPress={() => { setSearchQuery(''); setSearchOpen(true); }} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}>
-            <Feather name="search" size={19} color={theme.text} />
-          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Quick add" onPress={() => setQuickAddOpen(true)} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name="plus" size={19} color={theme.text} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={theme.mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggleTheme} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name={theme.mode === 'dark' ? 'sun' : 'moon'} size={18} color={theme.text} /></Pressable>
+          {isWide ? <Pressable accessibilityRole="button" accessibilityLabel={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onPress={toggleSidebar} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name={sidebarCollapsed ? 'chevrons-right' : 'chevrons-left'} size={18} color={theme.text} /></Pressable> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel="Search LifeOS" onPress={() => { setSearchQuery(''); setSearchOpen(true); }} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name="search" size={19} color={theme.text} /></Pressable>
           <SyncIndicator />
         </View>
       </View>
 
       <View style={styles.body}>
         {isWide ? (
-          <View style={[styles.sidebar, { borderRightColor: theme.border, backgroundColor: theme.background }]}>
+          <View style={[styles.sidebar, { width: sidebarCollapsed ? 76 : 248, borderRightColor: theme.border, backgroundColor: theme.background }]}>
             <ScrollView contentContainerStyle={styles.navList}>
-              <Text style={[styles.navCaption, { color: theme.muted }]}>WORKSPACE</Text>
-              {visibleItems.map((item) => (
-                <NavItem key={item.path} {...item} active={active === item.path} onPress={() => go(item.path)} />
-              ))}
+              {!sidebarCollapsed ? <Text style={[styles.navCaption, { color: theme.muted }]}>WORKSPACE</Text> : null}
+              {visibleItems.map((item) => <NavItem key={item.path} {...item} collapsed={sidebarCollapsed} active={active === item.path} onPress={() => go(item.path)} />)}
             </ScrollView>
           </View>
         ) : null}
@@ -119,6 +162,20 @@ export function AppShell() {
       </Modal>
 
       <Modal visible={searchOpen} transparent animationType="fade" onRequestClose={() => setSearchOpen(false)}>
+      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
+        <Pressable style={styles.searchBackdrop} onPress={() => setQuickAddOpen(false)}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.quickAddPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.searchHeader}>
+              <Text style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close quick add" onPress={() => setQuickAddOpen(false)} style={styles.searchClose}><Feather name="x" size={20} color={theme.muted} /></Pressable>
+            </View>
+            <Text style={{ color: theme.muted, fontSize: 12 }}>Choose what you want to add.</Text>
+            {QUICK_ADD_ITEMS.map((item) => <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={`Add ${item.label}`} onPress={() => openQuickAdd(item.route, item.type)} style={[styles.quickAddItem, { borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}><Text style={{ color: theme.text, fontWeight: '600' }}>{item.label}</Text><Feather name="arrow-right" size={16} color={theme.accent} /></Pressable>)}
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+
         <Pressable style={styles.searchBackdrop} onPress={() => setSearchOpen(false)}>
           <Pressable onPress={(event) => event.stopPropagation()} style={[styles.searchPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
             <View style={styles.searchHeader}>
@@ -160,15 +217,15 @@ export function AppShell() {
   );
 }
 
-function NavItem({ label, icon, active, onPress }: {
-  path: string; label: string; icon: keyof typeof Feather.glyphMap; active: boolean; onPress: () => void;
+function NavItem({ label, icon, active, onPress, collapsed }: {
+  path: string; label: string; icon: keyof typeof Feather.glyphMap; active: boolean; onPress: () => void; collapsed: boolean;
 }) {
   const theme = useThemeTokens();
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: active }} onPress={onPress}
-      style={({ hovered, pressed }: PressableStateCallbackType & { hovered?: boolean }) => [styles.navItem, { backgroundColor: active ? theme.accentSoft : hovered || pressed ? theme.surfaceRaised : 'transparent' }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress}
+      style={({ pressed }) => [styles.navItem, { justifyContent: collapsed ? 'center' : 'flex-start', backgroundColor: active ? theme.accentSoft : pressed ? theme.surfaceRaised : 'transparent' }]}>
       <Feather name={icon} size={18} color={active ? theme.accent : theme.muted} />
-      <Text style={[styles.navLabel, { color: active ? theme.text : theme.muted, fontFamily: active ? 'Inter_600SemiBold' : 'Inter_500Medium' }]}>{label}</Text>
+      {!collapsed ? <Text style={[styles.navLabel, { color: active ? theme.text : theme.muted, fontFamily: active ? 'Inter_600SemiBold' : 'Inter_500Medium' }]}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -196,7 +253,7 @@ const styles = StyleSheet.create({
   brandName: { fontSize: 16, lineHeight: 20, fontFamily: 'PlusJakartaSans_700Bold' },
   brandSub: { fontSize: 9, letterSpacing: 1.1, fontFamily: 'Inter_600SemiBold' },
   body: { flex: 1, flexDirection: 'row', minHeight: 0 },
-  sidebar: { width: 248, borderRightWidth: StyleSheet.hairlineWidth, padding: 14 },
+  sidebar: { borderRightWidth: StyleSheet.hairlineWidth, padding: 10 },
   navList: { gap: 4, paddingBottom: 18 },
   navCaption: { fontSize: 10, fontFamily: 'Inter_600SemiBold', letterSpacing: 1.3, marginHorizontal: 10, marginTop: 12, marginBottom: 8 },
   navItem: { minHeight: 43, flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 11, paddingHorizontal: 12 },
@@ -208,6 +265,8 @@ const styles = StyleSheet.create({
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
   searchBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 74 },
   searchPanel: { width: '100%', maxWidth: 560, maxHeight: '78%', borderWidth: 1, borderRadius: 20, padding: 18, gap: 10 },
+  quickAddPanel: { width: '100%', maxWidth: 420, borderWidth: 1, borderRadius: 20, padding: 18, gap: 10 },
+  quickAddItem: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   searchHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   searchClose: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   searchInput: { minHeight: 46, borderWidth: 1, borderRadius: 12, paddingHorizontal: 13, fontSize: 15 },

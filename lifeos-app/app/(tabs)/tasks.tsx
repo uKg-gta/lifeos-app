@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
@@ -33,7 +33,7 @@ function formatStoredDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
   const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
-  const params = useLocalSearchParams<{ q?: string }>();
+  const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const [view, setView] = useState<TaskView>('today');
   const query = typeof params.q === 'string' ? params.q : '';
@@ -63,6 +63,12 @@ export default function TasksScreen() {
     setEstimate(task?.estimate ? String(task.estimate) : '');
     setOpen(true);
   };
+  useEffect(() => {
+    if (params.quickAdd !== 'task') return;
+    openForm();
+    router.setParams({ quickAdd: undefined });
+  }, [params.quickAdd]);
+
   const saveTask = () => {
     const name = title.trim();
     if (!name) { Alert.alert('Task required', 'Enter a task title before saving.'); return; }

@@ -1,5 +1,6 @@
+import { useEffect } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeTokens } from '../theme/use-theme';
 
 export function BodyText({ text, muted = false, size = 13, strong = false }: { text: string; muted?: boolean; size?: number; strong?: boolean }) {
@@ -63,6 +64,15 @@ export function RecordRow({ title, subtitle, right, onPress, children }: PropsWi
 }
 export function Sheet({ visible, title, onClose, onSave, children, saveLabel = 'Save' }: PropsWithChildren<{ visible: boolean; title: string; onClose: () => void; onSave?: () => void; saveLabel?: string }>) {
   const t = useThemeTokens();
+  useEffect(() => {
+    if (!visible || Platform.OS !== 'web') return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [visible, onClose]);
+
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}><View style={s.backdrop}><View style={[s.sheet, { backgroundColor: t.surface, borderColor: t.border }]}><View style={[s.sheetHeader, { borderBottomColor: t.border }]}><Text style={[s.sheetTitle, { color: t.text }]}>{title}</Text><TextButton label="Close" onPress={onClose} /></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheetBody}>{children}</ScrollView>{onSave ? <View style={[s.footer, { borderTopColor: t.border }]}><ActionButton label="Cancel" variant="secondary" onPress={onClose} /><ActionButton label={saveLabel} onPress={onSave} /></View> : null}</View></View></Modal>;
 }
 const s = StyleSheet.create({

@@ -223,6 +223,7 @@ export type Preferences = {
   dateFormat: 'dmy' | 'mdy' | 'iso';
   budgetResetDay: number;
   studyTargetMins: number;
+  sidebarCollapsed: boolean;
 }
 
 export type WorkspaceSnapshot = {
