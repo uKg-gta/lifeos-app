@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
 import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
@@ -22,8 +23,10 @@ const taskViewLabel = (view: TaskView, count: number) => `${view === 'none' ? 'N
 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
+  const params = useLocalSearchParams<{ q?: string }>();
   const [view, setView] = useState<TaskView>('today');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(typeof params.q === 'string' ? params.q : '');
+  useEffect(() => { if (typeof params.q === 'string') setQuery(params.q); }, [params.q]);
   const [priority, setPriority] = useState('All');
   const [editing, setEditing] = useState<Task | null>(null);
   const [open, setOpen] = useState(false);
