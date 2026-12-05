@@ -203,7 +203,7 @@ As of 2026-12-06:
 - [x] Typed data model and normalization for all 16 workspace collections, preferences and timer state; data-only `routines` and `projects` remain preserved.
 - [x] Supabase auth/session adapters, account-scoped local cache, revision-aware sync, realtime update handling and offline-safe reconciliation are merged into `main`.
 - [x] Global Search covers Tasks, Notes, Syllabus and Library and intentionally excludes Finance; search terms are carried into the destination section.
-- [x] Latest automated CI passed Expo compatibility, app TypeScript, ESLint, 82 Vitest tests across 26 files and static Expo web export on `main` revision `836e215` (GitHub Actions run [#76](https://github.com/uKg-gta/lifeos-app/actions/runs/47560168256)).
+- [x] Latest automated CI passed Expo compatibility, app TypeScript, ESLint, 88 Vitest tests across 28 files and static Expo web export on `main` revision `6348a87` (GitHub Actions run [#81](https://github.com/uKg-gta/lifeos-app/actions/runs/47560998685)).
 - [ ] Manual screen-by-screen verification on an Android device and laptop browser.
 - [ ] Non-destructive comparison of all 16 collections and preferences against a safe existing-account/test-account snapshot.
 - [ ] Real Google authentication, session restore, account switching, sign-out flush, realtime and offline multi-client verification.

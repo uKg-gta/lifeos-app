@@ -25,7 +25,7 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 | `format-utils.test.js` | `tests/core/date-format-study.test.ts` | Ported priority, duration, rupee and clock formatting |
 | `accent-preferences.test.js` | `tests/core/preferences.test.ts` | Ported legacy accent aliases and supported accent preference normalization |
 | `system-theme.test.js` | `tests/core/theme.test.ts` | Ported system/dark/light theme resolution |
-| `push-notifications.test.js` | `tests/core/reminders.test.ts` | Adapted to native local scheduling; server push remains proposal-only |
+| `push-notifications.test.js` | `tests/core/reminders.test.ts`, `tests/services/reminder-scheduler.test.ts` | Ported local reminder candidates, category switches, notification replacement, focus completion and serialized schedule/cancel behaviour; server push remains out of scope |
 | `reliability.test.js` | `tests/core/sync-core.test.ts`, `tests/services/workspace-sync.test.ts` | Ported merge, revision, stale acknowledgement, tombstone and offline queue invariants |
 | `mobile-accessibility.test.js` | `tests/ui/mobile-accessibility.test.tsx` | Ported and running: asserts accessible input labels and button/switch roles; physical touch-target, screen-reader and font-scaling checks remain manual |
 | `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Partial port: covers ActionButton, ChoiceField, SwitchRow and Sheet save/close interactions; web Escape-close and physical modal behavior remain manual |

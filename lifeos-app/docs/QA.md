@@ -4,12 +4,12 @@ Use a separate test Google account or an approved non-production workspace copy.
 
 ## Before testing
 
-- [x] Install dependencies and run `npx expo install --check` (GitHub Actions run #76).
-- [x] Run `npm run typecheck`, `npm run lint` and `npm test` (82 tests across 26 files; GitHub Actions run #74).
+- [x] Install dependencies and run `npx expo install --check` (GitHub Actions run #81).
+- [x] Run `npm run typecheck`, `npm run lint` and `npm test` (88 tests across 28 files; GitHub Actions run #81).
 - [ ] Run `npm run format:check` (not included in the current CI workflow).
 - [x] Run `npx expo export --platform web` and confirm the export completes (GitHub Actions run #76).
-- [ ] Confirm no `.env`, service-role key, Google client secret, keystore or signing password is committed.
-- [ ] Confirm Supabase URL/publishable key point to the intended existing project.
+- [x] Static tracked-file scan found no `.env` beyond `.env.example`, no signing artifacts, and no service-role key or Google client-secret patterns.
+- [ ] Confirm the developer's actual local `.env` uses the intended existing project and publishable key. The checked-in `.env.example` host matches the existing LifeOS Supabase project; the local `.env` is not visible to this review.
 - [ ] Record the test account, device model, Android version, web browser and test workspace snapshot (without sharing private data).
 
 ## Android phone
