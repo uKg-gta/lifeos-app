@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Alert, Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, Linking, Platform, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Sharing from 'expo-sharing';
@@ -10,6 +10,10 @@ import type { Preferences, Workspace } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { currentSnapshot, useLifeOSStore } from '../../src/store/lifeos-store';
 import { ACCENT_NAMES } from '../../src/theme/tokens';
+import type { ReminderCategory } from '../../src/core/reminders';
+import { saveReminderSettings } from '../../src/services/reminder-settings';
+import { ensureAndroidNotificationChannel, readAndroidNotificationPermission, refreshAndroidReminders, requestAndroidNotificationPermission } from '../../src/services/reminder-scheduler';
+import { useThemeTokens } from '../../src/theme/use-theme';
 
 const MODULES = [
   ['tasks', 'Tasks'], ['habits', 'Habits'], ['projects', 'Goals'], ['study', 'Study'],
@@ -63,6 +67,83 @@ function mergeWorkspace(current: Workspace, incoming: Workspace): Workspace {
 export default function SettingsScreen() {
   const preferences = useLifeOSStore((state) => state.preferences);
   const workspace = useLifeOSStore((state) => state.workspace);
+  const userId = useLifeOSStore((state) => state.user?.id ?? null);
+  const reminderSettings = useLifeOSStore((state) => state.reminderSettings);
+  const setReminderSettings = useLifeOSStore((state) => state.setReminderSettings);
+  const theme = useThemeTokens();
+  const [notificationPermission, setNotificationPermission] = useState<{ granted: boolean; canAskAgain: boolean; status: string } | null>(null);
+  const [reminderBusy, setReminderBusy] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let active = true;
+    void ensureAndroidNotificationChannel()
+      .then(() => readAndroidNotificationPermission())
+      .then((permission) => { if (active) setNotificationPermission(permission); })
+      .catch(() => { if (active) setNotificationPermission({ granted: false, canAskAgain: false, status: 'unknown' }); });
+    return () => { active = false; };
+  }, []);
+
+  const persistReminderSettings = async (next: typeof reminderSettings) => {
+    if (!userId) throw new Error('Sign in to save reminder preferences.');
+    setReminderSettings(next);
+    await saveReminderSettings(userId, next);
+    await refreshAndroidReminders(workspace, preferences.studyTargetMins, next);
+  };
+
+  const enableReminders = async () => {
+    if (!userId || reminderBusy) return;
+    setReminderBusy(true);
+    try {
+      let permission = await readAndroidNotificationPermission();
+      if (!permission.granted) permission = await requestAndroidNotificationPermission();
+      setNotificationPermission(permission);
+      if (!permission.granted) {
+        Alert.alert(
+          'Notifications not allowed',
+          permission.canAskAgain
+            ? 'Allow notifications in the Android permission prompt, then try again.'
+            : 'Notification permission is blocked. Open Android settings and allow LifeOS notifications.',
+          permission.canAskAgain ? [{ text: 'OK' }] : [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Open settings', onPress: () => { void Linking.openSettings(); } },
+          ],
+        );
+        return;
+      }
+      await persistReminderSettings({ ...reminderSettings, enabled: true });
+      Alert.alert('Reminders enabled', 'LifeOS will schedule reminders on this Android device.');
+    } catch (error) {
+      Alert.alert('Could not enable reminders', error instanceof Error ? error.message : 'Please try again.');
+    } finally { setReminderBusy(false); }
+  };
+
+  const saveReminderPreferences = async () => {
+    if (!userId || reminderBusy) return;
+    setReminderBusy(true);
+    try {
+      await persistReminderSettings(reminderSettings);
+      Alert.alert('Preferences saved', 'Your Android reminder categories have been saved.');
+    } catch (error) {
+      Alert.alert('Could not save preferences', error instanceof Error ? error.message : 'Please try again.');
+    } finally { setReminderBusy(false); }
+  };
+
+  const turnOffReminders = async () => {
+    if (!userId || reminderBusy) return;
+    setReminderBusy(true);
+    try {
+      await persistReminderSettings({ ...reminderSettings, enabled: false });
+      Alert.alert('Reminders turned off', 'Scheduled LifeOS reminders have been cancelled on this device.');
+    } catch (error) {
+      Alert.alert('Could not turn off reminders', error instanceof Error ? error.message : 'Please try again.');
+    } finally { setReminderBusy(false); }
+  };
+
+  const updateReminderCategory = (category: ReminderCategory, enabled: boolean) => {
+    setReminderSettings({ ...reminderSettings, categories: { ...reminderSettings.categories, [category]: enabled } });
+  };
+
   const [resetDay, setResetDay] = useState(String(preferences.budgetResetDay));
   const [target, setTarget] = useState(String(preferences.studyTargetMins));
   const [busy, setBusy] = useState(false);
@@ -205,6 +286,24 @@ export default function SettingsScreen() {
   ]);
 
   return <ScreenSurface title="Settings" subtitle="Appearance, workspace preferences, module visibility and backups.">
+    <Panel title="Push notifications" right={<View style={{ borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: theme.surfaceRaised }}><BodyText text={Platform.OS !== 'android' ? 'Android only' : reminderSettings.enabled && notificationPermission?.granted ? 'Enabled' : notificationPermission?.status === 'denied' ? 'Permission denied' : 'Not enabled'} size={10} strong /></View>}>
+      {Platform.OS === 'android' ? <>
+        <BodyText text="Reminders are scheduled locally on this Android device using your latest synced workspace. They do not use browser push." muted />
+        <SwitchRow label="Tasks · due-date reminders" value={reminderSettings.categories.tasks} onChange={(value) => updateReminderCategory('tasks', value)} />
+        <SwitchRow label="Study · daily study target" value={reminderSettings.categories.study} onChange={(value) => updateReminderCategory('study', value)} />
+        <SwitchRow label="Habits · daily check-in" value={reminderSettings.categories.habits} onChange={(value) => updateReminderCategory('habits', value)} />
+        <SwitchRow label="Exams · countdown reminders" value={reminderSettings.categories.exams} onChange={(value) => updateReminderCategory('exams', value)} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <ActionButton label={reminderBusy ? 'Working…' : 'Enable on this device'} onPress={() => void enableReminders()} disabled={reminderBusy || !userId} />
+          <ActionButton label="Save preferences" variant="secondary" onPress={() => void saveReminderPreferences()} disabled={reminderBusy || !userId} />
+          <ActionButton label="Turn off" variant="danger" onPress={() => void turnOffReminders()} disabled={reminderBusy || !userId || !reminderSettings.enabled} />
+        </View>
+        {notificationPermission && !notificationPermission.granted && notificationPermission.status === 'denied' && !notificationPermission.canAskAgain
+          ? <ActionButton label="Open Android notification settings" variant="secondary" onPress={() => void Linking.openSettings()} />
+          : null}
+        <BodyText text="Reminder slots follow the original dispatcher: tasks and study at 8 AM, 3 PM and 10 PM; habits and exams at 8 AM. Exam reminders cover the next seven days." muted size={11} />
+      </> : <BodyText text={Platform.OS === 'web' ? 'Reminders run in the Android app. Browser reminders are not configured in this native port.' : 'Local reminders are currently available in the Android app.'} muted />}
+    </Panel>
     <Panel title="Appearance">
       <ChoiceField label="Theme" value={preferences.theme} options={['dark', 'light', 'system']} onChange={(v) => updatePreference('theme', v as Preferences['theme'])} />
       <ChoiceField label="Accent colour" value={preferences.accent} options={ACCENT_NAMES} onChange={(v) => updatePreference('accent', v as Preferences['accent'])} />
