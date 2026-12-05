@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey, addDays } from '../../src/core/date-utils';
+import { formatStoredDate } from '../../src/core/display-utils';
 import { priorityWeight } from '../../src/core/format-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Task, TaskDate, Priority } from '../../src/core/types';
@@ -23,6 +24,7 @@ const taskViewLabel = (view: TaskView, count: number) => `${view === 'none' ? 'N
 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
+  const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
   const params = useLocalSearchParams<{ q?: string }>();
   const router = useRouter();
   const [view, setView] = useState<TaskView>('today');
@@ -98,7 +100,7 @@ export default function TasksScreen() {
     </Panel>
     <Panel title={`${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} tasks`}>
       {visible.length ? visible.map((task) => <RecordRow key={task.id} title={task.title}
-        subtitle={[`${task.priority} priority`, task.category, task.due ? `Due ${task.due}` : 'No due date', task.estimate ? `${task.estimate} min` : ''].filter(Boolean).join(' · ')}
+        subtitle={[`${task.priority} priority`, task.category, task.due ? `Due ${formatStoredDate(task.due, dateFormat)}` : 'No due date', task.estimate ? `${task.estimate} min` : ''].filter(Boolean).join(' · ')}
         right={<View style={{ alignItems: 'flex-end', gap: 6 }}>
           <TextButton label={task.status === 'done' ? 'Reopen' : 'Complete'} onPress={() => toggleTask(task)} />
           <TextButton label="Edit" onPress={() => openForm(task)} />
