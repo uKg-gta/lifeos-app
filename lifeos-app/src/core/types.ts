@@ -105,7 +105,7 @@ export interface Resource extends SyncRecord {
   pinned: boolean;
 }
 
-export interface GoalStep extends RoutineStep {}
+export type GoalStep = RoutineStep;
 
 export interface GoalTimelineItem {
   date: string;
