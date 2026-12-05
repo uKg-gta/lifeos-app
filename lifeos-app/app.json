@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "LifeOS",
-    "slug": "lifeos-app",
+    "slug": "lifeos",
     "scheme": "lifeos",
     "version": "1.0.0",
     "orientation": "default",
@@ -48,8 +48,11 @@
       "dir": "ltr"
     },
     "extra": {
-      "eas": {}
+      "eas": {
+        "projectId": "23e4c6ea-42d3-4b6f-9f66-ad605091a75d"
+      }
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "owner": "liifeos"
   }
 }
