@@ -70,12 +70,13 @@ function withIds<T extends { id: number }>(rows: Record<string, unknown>[], make
     let id = valid ? rawNumber : createRecordId();
     while (seen.has(id)) id = createRecordId();
     seen.add(id);
-    return make(row, id);
+    return make({ ...row }, id);
   });
 }
 
 function normalizeStepRows(value: unknown): RoutineStep[] {
   return withIds(objectRows(value), (row, id) => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     text: stringValue(row.text, '', 200),
@@ -155,6 +156,7 @@ export function normalizePreferences(value: unknown): Preferences {
   const budgetResetCandidate = Math.round(Number(input.budgetResetDay));
   const studyTargetCandidate = Math.round(Number(input.studyTargetMins));
   return {
+    ...input,
     theme: pick(input.theme, ['dark', 'light', 'system'] as const, defaultPrefs.theme),
     accent,
     accentVersion: 2,
@@ -168,6 +170,7 @@ export function normalizePreferences(value: unknown): Preferences {
       ? input.hiddenModules.filter((item): item is string => typeof item === 'string' && /^[a-z]{1,20}$/.test(item))
       : [],
     summaries: {
+      ...summaryInput,
       tasks: summaryInput.tasks !== false,
       study: summaryInput.study !== false,
       habits: summaryInput.habits !== false,
@@ -204,6 +207,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   const running = timerInput.running === true && timerInput.startedAt != null && Number.isFinite(startedAt);
 
   const tasks = withIds(objectRows(input.tasks), (row, id): Task => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, 'Untitled', 140),
@@ -215,6 +219,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     status: row.status === 'done' ? 'done' : 'todo',
   }));
   const habits = withIds(objectRows(input.habits), (row, id): Habit => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     name: stringValue(row.name, 'Habit', 80),
@@ -226,12 +231,14 @@ export function normalizeWorkspace(value: unknown): Workspace {
     streak: 0,
   }));
   const routines = withIds(objectRows(input.routines), (row, id): Routine => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     name: stringValue(row.name, 'Routine', 80),
     steps: normalizeStepRows(row.steps),
   }));
   const notes = withIds(objectRows(input.notes), (row, id): Note => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, 'Untitled', 140),
@@ -242,6 +249,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   const sessions = withIds(objectRows(input.sessions), (row, id): StudySession => {
     const exam = optionalExam(row.exam);
     return {
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     subject: stringValue(row.subject, '', 80),
@@ -255,6 +263,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   const syllabus = withIds(objectRows(input.syllabus), (row, id): SyllabusItem => {
     const exam = optionalExam(row.exam);
     return {
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     subject: stringValue(row.subject, '', 80),
@@ -265,6 +274,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   };
   });
   const transactions = withIds(objectRows(input.transactions), (row, id): Transaction => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, '', 140),
@@ -275,6 +285,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   }));
   const budgets = objectRows(input.budgets)
     .map((row): Budget => ({
+      ...row,
       _lifeosUpdatedAt: syncStamp(row),
       name: stringValue(row.name, '', 40),
       total: Math.max(0, numberValue(row.total)),
@@ -282,6 +293,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     }))
     .filter((budget) => Boolean(budget.name));
   const resources = withIds(objectRows(input.resources), (row, id): Resource => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, 'Untitled', 200),
@@ -292,6 +304,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     pinned: row.pinned === true,
   }));
   const goals = withIds(objectRows(input.goals), (row, id): Goal => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, 'Untitled', 140),
@@ -301,11 +314,13 @@ export function normalizeWorkspace(value: unknown): Workspace {
     desc: stringValue(row.desc, '', 5000),
     subgoals: normalizeStepRows(row.subgoals),
     timeline: objectRows(row.timeline).map((item) => ({
+      ...item,
       date: stringValue(item.date, '', 40),
       text: stringValue(item.text, '', 300),
     })),
   }));
   const projects = withIds(objectRows(input.projects), (row, id): ProjectRecord => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     title: stringValue(row.title, 'Untitled', 140),
@@ -314,6 +329,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     done: Math.max(0, numberValue(row.done)),
   }));
   const investments = withIds(objectRows(input.investments), (row, id): Investment => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     name: stringValue(row.name, 'Investment', 140),
@@ -324,6 +340,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     date: stringValue(row.date, '', 20),
   }));
   const assets = withIds(objectRows(input.assets), (row, id): Asset => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     name: stringValue(row.name, 'Asset', 140),
@@ -331,6 +348,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     value: Math.max(0, numberValue(row.value)),
   }));
   const liabilities = withIds(objectRows(input.liabilities), (row, id): Liability => ({
+    ...row,
     id,
     _lifeosUpdatedAt: syncStamp(row),
     name: stringValue(row.name, 'Liability', 140),
@@ -339,6 +357,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
   }));
   const exams = objectRows(input.exams)
     .map((row): Exam => ({
+      ...row,
       _lifeosUpdatedAt: syncStamp(row),
       name: stringValue(row.name, '', 80),
       date: validDay(row.date) ? row.date : '',
@@ -352,6 +371,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     : { tombstones: {}, preferenceStamps: {}, scalarStamps: {}, workspaceStamp: 0 };
 
   return {
+    ...input,
     tasks,
     habits,
     routines,
@@ -372,6 +392,7 @@ export function normalizeWorkspace(value: unknown): Workspace {
     studyWeek: 0,
     _lifeosSync: rawMeta,
     timer: {
+      ...timerInput,
       mode: pick(timerInput.mode, ['countdown', 'stopwatch'] as const, 'countdown'),
       duration: Math.max(0, numberValue(timerInput.duration, 1500)),
       remaining: Math.max(0, numberValue(timerInput.remaining, 1500)),
