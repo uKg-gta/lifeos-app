@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { BodyText, EmptyState, Metric, Panel, TextButton } from '../../src/components/NativeUI';
-import { dayKey, dateLabel } from '../../src/core/date-utils';
+import { addDays, dayKey, dateLabel } from '../../src/core/date-utils';
 import { calendarWeek } from '../../src/core/calendar-utils';
 import type { Task } from '../../src/core/types';
 import { useLifeOSStore } from '../../src/store/lifeos-store';

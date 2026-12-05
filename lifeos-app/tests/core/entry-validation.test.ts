@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import type { Validation } from '../../src/core/entry-validation';
 import {
   validateBudgetInput, validateGoalInput, validateHabitInput, validateNonNegativeValue,
   validateNoteInput, validateResourceInput, validateStudySessionInput, validateTaskInput,
   validateTransactionInput,
 } from '../../src/core/entry-validation';
+
+function validValue<T>(result: Validation<T>): T {
+  if (!result.ok) throw new Error(result.error);
+  return result.value;
+}
 
 describe('entry validation', () => {
   it('validates task title, date and estimate while allowing an existing past task to be edited', () => {
@@ -15,9 +21,9 @@ describe('entry validation', () => {
   });
   it('validates note and goal/resource names', () => {
     expect(validateNoteInput('   ').ok).toBe(false);
-    expect(validateNoteInput(' Note ').value).toEqual({ title: 'Note' });
-    expect(validateGoalInput(' Goal ').value).toEqual({ title: 'Goal' });
-    expect(validateResourceInput(' Book ').value).toEqual({ title: 'Book' });
+    expect(validValue(validateNoteInput(' Note '))).toEqual({ title: 'Note' });
+    expect(validValue(validateGoalInput(' Goal '))).toEqual({ title: 'Goal' });
+    expect(validValue(validateResourceInput(' Book '))).toEqual({ title: 'Book' });
   });
   it('requires a positive transaction amount and a valid study session duration/date', () => {
     expect(validateTransactionInput('Books', '0', '2026-12-06').ok).toBe(false);

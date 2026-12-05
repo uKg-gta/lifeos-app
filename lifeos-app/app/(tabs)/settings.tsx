@@ -6,7 +6,7 @@ import * as Sharing from 'expo-sharing';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Panel, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { defaultPreferences, defaultWorkspace, mergePreferences, normalizePreferences, normalizeWorkspace } from '../../src/core/workspace';
-import type { Preferences } from '../../src/core/types';
+import type { Preferences, Workspace } from '../../src/core/types';
 import { backupRecordCounts, mergeBackupWorkspace, parseBackupText } from '../../src/core/backup-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { currentSnapshot, useLifeOSStore } from '../../src/store/lifeos-store';
