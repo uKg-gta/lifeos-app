@@ -163,18 +163,7 @@ export function AppShell() {
       </Modal>
 
       <Modal visible={searchOpen} transparent animationType="fade" onRequestClose={() => setSearchOpen(false)}>
-      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
-        <Pressable style={styles.searchBackdrop} onPress={() => setQuickAddOpen(false)}>
-          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.quickAddPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-            <View style={styles.searchHeader}>
-              <Text style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close quick add" onPress={() => setQuickAddOpen(false)} style={styles.searchClose}><Feather name="x" size={20} color={theme.muted} /></Pressable>
-            </View>
-            <Text style={{ color: theme.muted, fontSize: 12 }}>Choose what you want to add.</Text>
-            {QUICK_ADD_ITEMS.map((item) => <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={`Add ${item.label}`} onPress={() => openQuickAdd(item.route, item.type)} style={[styles.quickAddItem, { borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}><Text style={{ color: theme.text, fontWeight: '600' }}>{item.label}</Text><Feather name="arrow-right" size={16} color={theme.accent} /></Pressable>)}
-          </Pressable>
-        </Pressable>
-      </Modal>
+
 
 
         <Pressable style={styles.searchBackdrop} onPress={() => setSearchOpen(false)}>
@@ -211,6 +200,18 @@ export function AppShell() {
                 <Text style={[styles.searchEmpty, { color: theme.muted }]}>{searchQuery.trim() ? 'No matching records.' : 'Start typing to search.'}</Text>
               )}
             </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={quickAddOpen} transparent animationType="fade" onRequestClose={() => setQuickAddOpen(false)}>
+        <Pressable style={styles.searchBackdrop} onPress={() => setQuickAddOpen(false)}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={[styles.quickAddPanel, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            <View style={styles.searchHeader}>
+              <Text style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Close quick add" onPress={() => setQuickAddOpen(false)} style={styles.searchClose}><Feather name="x" size={20} color={theme.muted} /></Pressable>
+            </View>
+            <Text style={{ color: theme.muted, fontSize: 12 }}>Choose what you want to add.</Text>
+            {QUICK_ADD_ITEMS.map((item) => <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={`Add ${item.label}`} onPress={() => openQuickAdd(item.route, item.type)} style={[styles.quickAddItem, { borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}><Text style={{ color: theme.text, fontWeight: '600' }}>{item.label}</Text><Feather name="arrow-right" size={16} color={theme.accent} /></Pressable>)}
           </Pressable>
         </Pressable>
       </Modal>
