@@ -98,7 +98,7 @@ export default function FinanceScreen() {
       const row = item as Liability | undefined; setName(row?.name ?? ''); setEntryType(row?.type ?? ''); setAmount(row ? String(row.amount) : '');
     }
     setOpen(true);
-  }, [today]);
+  }, [today, setKind, setEditing, setTitle, setAmount, setTxnType, setCategory, setDate, setName, setBudgetLimit, setEntryType, setUnits, setInvested, setCurrentValue, setOpen]);
   useEffect(() => {
     if (params.quickAdd !== 'expense') return;
     const handle = setTimeout(() => {

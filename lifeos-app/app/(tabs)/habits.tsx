@@ -63,7 +63,7 @@ export default function HabitsScreen() {
   const openForm = useCallback((habit?: Habit) => {
     setEditing(habit ?? null); setName(habit?.name ?? ''); setIcon(habit?.icon ?? '◉');
     setFrequency(habit?.frequency ?? 'daily'); setDays(habit?.days ?? []); setOpen(true);
-  }, []);
+  }, [setEditing, setName, setIcon, setFrequency, setDays, setOpen]);
   useEffect(() => {
     if (params.quickAdd !== 'habit') return;
     const handle = setTimeout(() => {

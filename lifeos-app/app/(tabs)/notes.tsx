@@ -26,7 +26,7 @@ export default function NotesScreen() {
   const openForm = useCallback((item?: Note) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setBody(item?.body ?? '');
     setCategory(item?.category ?? 'Personal'); setPinned(item?.pinned ?? false); setOpen(true);
-  }, []);
+  }, [setEditing, setTitle, setBody, setCategory, setPinned, setOpen]);
   useEffect(() => {
     if (params.quickAdd !== 'note') return;
     const handle = setTimeout(() => {

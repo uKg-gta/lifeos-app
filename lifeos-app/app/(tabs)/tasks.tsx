@@ -62,7 +62,7 @@ export default function TasksScreen() {
     setCategory(task?.category ?? 'Study');
     setEstimate(task?.estimate ? String(task.estimate) : '');
     setOpen(true);
-  }, []);
+  }, [setEditing, setTitle, setDateMode, setDue, setTaskPriority, setCategory, setEstimate, setOpen]);
   useEffect(() => {
     if (params.quickAdd !== 'task') return;
     const handle = setTimeout(() => {
