@@ -18,6 +18,7 @@ export default function StudyScreen() {
   const preferences = useLifeOSStore((state) => state.preferences);
   const [examName, setExamName] = useState('');
   const [subjectName, setSubjectName] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
   const [sheet, setSheet] = useState<'exam' | 'subject' | 'topic' | 'session' | null>(null);
   const [editingExam, setEditingExam] = useState<Exam | null>(null);
   const [examTitle, setExamTitle] = useState('');
@@ -189,7 +190,15 @@ export default function StudyScreen() {
         <View style={{ flexDirection: 'row', gap: 10 }}><TextButton label="Edit exam" onPress={() => openExamForm(selectedExam)} /><TextButton label="Delete exam" danger onPress={deleteExam} /></View>
       </View> : null}
     </Panel>
-    {examName ? <Panel title="Syllabus" right={subjectName ? <TextButton label="← All subjects" onPress={() => setSubjectName('')} /> : <ActionButton label="+ Subject" onPress={() => { setNewSubject(''); setSheet('subject'); }} />}>
+    <Panel title="Find syllabus">
+      <Field label="Search all exams" value={searchQuery} onChangeText={setSearchQuery} placeholder="Search subjects and topics" />
+    </Panel>
+    {searchQuery.trim() ? <Panel title="Syllabus search results">
+      {allSyllabusMatches.length ? allSyllabusMatches.map((item) => <RecordRow key={item.id} title={item.topic || item.subject}
+        subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject}
+        onPress={() => { setExamName(item.exam ?? ''); setSubjectName(item.subject); setSearchQuery(''); }} />)
+        : <EmptyState text="No syllabus entries match your search." />}
+    </Panel> : examName ? <Panel title="Syllabus" right={subjectName ? <TextButton label="← All subjects" onPress={() => setSubjectName('')} /> : <ActionButton label="+ Subject" onPress={() => { setNewSubject(''); setSheet('subject'); }} />}>
       {subjectName ? <>
         <BodyText text={subjectName} strong size={15} />
         <ActionButton label="+ Add topic" onPress={() => { setTopicTitle(''); setSheet('topic'); }} />
@@ -204,11 +213,6 @@ export default function StudyScreen() {
           right={<TextButton label="Open ›" onPress={() => setSubjectName(group.name)} />} onPress={() => setSubjectName(group.name)} />;
       }) : <EmptyState text="No subjects yet for this exam. Add the first subject." />}
       <BodyText text={`${completedTopics} of ${topics.length} topics completed · ${topicPercent}%`} muted />
-    </Panel> : searchQuery.trim() ? <Panel title="Syllabus search results">
-      <Field label="Search all exams" value={searchQuery} onChangeText={setSearchQuery} placeholder="Search subjects and topics" />
-      {allSyllabusMatches.length ? allSyllabusMatches.map((item) => <RecordRow key={item.id} title={item.topic || item.subject}
-        subtitle={item.exam ? `${item.exam} · ${item.subject}` : item.subject} onPress={() => { setExamName(item.exam ?? ''); setSubjectName(item.subject); }} />)
-        : <EmptyState text="No syllabus entries match your search." />}
     </Panel> : <EmptyState text="Select or create an exam, then add subjects." />}
     <Panel title={examName ? `Sessions · ${examName}` : 'Study sessions'}>
       {examName && sessions.length ? sessions.slice(0, 30).map((session) => <RecordRow key={session.id} title={session.subject ? `${session.subject}${session.topic ? ` · ${session.topic}` : ''}` : session.topic || 'No subject'}
