@@ -44,6 +44,8 @@ jobs:
           EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: lifeos-ci.apps.googleusercontent.com
       - name: Lint
         run: npm run lint
+      - name: Formatting
+        run: npm run format:check
       - name: Unit and integration tests
         run: npm test
         env:
