@@ -14,7 +14,7 @@ export default function FocusScreen() {
   const timer = useLifeOSStore((state) => state.workspace.timer);
   const workspace = useLifeOSStore((state) => state.workspace);
   const theme = useThemeTokens();
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(0);
   const [exam, setExam] = useState('');
   const [subject, setSubject] = useState('');
   const [topic, setTopic] = useState('');
@@ -29,8 +29,9 @@ export default function FocusScreen() {
     return () => clearInterval(handle);
   }, [timer.running, timer.startedAt, timer.remaining]);
 
+  const currentTime = now || timer.startedAt || 0;
   const seconds = timer.running && timer.startedAt
-    ? (timer.mode === 'countdown' ? Math.max(0, timer.remaining - Math.floor((now - timer.startedAt) / 1000)) : timer.remaining + Math.floor((now - timer.startedAt) / 1000))
+    ? (timer.mode === 'countdown' ? Math.max(0, timer.remaining - Math.floor((currentTime - timer.startedAt) / 1000)) : timer.remaining + Math.floor((currentTime - timer.startedAt) / 1000))
     : timer.remaining;
   const minutes = Math.max(1, Math.round(Number(durationInput)) || Math.round(timer.duration / 60) || 25);
   const updateTimer = (update: (current: FocusTimer) => void) => workspaceSync.updateWorkspace((w) => { update(w.timer); });
