@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Expo loads this config as CommonJS */
 const baseConfig = require('./app.json').expo;
 
 module.exports = () => {
