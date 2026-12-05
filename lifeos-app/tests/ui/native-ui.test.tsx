@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
-import { ActionButton, ChoiceField, Field, Sheet, SwitchRow } from '../../src/components/NativeUI';
+import { ActionButton, ChoiceField, EmptyState, Field, RecordRow, Sheet, SwitchRow } from '../../src/components/NativeUI';
 
 afterEach(async () => {
   await cleanup();
@@ -58,6 +58,30 @@ describe('native UI interactions', () => {
     expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Daily' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByLabelText('Target').props.style).minHeight).toBeGreaterThanOrEqual(44);
     expect(StyleSheet.flatten(screen.getByRole('switch', { name: 'Reminders' }).props.style).minHeight).toBeGreaterThanOrEqual(44);
+  });
+
+
+  it('announces multi-select choices as checked checkboxes', async () => {
+    const onChange = vi.fn();
+    await render(<ChoiceField label="Reminder categories" value={['Tasks']} options={['Tasks', 'Study']} onChange={onChange} multi />);
+
+    expect(screen.getByRole('checkbox', { name: 'Tasks' }).props.accessibilityState).toMatchObject({ checked: true });
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Study' }));
+    expect(onChange).toHaveBeenCalledWith(['Tasks', 'Study']);
+  });
+
+  it('exposes empty states and actionable record rows to assistive technology', async () => {
+    const onPress = vi.fn();
+    await render(
+      <>
+        <EmptyState text="No tasks yet. Add one to begin." />
+        <RecordRow title="Read chapter three" subtitle="Due tomorrow" onPress={onPress} />
+      </>,
+    );
+
+    expect(screen.getByLabelText('No tasks yet. Add one to begin.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Read chapter three. Due tomorrow' }));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 
   it('exposes switch state and reports the toggled value', async () => {
