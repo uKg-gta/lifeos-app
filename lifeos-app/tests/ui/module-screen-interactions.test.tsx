@@ -252,13 +252,40 @@ describe('WP5 screen interactions', () => {
     expect(useLifeOSStore.getState().workspace.sessions.length).toBe(1);
   });
 
-  it('creates a finance transaction and changes its type filter', async () => {
+  it('creates, edits and deletes finance transactions', async () => {
     await render(<FinanceScreen />);
     await fireEvent.press(screen.getByRole('button', { name: '+ Add transaction' }));
     await fireEvent.changeText(screen.getByLabelText('Description'), 'Created expense');
     await fireEvent.changeText(screen.getByLabelText('Amount (₹)'), '250');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Created expense')).toBe(true);
+    await fireEvent.press(screen.getByText('Created expense'));
+    await fireEvent.changeText(screen.getByLabelText('Description'), 'Edited expense');
+    await fireEvent.changeText(screen.getByLabelText('Amount (₹)'), '300');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Edited expense' && item.amount === 300)).toBe(true);
+    vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.text === 'Delete')?.onPress?.();
+    });
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Edited expense')).toBe(false);
+  });
+
+  it('creates, edits and deletes an exam from the Study screen', async () => {
+    await render(<StudyScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: '+ Add exam' }));
+    await fireEvent.changeText(screen.getByLabelText('Exam name'), 'New exam');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'New exam')).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit exam' }));
+    await fireEvent.changeText(screen.getByLabelText('Exam name'), 'Edited exam');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam')).toBe(true);
+    vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
+      buttons?.find((button) => button.text === 'Delete')?.onPress?.();
+    });
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete exam' }));
+    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam')).toBe(false);
   });
 
   it('starts, pauses, resumes and resets the focus timer', async () => {
