@@ -5,6 +5,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Resource } from '../../src/core/types';
+import { filterLibraryResources } from '../../src/core/library-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -27,11 +28,7 @@ export default function LibraryScreen() {
   const [status, setStatus] = useState<Resource['status']>('Want to Read');
   const [rating, setRating] = useState('');
   const [pinned, setPinned] = useState(false);
-  const visible = useMemo(() => resources.filter((item) =>
-    (statusFilter === 'All' || item.status === statusFilter) &&
-    (typeFilter === 'All' || item.type === typeFilter) &&
-    (item.title + ' ' + item.author + ' ' + item.type).toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => Number(b.pinned) - Number(a.pinned)), [resources, query, statusFilter, typeFilter]);
+  const visible = useMemo(() => filterLibraryResources(resources, query, typeFilter, statusFilter), [resources, query, statusFilter, typeFilter]);
   const openForm = (item?: Resource) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setAuthor(item?.author ?? '');
     setType(item?.type ?? 'Books'); setStatus(item?.status ?? 'Want to Read');

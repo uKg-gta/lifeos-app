@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { BodyText, EmptyState, Metric, Panel, TextButton } from '../../src/components/NativeUI';
-import { addDays, dayKey, dateLabel } from '../../src/core/date-utils';
+import { dayKey, dateLabel } from '../../src/core/date-utils';
+import { calendarWeek } from '../../src/core/calendar-utils';
 import type { Task } from '../../src/core/types';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { useThemeTokens } from '../../src/theme/use-theme';
@@ -12,20 +13,8 @@ export default function CalendarScreen() {
   const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
   const [weekOffset, setWeekOffset] = useState(0);
   const today = dayKey();
-  const start = useMemo(() => {
-    const cursor = new Date();
-    cursor.setHours(12, 0, 0, 0);
-    cursor.setDate(cursor.getDate() - ((cursor.getDay() + 6) % 7) + weekOffset * 7);
-    return cursor;
-  }, [weekOffset]);
-  const days = Array.from({ length: 7 }, (_, i) => {
-    const date = addDays(i, start);
-    const key = dayKey(date);
-    return { date, key, tasks: tasks.filter((task) => task.due === key).sort((a, b) => {
-      const rank = { High: 3, Medium: 2, Low: 1 };
-      return rank[b.priority] - rank[a.priority];
-    }) };
-  });
+  const days = useMemo(() => calendarWeek(tasks, weekOffset), [tasks, weekOffset]);
+  const start = days[0]?.date ?? new Date();
   const total = days.reduce((sum, day) => sum + day.tasks.length, 0);
   const completed = days.reduce((sum, day) => sum + day.tasks.filter((task) => task.status === 'done').length, 0);
   const theme = useThemeTokens();

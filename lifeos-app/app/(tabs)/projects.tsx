@@ -4,6 +4,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, SwitchRow, TextButton } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Goal } from '../../src/core/types';
+import { goalCounts, goalProgress } from '../../src/core/goal-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 
@@ -23,8 +24,9 @@ export default function GoalsScreen() {
   const [desc, setDesc] = useState('');
   const [subgoalsText, setSubgoalsText] = useState('');
   const goal = goals.find((item) => item.id === selectedId) ?? null;
-  const activeCount = goals.filter((item) => item.status !== 'Completed').length;
-  const completedCount = goals.filter((item) => item.status === 'Completed').length;
+  const counts = goalCounts(goals);
+  const activeCount = counts.active;
+  const completedCount = counts.completed;
   const openForm = (item?: Goal) => {
     setEditing(item ?? null); setTitle(item?.title ?? ''); setArea(item?.area ?? 'Studies');
     setDate(item?.date ?? ''); setStatus(item?.status ?? 'Not started'); setDesc(item?.desc ?? '');
@@ -83,8 +85,8 @@ export default function GoalsScreen() {
     </View>
     <Panel title="Your goals">
       {goals.length ? goals.map((item) => {
-        const count = item.subgoals.length, done = item.subgoals.filter((step) => step.done).length;
-        const percent = count ? Math.round(done / count * 100) : 0;
+        const progress = goalProgress(item);
+        const { total: count, completed: done, percent } = progress;
         return <RecordRow key={item.id} title={item.title} subtitle={`${item.area} · ${item.status} · ${item.date || 'No target date'} · ${count ? `${done}/${count} sub-goals · ${percent}%` : 'No sub-goals'}`}
           right={<View style={{ alignItems: 'flex-end', gap: 5 }}><TextButton label="Open" onPress={() => { setSelectedId(item.id); setDetailOpen(true); }} /><TextButton label="Edit" onPress={() => openForm(item)} /><TextButton label="Delete" danger onPress={() => deleteGoal(item)} /></View>}>
           {count ? <View style={{ height: 5, backgroundColor: 'rgba(128,128,128,0.2)', borderRadius: 6, overflow: 'hidden', marginTop: 8 }}><View style={{ width: `${percent}%`, height: 5, backgroundColor: '#10b981' }} /></View> : null}

@@ -4,6 +4,7 @@ import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
+import { budgetCycleLabel as cycleLabel, budgetCycleStart as cycleStart, budgetUsage, financeCycles, financeSummary, transactionDate, transactionsForCycle } from '../../src/core/finance-utils';
 import { formatRupees } from '../../src/core/format-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Asset, Budget, Investment, Liability, Transaction } from '../../src/core/types';
@@ -16,30 +17,6 @@ type EditableEntry = Transaction | Budget | Asset | Investment | Liability;
 const CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Income', 'Investment', 'Other'];
 const ASSET_TYPES = ['Cash', 'Bank account', 'Savings', 'Property', 'Other'];
 const INVESTMENT_TYPES = ['Mutual fund', 'SIP', 'Stock', 'ETF', 'Fixed deposit', 'Other'];
-function transactionDate(raw: string): string {
-  const value = String(raw || '').trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const dayMonth = value.match(/^(\d{1,2})\s+([A-Za-z]{3,})$/);
-  const parsed = new Date(dayMonth ? `${dayMonth[2]} ${dayMonth[1]}, ${new Date().getFullYear()} 12:00:00` : value);
-  if (Number.isNaN(parsed.getTime())) return '';
-  if (!/\b\d{4}\b/.test(value)) parsed.setFullYear(new Date().getFullYear());
-  return dayKey(parsed);
-}
-function cycleStart(dateKey: string, resetDay: number): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return '';
-  const date = new Date(dateKey + 'T12:00:00');
-  if (date.getDate() < resetDay) date.setMonth(date.getMonth() - 1);
-  date.setDate(resetDay);
-  return dayKey(date);
-}
-function cycleLabel(key: string, resetDay: number): string {
-  const start = new Date(key + 'T12:00:00');
-  const end = new Date(start);
-  end.setMonth(end.getMonth() + 1);
-  end.setDate(resetDay - 1);
-  return `${start.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} – ${end.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}`;
-}
-
 export default function FinanceScreen() {
   const params = useLocalSearchParams<{ quickAdd?: string }>();
   const router = useRouter();
@@ -53,8 +30,7 @@ export default function FinanceScreen() {
   const budgetCategories = [...new Set([...CATEGORIES, ...workspace.budgets.map((item) => item.name).filter(Boolean)])];
   const assetTypes = [...new Set([...ASSET_TYPES, ...workspace.assets.map((item) => item.type).filter(Boolean)])];
   const investmentTypes = [...new Set([...INVESTMENT_TYPES, ...workspace.investments.map((item) => item.type).filter(Boolean)])];
-  const cycles = useMemo(() => [...new Set([currentCycle, ...workspace.transactions.map((t) => cycleStart(transactionDate(t.date), resetDay) || 'undated')])]
-    .sort((a, b) => (a === 'undated' ? 1 : 0) - (b === 'undated' ? 1 : 0) || b.localeCompare(a)), [workspace.transactions, currentCycle, resetDay]);
+  const cycles = useMemo(() => financeCycles(workspace.transactions, today, resetDay), [workspace.transactions, today, resetDay]);
   const [selectedCycle, setSelectedCycle] = useState(currentCycle);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [showAllInvestments, setShowAllInvestments] = useState(false);
@@ -74,12 +50,12 @@ export default function FinanceScreen() {
   const [budgetLimit, setBudgetLimit] = useState('');
 
   const activeCycle = cycles.includes(selectedCycle) ? selectedCycle : currentCycle;
-  const periodTransactions = workspace.transactions.filter((t) => (cycleStart(transactionDate(t.date), resetDay) || 'undated') === activeCycle);
-  const currentTransactions = workspace.transactions.filter((t) => cycleStart(transactionDate(t.date), resetDay) === currentCycle);
-  const income = currentTransactions.filter((t) => t.type === 'income').reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const expenses = currentTransactions.filter((t) => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount || 0), 0);
-  const assetsTotal = workspace.investments.reduce((sum, item) => sum + Number(item.currentValue || 0), 0) + workspace.assets.reduce((sum, item) => sum + Number(item.value || 0), 0);
-  const liabilitiesTotal = workspace.liabilities.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const periodTransactions = transactionsForCycle(workspace.transactions, activeCycle, resetDay);
+  const summary = financeSummary(workspace, today, resetDay);
+  const income = summary.income;
+  const expenses = summary.expenses;
+  const assetsTotal = summary.assets;
+  const liabilitiesTotal = summary.liabilities;
 
   const openForm = useCallback((entryKind: EntryKind, item?: EditableEntry) => {
     setKind(entryKind); setEditing(item ?? null);
@@ -167,7 +143,7 @@ export default function FinanceScreen() {
       else w.liabilities = w.liabilities.filter((x) => x.id !== (item as Liability).id);
     }) },
   ]);
-  const budgetSpent = (budget: Budget) => currentTransactions.filter((t) => t.type === 'expense' && String(t.category || '').trim().toLowerCase() === String(budget.name || '').trim().toLowerCase()).reduce((sum, t) => sum + Number(t.amount || 0), 0);
+  const budgetSpent = (budget: Budget) => budgetUsage(workspace.transactions, budget, today, resetDay);
 
   return <ScreenSurface title="Finance" subtitle="Transactions, budgets, assets, investments and liabilities." right={<ActionButton label="+ Add transaction" onPress={() => openForm('transaction')} />}>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
