@@ -4,7 +4,6 @@ import { Alert, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, ChoiceField, EmptyState, Field, Metric, Panel, RecordRow, Sheet, TextButton } from '../../src/components/NativeUI';
 import { dayKey, addDays } from '../../src/core/date-utils';
-import { formatStoredDate } from '../../src/core/display-utils';
 import { priorityWeight } from '../../src/core/format-utils';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Task, TaskDate, Priority } from '../../src/core/types';
@@ -21,6 +20,15 @@ const bucket = (task: Task, today: string): TaskView => {
   return 'none';
 };
 const taskViewLabel = (view: TaskView, count: number) => `${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} · ${count}`;
+
+function formatStoredDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string {
+  if (format === 'iso') return value;
+  const date = new Date(`${value}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return format === 'mdy'
+    ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+}
 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
