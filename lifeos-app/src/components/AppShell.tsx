@@ -102,20 +102,20 @@ export function AppShell() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: theme.background }]} edges={['top', 'left', 'right', 'bottom']}>
-      <View style={[styles.topbar, { borderBottomColor: theme.border }]}>
+      <View style={[styles.topbar, { borderBottomColor: theme.border, paddingHorizontal: width < 360 ? 8 : width < 420 ? 12 : 19 }]}>
         <View style={styles.brand}>
           <View style={[styles.logo, { backgroundColor: theme.accent }]}><Text style={styles.logoLetter}>L</Text></View>
           <View>
             <Text style={[styles.brandName, { color: theme.text }]}>LifeOS</Text>
-            <Text style={[styles.brandSub, { color: theme.muted }]}>PERSONAL COMMAND CENTRE</Text>
+            {width >= 420 ? <Text style={[styles.brandSub, { color: theme.muted }]}>PERSONAL COMMAND CENTRE</Text> : null}
           </View>
         </View>
-        <View style={styles.topbarActions}>
+        <View style={[styles.topbarActions, width < 360 && styles.compactTopbarActions]}>
           <Pressable accessibilityRole="button" accessibilityLabel="Quick add" onPress={() => setQuickAddOpen(true)} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name="plus" size={19} color={theme.text} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={theme.mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'} onPress={toggleTheme} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name={theme.mode === 'dark' ? 'sun' : 'moon'} size={18} color={theme.text} /></Pressable>
           {isWide ? <Pressable accessibilityRole="button" accessibilityLabel={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'} onPress={toggleSidebar} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name={sidebarCollapsed ? 'chevrons-right' : 'chevrons-left'} size={18} color={theme.text} /></Pressable> : null}
           <Pressable accessibilityRole="button" accessibilityLabel="Search LifeOS" onPress={() => { setSearchQuery(''); setSearchOpen(true); }} style={[styles.searchButton, { borderColor: theme.border, backgroundColor: theme.surface }]}><Feather name="search" size={19} color={theme.text} /></Pressable>
-          <SyncIndicator />
+          <SyncIndicator compact={width < 360} />
         </View>
       </View>
 
@@ -249,6 +249,7 @@ const styles = StyleSheet.create({
   topbar: { height: 66, borderBottomWidth: StyleSheet.hairlineWidth, paddingHorizontal: 19, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   topbarActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  compactTopbarActions: { gap: 4 },
   searchButton: { width: 44, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   logo: { height: 36, width: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
   logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: 'PlusJakartaSans_700Bold' },
