@@ -1,0 +1,35 @@
+src/components/AppShell.tsx(103,20): error TS6133: 'path' is declared but its value is never read.
+src/components/AppShell.tsx(109,17): error TS2339: Property 'hovered' does not exist on type 'PressableStateCallbackType'.
+src/services/workspace-sync.ts(124,11): error TS2345: Argument of type 'WorkspaceSnapshot' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'workspace' are incompatible.
+    Type 'Workspace' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Workspace'.
+src/services/workspace-sync.ts(311,37): error TS2345: Argument of type 'WorkspaceSnapshot' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'workspace' are incompatible.
+    Type 'Workspace' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Workspace'.
+src/services/workspace-sync.ts(398,11): error TS2322: Type 'Json | undefined' is not assignable to type 'Json'.
+  Type 'undefined' is not assignable to type 'Json'.
+src/services/workspace-sync.ts(413,41): error TS2345: Argument of type 'WorkspaceSnapshot | null' is not assignable to parameter of type 'SyncSnapshot | null | undefined'.
+  Type 'WorkspaceSnapshot' is not assignable to type 'SyncSnapshot'.
+    Types of property 'workspace' are incompatible.
+      Type 'Workspace' is not assignable to type 'JsonRecord'.
+        Index signature for type 'string' is missing in type 'Workspace'.
+tests/core/sync-core.test.ts(50,35): error TS2345: Argument of type '{ workspace: { tasks: Record<string, unknown>[]; habits: Habit[]; routines: Routine[]; notes: Note[]; sessions: StudySession[]; ... 14 more ...; _lifeosSync: SyncMeta; }; preferences: Preferences; }' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'preferences' are incompatible.
+    Type 'Preferences' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Preferences'.
+tests/core/sync-core.test.ts(58,27): error TS2345: Argument of type '{ workspace: { tasks: Record<string, unknown>[]; habits: Habit[]; routines: Routine[]; notes: Note[]; sessions: StudySession[]; ... 14 more ...; _lifeosSync: SyncMeta; }; preferences: Preferences; }' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'preferences' are incompatible.
+    Type 'Preferences' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Preferences'.
+tests/core/sync-core.test.ts(66,27): error TS2345: Argument of type '{ workspace: { tasks: Record<string, unknown>[]; habits: Habit[]; routines: Routine[]; notes: Note[]; sessions: StudySession[]; ... 14 more ...; _lifeosSync: SyncMeta; }; preferences: Preferences; }' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'preferences' are incompatible.
+    Type 'Preferences' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Preferences'.
+tests/core/sync-core.test.ts(73,27): error TS2339: Property '_lifeosUpdatedAt' does not exist on type '{ id: number; title: string; }'.
+tests/core/sync-core.test.ts(75,52): error TS2339: Property '_lifeosSync' does not exist on type '{ tasks: { id: number; title: string; }[]; }'.
+tests/core/sync-core.test.ts(84,35): error TS2345: Argument of type '{ workspace: { tasks: Record<string, unknown>[]; habits: Habit[]; routines: Routine[]; notes: Note[]; sessions: StudySession[]; ... 14 more ...; _lifeosSync: SyncMeta; }; preferences: Preferences; }' is not assignable to parameter of type 'SyncSnapshot'.
+  Types of property 'preferences' are incompatible.
+    Type 'Preferences' is not assignable to type 'JsonRecord'.
+      Index signature for type 'string' is missing in type 'Preferences'.

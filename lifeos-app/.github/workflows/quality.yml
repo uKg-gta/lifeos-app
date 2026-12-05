@@ -1,0 +1,41 @@
+name: LifeOS native quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Expo package compatibility
+        run: npx expo install --check
+      - name: Typecheck
+        run: npm run typecheck
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: lifeos-ci.apps.googleusercontent.com
+      - name: Lint
+        run: npm run lint
+      - name: Unit and integration tests
+        run: npm test
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: lifeos-ci.apps.googleusercontent.com
+      - name: Export laptop web build
+        run: npx expo export --platform web
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: lifeos-ci.apps.googleusercontent.com

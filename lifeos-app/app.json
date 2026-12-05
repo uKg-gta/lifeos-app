@@ -1,0 +1,59 @@
+{
+  "expo": {
+    "name": "LifeOS",
+    "slug": "lifeos-app",
+    "scheme": "lifeos",
+    "version": "1.0.0",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "configureAndroidBackup": true
+        }
+      ],
+      "expo-notifications",
+      "expo-document-picker",
+      [
+        "@react-native-google-signin/google-signin",
+        {}
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "android": {
+      "package": "com.lifeos.personal",
+      "adaptiveIcon": {
+        "backgroundColor": "#111315",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      }
+    },
+    "ios": {
+      "bundleIdentifier": "com.lifeos.personal"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "name": "LifeOS",
+      "shortName": "LifeOS",
+      "themeColor": "#111315",
+      "backgroundColor": "#111315",
+      "favicon": "./assets/favicon.png",
+      "display": "standalone",
+      "startUrl": "./",
+      "scope": "./",
+      "orientation": "any",
+      "description": "Your personal command centre for planning, study, focus, notes and finance.",
+      "lang": "en",
+      "dir": "ltr"
+    },
+    "extra": {
+      "eas": {}
+    },
+    "icon": "./assets/icon.png"
+  }
+}

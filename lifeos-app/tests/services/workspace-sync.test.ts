@@ -1,0 +1,183 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { SupabaseClient, User } from '@supabase/supabase-js';
+import type { Database } from '../../src/types/database';
+import type { WorkspaceSnapshot } from '../../src/core/types';
+import { defaultPreferences, defaultWorkspace } from '../../src/core/workspace';
+import { WorkspaceSyncService } from '../../src/services/workspace-sync';
+import type { WorkspaceCache, WorkspaceCacheRecord } from '../../src/services/workspace-cache';
+import { useLifeOSStore } from '../../src/store/lifeos-store';
+
+vi.mock('../../src/services/supabase', () => ({ supabase: {} }));
+vi.mock('../../src/services/workspace-cache', () => ({
+  workspaceCache: { load: async () => null, save: async () => undefined, clear: async () => undefined },
+}));
+
+interface TestRow {
+  data: { workspace: WorkspaceSnapshot['workspace']; preferences: WorkspaceSnapshot['preferences'] };
+  updated_at: string;
+  revision: number;
+}
+
+interface RpcArgs {
+  p_data: unknown;
+  p_expected_revision: number;
+}
+
+class MemoryCache implements WorkspaceCache {
+  readonly records = new Map<string, WorkspaceCacheRecord>();
+  async load(userId: string): Promise<WorkspaceCacheRecord | null> {
+    return this.records.get(userId) ?? null;
+  }
+  async save(userId: string, record: WorkspaceCacheRecord): Promise<void> {
+    this.records.set(userId, structuredClone(record));
+  }
+  async clear(userId: string): Promise<void> {
+    this.records.delete(userId);
+  }
+}
+
+function createHarness(initialRow: TestRow | null) {
+  let row = initialRow ? structuredClone(initialRow) : null;
+  const realtimeHandlers: Array<(payload: { new: unknown }) => void> = [];
+  const calls: RpcArgs[] = [];
+  let rpcOverride: ((args: RpcArgs) => Promise<unknown>) | null = null;
+  interface TestChannel {
+    on: (event: string, filter: unknown, callback: (payload: { new: unknown }) => void) => TestChannel;
+    subscribe: () => TestChannel;
+  }
+  const channel: TestChannel = {
+    on: (_event: string, _filter: unknown, callback: (payload: { new: unknown }) => void) => {
+      realtimeHandlers.push(callback);
+      return channel;
+    },
+    subscribe: () => channel,
+  };
+  const fakeClient = {
+    from: () => ({
+      select: () => ({
+        eq: (_column: string, _userId: string) => ({
+          maybeSingle: async () => ({ data: row, error: null }),
+        }),
+      }),
+    }),
+    rpc: async (_name: string, args: RpcArgs) => {
+      calls.push(structuredClone(args));
+      if (rpcOverride) return rpcOverride(args);
+      const nextRevision = (row?.revision ?? 0) + 1;
+      row = {
+        data: args.p_data as TestRow['data'],
+        updated_at: new Date().toISOString(),
+        revision: nextRevision,
+      };
+      return { data: [{ saved: true, new_revision: nextRevision }], error: null };
+    },
+    channel: () => channel,
+    removeChannel: async () => 'ok',
+  } as unknown as SupabaseClient<Database>;
+  return {
+    client: fakeClient,
+    calls,
+    cache: new MemoryCache(),
+    setRow(next: TestRow) { row = structuredClone(next); },
+    getRow() { return row; },
+    emitRealtime(next: TestRow) { realtimeHandlers.at(-1)?.({ new: structuredClone(next) }); },
+    emitRealtimeAt(index: number, next: TestRow) { realtimeHandlers[index]?.({ new: structuredClone(next) }); },
+    setRpcOverride(handler: (args: RpcArgs) => Promise<unknown>) { rpcOverride = handler; },
+  };
+}
+
+const testUser = { id: 'test-user-1', email: 'lifeos-test@example.com' } as unknown as User;
+const task = (id: number, title: string) => ({
+  id, _lifeosUpdatedAt: 100, title, date: 'none' as const, due: '', priority: 'Medium' as const,
+  category: 'Personal', estimate: 0, status: 'todo' as const,
+});
+const snapshot = (tasks: ReturnType<typeof task>[]): WorkspaceSnapshot => ({
+  workspace: { ...defaultWorkspace(), tasks },
+  preferences: defaultPreferences(),
+});
+const remoteRow = (tasks: ReturnType<typeof task>[], revision: number): TestRow => ({
+  data: { workspace: snapshot(tasks).workspace, preferences: defaultPreferences() },
+  updated_at: `2026-12-05T10:00:${String(revision).padStart(2, '0')}.000Z`,
+  revision,
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  useLifeOSStore.getState().resetSignedOut();
+});
+
+describe('WorkspaceSyncService', () => {
+  it('preserves a cache whose revision is newer than the fetched remote row', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Old remote')], 4));
+    const cachedSnapshot = snapshot([task(1, 'Newer local cache')]);
+    harness.cache.records.set(testUser.id, {
+      snapshot: cachedSnapshot,
+      baseSnapshot: snapshot([task(1, 'Earlier base')]),
+      revision: 5,
+      updatedAt: '2026-12-05T10:00:05.000Z',
+      pending: false,
+      cachedAt: Date.now(),
+    });
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    expect(harness.calls).toHaveLength(0);
+    expect(useLifeOSStore.getState().workspace.tasks[0]?.title).toBe('Newer local cache');
+    expect(useLifeOSStore.getState().syncStatus).toBe('error');
+    await service.deactivate();
+  });
+
+
+  it('ignores a queued Realtime callback from a previous account after an account switch', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Account one')], 5));
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    const secondUser = { id: 'test-user-2', email: 'lifeos-test-2@example.com' } as unknown as User;
+
+    await service.activate(testUser);
+    await service.activate(secondUser);
+    expect(useLifeOSStore.getState().workspace.tasks[0]?.title).toBe('Account one');
+
+    harness.emitRealtimeAt(0, remoteRow([task(1, 'Leaked from account one')], 6));
+    expect(useLifeOSStore.getState().user?.id).toBe(secondUser.id);
+    expect(useLifeOSStore.getState().workspace.tasks[0]?.title).toBe('Account one');
+    await service.deactivate();
+  });
+
+  it('does not roll the base revision backwards when a newer Realtime row beats an RPC acknowledgement', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Base')], 5));
+    let resolveFirst: ((value: unknown) => void) | undefined;
+    harness.setRpcOverride(async (args) => {
+      if (harness.calls.length === 1) {
+        return new Promise((resolve) => { resolveFirst = resolve; });
+      }
+      const expected = args.p_expected_revision;
+      const nextRevision = expected + 1;
+      harness.setRow({
+        data: args.p_data as TestRow['data'],
+        updated_at: '2026-12-05T10:01:00.000Z',
+        revision: nextRevision,
+      });
+      return { data: [{ saved: true, new_revision: nextRevision }], error: null };
+    });
+
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    await service.setOnline(false);
+    await service.updateWorkspace((workspace) => { workspace.tasks.push(task(2, 'Phone-only add')); });
+    const reconnect = service.setOnline(true);
+    await vi.waitFor(() => expect(harness.calls).toHaveLength(1));
+
+    const newerRemote = remoteRow([task(1, 'Base'), task(3, 'Laptop-only add')], 7);
+    harness.setRow(newerRemote);
+    harness.emitRealtime(newerRemote);
+    resolveFirst?.({ data: [{ saved: true, new_revision: 6 }], error: null });
+
+    await expect(reconnect).resolves.toBeUndefined();
+    await expect(service.flushCloud()).resolves.toBe(true);
+    expect(harness.calls.length).toBeGreaterThanOrEqual(2);
+    expect(harness.calls[1]?.p_expected_revision).toBe(7);
+    const savedWorkspace = (harness.calls[1]?.p_data as TestRow['data']).workspace;
+    expect(savedWorkspace.tasks.map((item) => item.id).sort()).toEqual([1, 2, 3]);
+    expect(harness.getRow()?.revision).toBe(8);
+    await service.deactivate();
+  });
+});
