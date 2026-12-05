@@ -1,5 +1,36 @@
 import type { FocusTimer, StudySession } from './types';
 
+/** Pure, immutable focus-timer state transitions. `now` is epoch milliseconds. */
+export function setFocusTimerMode(timer: FocusTimer, mode: FocusTimer['mode']): FocusTimer {
+  const duration = mode === 'countdown' ? 1500 : 0;
+  return { ...timer, mode, duration, remaining: duration, startedAt: null, running: false, paused: false };
+}
+export function setFocusTimerPreset(timer: FocusTimer, minutes: number): FocusTimer {
+  const duration = minutes * 60;
+  return { ...timer, mode: 'countdown', duration, remaining: duration, startedAt: null, running: false, paused: false };
+}
+export function startFocusTimer(timer: FocusTimer, now: number, countdownMinutes: number): FocusTimer {
+  if (timer.running) return { ...timer };
+  if (timer.mode === 'countdown') {
+    const target = countdownMinutes * 60;
+    const shouldReset = !timer.paused || timer.remaining <= 0 || timer.duration !== target;
+    return { ...timer, duration: shouldReset ? target : timer.duration, remaining: shouldReset ? target : timer.remaining, startedAt: now, running: true, paused: false };
+  }
+  return { ...timer, startedAt: now, running: true, paused: false };
+}
+export function pauseFocusTimer(timer: FocusTimer, now: number): FocusTimer {
+  if (!timer.running || timer.startedAt === null) return { ...timer };
+  const elapsed = Math.floor((now - timer.startedAt) / 1000);
+  const remaining = timer.mode === 'countdown' ? Math.max(0, timer.remaining - elapsed) : timer.remaining + elapsed;
+  return { ...timer, remaining, running: false, paused: true, startedAt: null };
+}
+export function resetFocusTimer(timer: FocusTimer): FocusTimer {
+  return { ...timer, running: false, paused: false, startedAt: null, remaining: timer.mode === 'countdown' ? timer.duration : 0 };
+}
+export function finishFocusTimer(timer: FocusTimer): FocusTimer {
+  return resetFocusTimer(timer);
+}
+
 export function focusTimerSeconds(timer: FocusTimer, now = Date.now()): number {
   if (!timer.running || timer.startedAt === null) return timer.remaining;
   const elapsed = Math.floor((now - timer.startedAt) / 1000);
