@@ -105,7 +105,7 @@ export default function HabitsScreen() {
           right={<View style={{ alignItems: 'flex-end', gap: 5 }}>
             <TextButton label={!onToday ? 'Not scheduled' : checked ? '✓ Done · Undo' : 'Check in +'} onPress={() => { if (onToday) toggleDone(habit); }} />
             <View style={{ flexDirection: 'row', gap: 10 }}><TextButton label="Edit" onPress={() => openForm(habit)} /><TextButton label="Delete" danger onPress={() => deleteHabit(habit)} /></View>
-          </View>} />);
+          </View>} />;
       }) : <EmptyState text="Create a habit once. It will appear automatically on its scheduled days." />}
     </Panel>
     <Panel title="Last 30 days">
