@@ -24,14 +24,14 @@ describe('rolloverWorkspace', () => {
     workspace.syllabus = [{ id: 2, subject: 'Maths', topic: 'Algebra', status: 'Not started', revisions: 0 }];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
     expect(result.workspace.sessions[0]).toMatchObject({ date: '', exam: 'Semester 5' });
-    expect(result.workspace.syllabus[0].exam).toBe('Semester 5');
+    expect(result.workspace.syllabus[0]?.exam).toBe('Semester 5');
   });
   it('does not mutate input or discard overdue tasks', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [{ id: 7, title: 'Old', date: 'later', due: '2020-01-01', priority: 'Low', category: 'Personal', estimate: 0, status: 'todo' }];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
-    expect(workspace.tasks[0].date).toBe('later');
+    expect(workspace.tasks[0]?.date).toBe('later');
     expect(result.workspace.tasks).toHaveLength(1);
-    expect(result.workspace.tasks[0].date).toBe('none');
+    expect(result.workspace.tasks[0]?.date).toBe('none');
   });
 });
