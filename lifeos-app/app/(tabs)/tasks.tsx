@@ -18,7 +18,7 @@ const bucket = (task: Task, today: string): TaskView => {
   if (task.date === 'tomorrow' || task.date === 'later') return 'upcoming';
   return 'none';
 };
-const taskViewLabel = (view: TaskView, count: number) => `${view[0].toUpperCase()}${view.slice(1)} · ${count}`;
+const taskViewLabel = (view: TaskView, count: number) => `${view.charAt(0).toUpperCase()}${view.slice(1)} · ${count}`;
 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
@@ -89,11 +89,11 @@ export default function TasksScreen() {
     </View>
     <Panel title="Task views">
       <ChoiceField value={taskViewLabel(view, counts[view])} options={VIEWS.map((key) => taskViewLabel(key, counts[key]))}
-        onChange={(value) => setView(VIEWS.find((key) => String(value).startsWith(key[0].toUpperCase() + key.slice(1))) ?? 'today')} />
+        onChange={(value) => setView(VIEWS.find((key) => String(value).startsWith(key.charAt(0).toUpperCase() + key.slice(1))) ?? 'today')} />
       <Field label="Search tasks" value={query} onChangeText={setQuery} placeholder="Search title or category" />
       <ChoiceField label="Priority" value={priority} options={['All', 'High', 'Medium', 'Low']} onChange={(value) => setPriority(String(value))} />
     </Panel>
-    <Panel title={`${view[0].toUpperCase()}${view.slice(1)} tasks`}>
+    <Panel title={`${view.charAt(0).toUpperCase()}${view.slice(1)} tasks`}>
       {visible.length ? visible.map((task) => <RecordRow key={task.id} title={task.title}
         subtitle={[`${task.priority} priority`, task.category, task.due ? `Due ${task.due}` : 'No due date', task.estimate ? `${task.estimate} min` : ''].filter(Boolean).join(' · ')}
         right={<View style={{ alignItems: 'flex-end', gap: 6 }}>
