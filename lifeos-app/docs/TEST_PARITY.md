@@ -11,7 +11,7 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 | `study-target-correctness.test.js` | `tests/core/study-target-correctness.test.ts` | Ported daily/weekly target arithmetic and current-week boundaries |
 | `study-target-location.test.js` | `tests/ui/study-target-location.test.tsx` | Ported and running: asserts the target editor is in Settings, not the Study screen |
 | `finance-page.test.js` | `tests/core/finance-utils.test.ts` | Ported budget reset cycles, historical transaction filtering, usage and net worth |
-| `focus-timer.test.js` | `tests/core/focus-utils.test.ts` | Ported timestamp-based elapsed time, countdown completion and custom activity logging |
+| `focus-timer.test.js` | `tests/core/focus-utils.test.ts` | Ported timestamp-based elapsed time, countdown completion, custom activity logging, and pure start/pause/resume/reset/mode/preset/finish state transitions |
 | `library-page.test.js` | `tests/core/library-utils.test.ts` | Ported title/author/type search, type/status filters and pinned ordering |
 | `notes-page.test.js` | `tests/core/note-utils.test.ts` | Ported note search and pinned ordering |
 | `projects-page.test.js` | `tests/core/goal-utils.test.ts` | The original route is the Goals screen. The old test's `renderProjectCards` expectation is stale; projects/routines remain data-only |
@@ -40,5 +40,6 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 ## Notes
 
 - Core tests are deterministic and pass explicit dates/timestamps instead of depending on the machine clock.
+- Focus timer state transitions are pure immutable functions in `src/core/focus-utils.ts`; the screen delegates timer changes to these helpers while retaining workspace persistence and the existing focus-completion notification flow.
 - React Native Testing Library 14.1.1, Test Renderer 1.3.0 and vitest-native 0.14.0 now run the UI tests under the existing Vitest 4 toolchain. RNTL v14 render and event calls are awaited. These tests do not replace physical-device or screen-reader QA.
 - Native backup merge now updates matching records and appends new records, matching the original web backup contract. It preserves existing unknown fields not overwritten by the imported record.
