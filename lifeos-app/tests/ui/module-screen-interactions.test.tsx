@@ -140,16 +140,17 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Created task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Created task')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
-    expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Created task' && task.status === 'done')).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Edited task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task')).toBe(true);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
+    expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task' && task.status === 'done')).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: /Completed/ }));
     const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     expect(alert).toHaveBeenCalled();
     expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task')).toBe(false);
   });
