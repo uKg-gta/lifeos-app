@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- this config is loaded as CommonJS */
 const { defineConfig } = require('eslint/config');
 const expoConfig = require('eslint-config-expo/flat');
 const tseslint = require('typescript-eslint');
