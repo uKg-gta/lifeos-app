@@ -96,10 +96,10 @@ export function resolveTheme(
 export const TYPOGRAPHY = {
   display: 'PlusJakartaSans_800ExtraBold',
   heading: 'PlusJakartaSans_800ExtraBold',
-  body: 'PlusJakartaSans_400Regular',
-  bodyMedium: 'PlusJakartaSans_500Medium',
-  bodySemibold: 'PlusJakartaSans_600SemiBold',
-  bodyBold: 'PlusJakartaSans_700Bold',
+  body: 'Inter_400Regular',
+  bodyMedium: 'Inter_500Medium',
+  bodySemibold: 'Inter_600SemiBold',
+  bodyBold: 'Inter_700Bold',
   displayExtraBold: 'PlusJakartaSans_800ExtraBold',
 };
 
