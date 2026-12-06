@@ -88,11 +88,29 @@ export default function HomeScreen() {
               height: 94,
               borderRadius: 48,
               borderWidth: 9,
-              borderColor: score === null ? theme.surfaceHighest : theme.mint,
+              borderColor: theme.surfaceHighest,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
+            {score !== null ? (
+              <View
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={{
+                  position: 'absolute',
+                  width: 94,
+                  height: 94,
+                  borderRadius: 48,
+                  borderWidth: 9,
+                  borderTopColor: theme.mint,
+                  borderRightColor: score >= 25 ? theme.mint : 'transparent',
+                  borderBottomColor: score >= 50 ? theme.mint : 'transparent',
+                  borderLeftColor: score >= 75 ? theme.mint : 'transparent',
+                  transform: [{ rotate: '-90deg' }],
+                }}
+              />
+            ) : null}
             <BodyText text={score === null ? '—' : `${score}%`} size={23} strong />
           </View>
           <View style={{ flex: 1, gap: 5 }}>
