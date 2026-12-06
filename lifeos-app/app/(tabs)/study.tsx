@@ -6,6 +6,7 @@ import {
   ActionButton,
   BodyText,
   ChoiceField,
+  DatePickerField,
   EmptyState,
   Field,
   Metric,
@@ -509,12 +510,7 @@ export default function StudyScreen() {
           onChangeText={setExamTitle}
           placeholder="e.g. CUET PG"
         />
-        <Field
-          label="Exam date (optional, YYYY-MM-DD)"
-          value={examDate}
-          onChangeText={setExamDate}
-          placeholder="2027-03-15"
-        />
+        <DatePickerField label="Exam date (optional)" value={examDate} onChange={setExamDate} optional />
       </Sheet>
       <Sheet
         visible={sheet === 'subject'}
@@ -593,7 +589,7 @@ export default function StudyScreen() {
           options={SESSION_TYPES}
           onChange={(v) => setSessionType(String(v))}
         />
-        <Field label="Date (YYYY-MM-DD)" value={sessionDate} onChangeText={setSessionDate} />
+        <DatePickerField label="Session date" value={sessionDate} onChange={setSessionDate} />
         <BodyText
           text="A custom activity is recorded independently, without linking an exam or syllabus subject."
           muted
