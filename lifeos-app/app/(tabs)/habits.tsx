@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
@@ -27,18 +27,20 @@ import { createRecordId } from '../../src/core/sync-core';
 import type { Habit } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
+import { useThemeTokens } from '../../src/theme/use-theme';
 
 const DAYS = [
-  { value: 0, label: 'Sun' },
-  { value: 1, label: 'Mon' },
-  { value: 2, label: 'Tue' },
-  { value: 3, label: 'Wed' },
-  { value: 4, label: 'Thu' },
-  { value: 5, label: 'Fri' },
-  { value: 6, label: 'Sat' },
+  { value: 1, label: 'Monday' },
+  { value: 2, label: 'Tuesday' },
+  { value: 3, label: 'Wednesday' },
+  { value: 4, label: 'Thursday' },
+  { value: 5, label: 'Friday' },
+  { value: 6, label: 'Saturday' },
+  { value: 0, label: 'Sunday' },
 ];
 export default function HabitsScreen() {
   const habits = useLifeOSStore((state) => state.workspace.habits);
+  const t = useThemeTokens();
   const params = useLocalSearchParams<{ quickAdd?: string }>();
   const router = useRouter();
   const today = dayKey();
@@ -216,13 +218,50 @@ export default function HabitsScreen() {
           onChange={(v) => setFrequency(v as 'daily' | 'selected')}
         />
         {frequency === 'selected' ? (
-          <ChoiceField
-            label="Choose days (Sunday first)"
-            value={days.map(String)}
-            options={DAYS.map((day) => String(day.value))}
-            multi
-            onChange={(v) => setDays((v as string[]).map(Number))}
-          />
+          <View style={{ gap: 7 }}>
+            <BodyText text="Choose days (Monday first)" muted strong />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
+              {DAYS.map((day) => {
+                const active = days.includes(day.value);
+                return (
+                  <Pressable
+                    key={day.value}
+                    accessibilityRole="checkbox"
+                    accessibilityLabel={day.label}
+                    accessibilityState={{ checked: active }}
+                    onPress={() =>
+                      setDays((current) =>
+                        active
+                          ? current.filter((value) => value !== day.value)
+                          : [...current, day.value],
+                      )
+                    }
+                    style={{
+                      minHeight: 44,
+                      justifyContent: 'center',
+                      paddingVertical: 8,
+                      paddingHorizontal: 11,
+                      borderRadius: 30,
+                      borderWidth: 1,
+                      borderColor: active ? t.accent : t.border,
+                      backgroundColor: active ? t.accentSoft : t.surfaceRaised,
+                    }}
+                  >
+                    <Text
+                      allowFontScaling
+                      style={{
+                        color: active ? t.accent : t.text,
+                        fontSize: 12,
+                        fontWeight: '600',
+                      }}
+                    >
+                      {day.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         ) : null}
       </Sheet>
     </ScreenSurface>
