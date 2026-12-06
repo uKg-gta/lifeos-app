@@ -471,7 +471,7 @@ export default function StudyScreen() {
         <EmptyState text="Select or create an exam, then add subjects." />
       )}
       <Panel title={examName ? `Sessions · ${examName}` : 'Study sessions'}>
-        {examName && sessions.length ? (
+        {sessions.length ? (
           sessions.slice(0, 30).map((session) => (
             <RecordRow
               key={session.id}
