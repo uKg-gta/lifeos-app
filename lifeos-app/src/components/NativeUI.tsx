@@ -345,7 +345,7 @@ export function DatePickerField({
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
               {cells.map((day, index) => {
-                const active = day > 0 && value === formatDate(day);
+                const active = day > 0 && selected !== null && selected.getFullYear() === year && selected.getMonth() === monthIndex && selected.getDate() === day;
                 return (
                   <View key={index} style={{ width: '14.2857%', padding: 2 }}>
                     {day > 0 ? (
