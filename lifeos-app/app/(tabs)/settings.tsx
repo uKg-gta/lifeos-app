@@ -392,12 +392,10 @@ export default function SettingsScreen() {
                     if (busy) return;
                     setBusy(true);
                     const previous = currentSnapshot();
-                    useLifeOSStore
-                      .getState()
-                      .setSnapshot({
-                        workspace: defaultWorkspace(),
-                        preferences: previous.preferences,
-                      });
+                    useLifeOSStore.getState().setSnapshot({
+                      workspace: defaultWorkspace(),
+                      preferences: previous.preferences,
+                    });
                     void workspaceSync
                       .markDirty()
                       .then(() => workspaceSync.flushCloud())

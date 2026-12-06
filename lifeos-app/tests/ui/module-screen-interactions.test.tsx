@@ -488,12 +488,10 @@ describe('WP5 screen interactions', () => {
   });
 
   it('updates profile preferences and settings switches', async () => {
-    useLifeOSStore
-      .getState()
-      .setPreferences({
-        ...useLifeOSStore.getState().preferences,
-        picture: 'data:image/png;base64,AAAA',
-      });
+    useLifeOSStore.getState().setPreferences({
+      ...useLifeOSStore.getState().preferences,
+      picture: 'data:image/png;base64,AAAA',
+    });
     await render(<ProfileScreen />);
     await fireEvent.changeText(screen.getByLabelText('Display name'), 'Fixture User');
     await fireEvent.press(screen.getByRole('button', { name: 'Save profile' }));
