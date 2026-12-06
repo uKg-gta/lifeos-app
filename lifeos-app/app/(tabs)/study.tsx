@@ -510,7 +510,12 @@ export default function StudyScreen() {
           onChangeText={setExamTitle}
           placeholder="e.g. CUET PG"
         />
-        <DatePickerField label="Exam date (optional)" value={examDate} onChange={setExamDate} optional />
+        <DatePickerField
+          label="Exam date (optional)"
+          value={examDate}
+          onChange={setExamDate}
+          optional
+        />
       </Sheet>
       <Sheet
         visible={sheet === 'subject'}
