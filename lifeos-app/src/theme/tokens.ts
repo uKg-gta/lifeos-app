@@ -1,7 +1,14 @@
 import type { AccentName, ThemePreference } from '../core/types';
 
 export const ACCENT_NAMES: AccentName[] = [
-  'gold', 'green', 'orange', 'grey', 'royal-blue', 'rose-pink', 'crimson-red', 'teal',
+  'gold',
+  'green',
+  'orange',
+  'grey',
+  'royal-blue',
+  'rose-pink',
+  'crimson-red',
+  'teal',
 ];
 
 const darkAccents: Record<AccentName, string> = {
@@ -43,8 +50,12 @@ export interface ThemeTokens {
   warning: string;
 }
 
-export function resolveTheme(theme: ThemePreference, systemScheme: 'dark' | 'light' | null, accent: AccentName): ThemeTokens {
-  const mode = theme === 'system' ? systemScheme ?? 'dark' : theme;
+export function resolveTheme(
+  theme: ThemePreference,
+  systemScheme: 'dark' | 'light' | null,
+  accent: AccentName,
+): ThemeTokens {
+  const mode = theme === 'system' ? (systemScheme ?? 'dark') : theme;
   const accentColor = mode === 'dark' ? darkAccents[accent] : lightAccents[accent];
   if (mode === 'light') {
     return {

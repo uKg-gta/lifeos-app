@@ -9,8 +9,22 @@ describe('daily and weekly study target correctness', () => {
   it('counts only sessions in the current week and does not count future study', () => {
     const sessions = [
       { id: 1, subject: 'Polity', topic: 'FRs', minutes: 60, date: '2026-12-06', type: 'Reading' },
-      { id: 2, subject: 'History', topic: 'Ancient', minutes: 30, date: '2026-11-29', type: 'Reading' },
-      { id: 3, subject: 'History', topic: 'Modern', minutes: 90, date: '2026-12-07', type: 'Reading' },
+      {
+        id: 2,
+        subject: 'History',
+        topic: 'Ancient',
+        minutes: 30,
+        date: '2026-11-29',
+        type: 'Reading',
+      },
+      {
+        id: 3,
+        subject: 'History',
+        topic: 'Modern',
+        minutes: 90,
+        date: '2026-12-07',
+        type: 'Reading',
+      },
     ];
     expect(studyTotals(sessions, new Date(2026, 11, 6, 12))).toEqual({ today: 60, week: 60 });
   });

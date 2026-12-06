@@ -23,7 +23,11 @@ import { dayKey } from '../src/core/date-utils';
 import { rolloverWorkspace } from '../src/core/rollover';
 import { DEFAULT_REMINDER_SETTINGS } from '../src/core/reminders';
 import { loadReminderSettings } from '../src/services/reminder-settings';
-import { cancelFocusCompletionNotification, refreshAndroidReminders, scheduleFocusCompletionNotification } from '../src/services/reminder-scheduler';
+import {
+  cancelFocusCompletionNotification,
+  refreshAndroidReminders,
+  scheduleFocusCompletionNotification,
+} from '../src/services/reminder-scheduler';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -48,10 +52,11 @@ export default function RootLayout() {
   const isReady = useLifeOSStore((state) => state.isReady);
   const [loadedReminderUserId, setLoadedReminderUserId] = useState<string | null>(null);
 
-
   useEffect(() => {
     let mounted = true;
-    const handleSession = async (session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session']) => {
+    const handleSession = async (
+      session: Awaited<ReturnType<typeof supabase.auth.getSession>>['data']['session'],
+    ) => {
       if (!mounted) return;
       if (session?.user) {
         const userId = session.user.id;
@@ -85,14 +90,17 @@ export default function RootLayout() {
       void handleSession(data.session);
     });
     const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
-      void workspaceSync.setOnline(state.isConnected !== false && state.isInternetReachable !== false);
+      void workspaceSync.setOnline(
+        state.isConnected !== false && state.isInternetReachable !== false,
+      );
     });
-    const appStateSubscription = Platform.OS === 'web'
-      ? null
-      : AppState.addEventListener('change', (state) => {
-          if (state === 'active') void supabase.auth.startAutoRefresh();
-          else void supabase.auth.stopAutoRefresh();
-        });
+    const appStateSubscription =
+      Platform.OS === 'web'
+        ? null
+        : AppState.addEventListener('change', (state) => {
+            if (state === 'active') void supabase.auth.startAutoRefresh();
+            else void supabase.auth.stopAutoRefresh();
+          });
     if (Platform.OS !== 'web' && AppState.currentState === 'active') {
       void supabase.auth.startAutoRefresh();
     }
@@ -119,7 +127,9 @@ export default function RootLayout() {
       useLifeOSStore.getState().setReminderSettings(settings);
       setLoadedReminderUserId(userId);
     });
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, [userId]);
 
   useEffect(() => {
@@ -128,11 +138,20 @@ export default function RootLayout() {
       void refreshAndroidReminders(workspace, studyTargetMins, DEFAULT_REMINDER_SETTINGS);
       return;
     }
-    void refreshAndroidReminders(workspace, studyTargetMins, reminderSettings).catch(() => undefined);
+    void refreshAndroidReminders(workspace, studyTargetMins, reminderSettings).catch(
+      () => undefined,
+    );
   }, [userId, isReady, loadedReminderUserId, workspace, studyTargetMins, reminderSettings]);
 
   useEffect(() => {
-    if (Platform.OS !== 'android' || !userId || !isReady || focusTimer.mode !== 'countdown' || !focusTimer.running || !focusTimer.startedAt) {
+    if (
+      Platform.OS !== 'android' ||
+      !userId ||
+      !isReady ||
+      focusTimer.mode !== 'countdown' ||
+      !focusTimer.running ||
+      !focusTimer.startedAt
+    ) {
       void cancelFocusCompletionNotification().catch(() => undefined);
       return;
     }
@@ -140,8 +159,14 @@ export default function RootLayout() {
     const remaining = Math.max(0, focusTimer.remaining - elapsed);
     if (remaining > 0) void scheduleFocusCompletionNotification(remaining).catch(() => undefined);
     else void cancelFocusCompletionNotification().catch(() => undefined);
-  }, [userId, isReady, focusTimer.mode, focusTimer.running, focusTimer.startedAt, focusTimer.remaining]);
-
+  }, [
+    userId,
+    isReady,
+    focusTimer.mode,
+    focusTimer.running,
+    focusTimer.startedAt,
+    focusTimer.remaining,
+  ]);
 
   useEffect(() => {
     let lastCheckedDay = '';
@@ -152,41 +177,67 @@ export default function RootLayout() {
       if (checkKey === lastCheckedDay) return;
       lastCheckedDay = checkKey;
       const result = rolloverWorkspace(useLifeOSStore.getState().workspace, new Date());
-      if (result.changed) void workspaceSync.updateWorkspace((workspace) => { Object.assign(workspace, result.workspace); });
+      if (result.changed)
+        void workspaceSync.updateWorkspace((workspace) => {
+          Object.assign(workspace, result.workspace);
+        });
       const current = useLifeOSStore.getState();
-      if (current.user && Platform.OS === 'android') void refreshAndroidReminders(current.workspace, current.preferences.studyTargetMins, current.reminderSettings).catch(() => undefined);
+      if (current.user && Platform.OS === 'android')
+        void refreshAndroidReminders(
+          current.workspace,
+          current.preferences.studyTargetMins,
+          current.reminderSettings,
+        ).catch(() => undefined);
     };
     checkDay();
     const interval = setInterval(checkDay, 30000);
-    const appStateSubscription = Platform.OS === 'web' ? null : AppState.addEventListener('change', (state) => {
-      if (state === 'active') {
-        checkDay();
-        const current = useLifeOSStore.getState();
-        if (current.user && Platform.OS === 'android') void refreshAndroidReminders(current.workspace, current.preferences.studyTargetMins, current.reminderSettings).catch(() => undefined);
-      }
-    });
+    const appStateSubscription =
+      Platform.OS === 'web'
+        ? null
+        : AppState.addEventListener('change', (state) => {
+            if (state === 'active') {
+              checkDay();
+              const current = useLifeOSStore.getState();
+              if (current.user && Platform.OS === 'android')
+                void refreshAndroidReminders(
+                  current.workspace,
+                  current.preferences.studyTargetMins,
+                  current.reminderSettings,
+                ).catch(() => undefined);
+            }
+          });
     const onVisibilityChange = () => {
       if (!document.hidden) {
         checkDay();
         const current = useLifeOSStore.getState();
-        if (current.user && Platform.OS === 'android') void refreshAndroidReminders(current.workspace, current.preferences.studyTargetMins, current.reminderSettings).catch(() => undefined);
+        if (current.user && Platform.OS === 'android')
+          void refreshAndroidReminders(
+            current.workspace,
+            current.preferences.studyTargetMins,
+            current.reminderSettings,
+          ).catch(() => undefined);
       }
     };
     if (Platform.OS === 'web') document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       clearInterval(interval);
       appStateSubscription?.remove();
-      if (Platform.OS === 'web') document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (Platform.OS === 'web')
+        document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, []);
-
 
   if (!fontsLoaded) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: theme.background },
+          }}
+        >
           <Stack.Screen name="index" />
           <Stack.Screen name="(tabs)" />
         </Stack>

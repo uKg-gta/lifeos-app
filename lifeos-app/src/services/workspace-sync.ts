@@ -1,7 +1,19 @@
 import type { RealtimeChannel, SupabaseClient, User } from '@supabase/supabase-js';
 import type { Database } from '../types/database';
-import { isStaleSaveAcknowledgement, mergeSnapshots, parseSaveResult, stampPreferenceChanges, stampWorkspaceChanges } from '../core/sync-core';
-import { defaultPreferences, defaultWorkspace, mergePreferences, normalizePreferences, normalizeWorkspace } from '../core/workspace';
+import {
+  isStaleSaveAcknowledgement,
+  mergeSnapshots,
+  parseSaveResult,
+  stampPreferenceChanges,
+  stampWorkspaceChanges,
+} from '../core/sync-core';
+import {
+  defaultPreferences,
+  defaultWorkspace,
+  mergePreferences,
+  normalizePreferences,
+  normalizeWorkspace,
+} from '../core/workspace';
 import type { Preferences, Workspace, WorkspaceSnapshot } from '../core/types';
 import { currentSnapshot, useLifeOSStore } from '../store/lifeos-store';
 import { workspaceCache, type WorkspaceCache, type WorkspaceCacheRecord } from './workspace-cache';
@@ -78,14 +90,21 @@ export class WorkspaceSyncService {
         this.dirty = cached.pending;
         useLifeOSStore.getState().setSnapshot(clone(cached.snapshot));
         useLifeOSStore.getState().setReady(true);
-        useLifeOSStore.getState().setSync('offline', 'Loaded your saved workspace from this device.');
+        useLifeOSStore
+          .getState()
+          .setSync('offline', 'Loaded your saved workspace from this device.');
       }
 
       const remote = await this.fetchRemote(user.id);
       if (!this.isCurrentActivation(user.id, activationEpoch)) return;
       if (!remote) {
         if (cached && cached.revision > 0) {
-          useLifeOSStore.getState().setSync('error', 'The cloud workspace row is missing. Your local copy is preserved; no replacement was written.');
+          useLifeOSStore
+            .getState()
+            .setSync(
+              'error',
+              'The cloud workspace row is missing. Your local copy is preserved; no replacement was written.',
+            );
           return;
         }
         const empty = cached?.snapshot ?? {
@@ -116,19 +135,19 @@ export class WorkspaceSyncService {
         if (!this.isCurrentActivation(user.id, activationEpoch)) return;
       } else {
         if (remote.revision < cached.revision) {
-          useLifeOSStore.getState().setSync('error', 'The cloud revision is older than this device cache. Local data was preserved; automatic overwrite was stopped.');
+          useLifeOSStore
+            .getState()
+            .setSync(
+              'error',
+              'The cloud revision is older than this device cache. Local data was preserved; automatic overwrite was stopped.',
+            );
           return;
         }
         const normalizedRemote = remoteSnapshot(remote);
-        const merged = mergeSnapshots(
-          cached.baseSnapshot,
-          cached.snapshot,
-          normalizedRemote,
-          {
-            localFallbackTime: timestampOf(cached.updatedAt),
-            remoteFallbackTime: timestampOf(remote.updated_at),
-          },
-        );
+        const merged = mergeSnapshots(cached.baseSnapshot, cached.snapshot, normalizedRemote, {
+          localFallbackTime: timestampOf(cached.updatedAt),
+          remoteFallbackTime: timestampOf(remote.updated_at),
+        });
         this.baseSnapshot = clone(normalizedRemote);
         this.baseRevision = remote.revision;
         this.baseUpdatedAt = remote.updated_at;
@@ -145,15 +164,21 @@ export class WorkspaceSyncService {
       }
       this.subscribe(user.id);
       if (this.isCurrentActivation(user.id, activationEpoch) && !this.dirty) {
-        useLifeOSStore.getState().setSync('synced', 'Synced with your LifeOS workspace.', Date.now());
+        useLifeOSStore
+          .getState()
+          .setSync('synced', 'Synced with your LifeOS workspace.', Date.now());
       }
     } catch (error) {
       if (!this.isCurrentActivation(user.id, activationEpoch)) return;
       useLifeOSStore.getState().setReady(Boolean(cached));
-      useLifeOSStore.getState().setSync(
-        cached ? 'offline' : 'error',
-        error instanceof Error ? `Could not sync: ${error.message}` : 'Could not connect to your LifeOS workspace.',
-      );
+      useLifeOSStore
+        .getState()
+        .setSync(
+          cached ? 'offline' : 'error',
+          error instanceof Error
+            ? `Could not sync: ${error.message}`
+            : 'Could not connect to your LifeOS workspace.',
+        );
     }
   }
 
@@ -178,9 +203,22 @@ export class WorkspaceSyncService {
     const snapshot = currentSnapshot();
     const previous = this.lastLocalSnapshot;
     if (previous) {
-      const stamp = Math.max(Date.now(), timestampOf(this.baseUpdatedAt) + 1, snapshot.workspace._lifeosSync.workspaceStamp + 1);
-      stampWorkspaceChanges(previous.workspace as unknown as Record<string, unknown>, snapshot.workspace as unknown as Record<string, unknown>, stamp);
-      stampPreferenceChanges(previous.preferences as unknown as Record<string, unknown>, snapshot.preferences as unknown as Record<string, unknown>, snapshot.workspace as unknown as Record<string, unknown>, stamp);
+      const stamp = Math.max(
+        Date.now(),
+        timestampOf(this.baseUpdatedAt) + 1,
+        snapshot.workspace._lifeosSync.workspaceStamp + 1,
+      );
+      stampWorkspaceChanges(
+        previous.workspace as unknown as Record<string, unknown>,
+        snapshot.workspace as unknown as Record<string, unknown>,
+        stamp,
+      );
+      stampPreferenceChanges(
+        previous.preferences as unknown as Record<string, unknown>,
+        snapshot.preferences as unknown as Record<string, unknown>,
+        snapshot.workspace as unknown as Record<string, unknown>,
+        stamp,
+      );
       // Persist the exact stamped snapshot to Zustand and the offline cache. Stamping only a detached clone
       // would otherwise leave the authoritative in-memory workspace without the timestamps used by merges.
       useLifeOSStore.getState().setSnapshot(snapshot);
@@ -189,7 +227,12 @@ export class WorkspaceSyncService {
     this.dirty = true;
     await this.persistCache(true);
     if (!this.isCurrentActivation(userId, activationEpoch)) return;
-    useLifeOSStore.getState().setSync(this.online ? 'syncing' : 'offline', this.online ? 'Saving your changes…' : 'Offline — changes are saved on this device.');
+    useLifeOSStore
+      .getState()
+      .setSync(
+        this.online ? 'syncing' : 'offline',
+        this.online ? 'Saving your changes…' : 'Offline — changes are saved on this device.',
+      );
     if (!this.online) return;
     if (this.debounceHandle) clearTimeout(this.debounceHandle);
     this.debounceHandle = setTimeout(() => {
@@ -216,17 +259,26 @@ export class WorkspaceSyncService {
       const remote = await this.fetchRemote(userId);
       if (!this.isCurrentActivation(userId, activationEpoch)) return;
       if (!remote) {
-        useLifeOSStore.getState().setSync('error', 'The cloud workspace row is missing. The local copy was preserved.');
+        useLifeOSStore
+          .getState()
+          .setSync('error', 'The cloud workspace row is missing. The local copy was preserved.');
         return;
       }
       if (remote.revision < this.baseRevision) {
-        useLifeOSStore.getState().setSync('error', 'The cloud returned an older revision. The newer local base was preserved.');
+        useLifeOSStore
+          .getState()
+          .setSync(
+            'error',
+            'The cloud returned an older revision. The newer local base was preserved.',
+          );
         return;
       }
       this.applyRemoteRow(remote, userId, activationEpoch);
     } catch (error) {
       if (!this.isCurrentActivation(userId, activationEpoch)) return;
-      useLifeOSStore.getState().setSync('offline', error instanceof Error ? error.message : 'Connection lost.');
+      useLifeOSStore
+        .getState()
+        .setSync('offline', error instanceof Error ? error.message : 'Connection lost.');
     }
   }
 
@@ -284,18 +336,22 @@ export class WorkspaceSyncService {
     const activationEpoch = this.activationEpoch;
     this.channel = this.supabase
       .channel('lifeos-workspace-sync')
-      .on('postgres_changes', {
-        event: 'UPDATE',
-        schema: 'public',
-        table: 'lifeos_workspace',
-        filter: `user_id=eq.${userId}`,
-      }, (payload) => {
-        // Realtime callbacks can already be queued when a channel is removed. The captured
-        // account + activation epoch prevents an old account's event reaching a new session.
-        if (!this.isCurrentActivation(userId, activationEpoch)) return;
-        const row = payload.new as unknown as RemoteWorkspaceRow;
-        if (row?.data) this.applyRemoteRow(row, userId, activationEpoch);
-      })
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'lifeos_workspace',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          // Realtime callbacks can already be queued when a channel is removed. The captured
+          // account + activation epoch prevents an old account's event reaching a new session.
+          if (!this.isCurrentActivation(userId, activationEpoch)) return;
+          const row = payload.new as unknown as RemoteWorkspaceRow;
+          if (row?.data) this.applyRemoteRow(row, userId, activationEpoch);
+        },
+      )
       .subscribe();
   }
 
@@ -305,7 +361,8 @@ export class WorkspaceSyncService {
       this.user?.id !== userId ||
       row.revision <= this.baseRevision ||
       !this.baseSnapshot
-    ) return;
+    )
+      return;
     const remote = remoteSnapshot(row);
     if (this.dirty) {
       const merged = mergeSnapshots(this.baseSnapshot, currentSnapshot(), remote, {
@@ -332,14 +389,19 @@ export class WorkspaceSyncService {
         cacheUpdatedAt,
       )
         .then(() => {
-          if (this.isCurrentActivation(userId, activationEpoch) && this.dirty) void this.pushCloud();
+          if (this.isCurrentActivation(userId, activationEpoch) && this.dirty)
+            void this.pushCloud();
         })
         .catch((error: unknown) => {
           if (!this.isCurrentActivation(userId, activationEpoch)) return;
-          useLifeOSStore.getState().setSync(
-            'error',
-            error instanceof Error ? `Local cache could not be updated: ${error.message}` : 'Local cache could not be updated.',
-          );
+          useLifeOSStore
+            .getState()
+            .setSync(
+              'error',
+              error instanceof Error
+                ? `Local cache could not be updated: ${error.message}`
+                : 'Local cache could not be updated.',
+            );
         });
     } else {
       this.baseSnapshot = clone(remote);
@@ -348,12 +410,23 @@ export class WorkspaceSyncService {
       this.lastLocalSnapshot = clone(remote);
       useLifeOSStore.getState().setSnapshot(remote);
       const cacheSnapshot = clone(remote);
-      void this.persistCache(false, this.user, cacheSnapshot, cacheSnapshot, row.revision, row.updated_at).catch((error: unknown) => {
+      void this.persistCache(
+        false,
+        this.user,
+        cacheSnapshot,
+        cacheSnapshot,
+        row.revision,
+        row.updated_at,
+      ).catch((error: unknown) => {
         if (!this.isCurrentActivation(userId, activationEpoch)) return;
-        useLifeOSStore.getState().setSync(
-          'error',
-          error instanceof Error ? `Local cache could not be updated: ${error.message}` : 'Local cache could not be updated.',
-        );
+        useLifeOSStore
+          .getState()
+          .setSync(
+            'error',
+            error instanceof Error
+              ? `Local cache could not be updated: ${error.message}`
+              : 'Local cache could not be updated.',
+          );
       });
       useLifeOSStore.getState().setSync('synced', 'Updated from your other device.', Date.now());
     }
@@ -387,7 +460,12 @@ export class WorkspaceSyncService {
         if (!this.isCurrentActivation(userId, activationEpoch)) return false;
         const payload = currentSnapshot();
         const serialized = JSON.stringify(payload);
-        if (!this.dirty || (this.baseRevision > 0 && this.baseSnapshot && serialized === JSON.stringify(this.baseSnapshot))) {
+        if (
+          !this.dirty ||
+          (this.baseRevision > 0 &&
+            this.baseSnapshot &&
+            serialized === JSON.stringify(this.baseSnapshot))
+        ) {
           this.dirty = false;
           await this.persistCache(false);
           if (!this.isCurrentActivation(userId, activationEpoch)) return false;
@@ -395,7 +473,9 @@ export class WorkspaceSyncService {
           return true;
         }
         const { data, error } = await this.supabase.rpc('save_lifeos_workspace', {
-          p_data: (payload as unknown as Database['public']['Tables']['lifeos_workspace']['Insert']['data']) ?? null,
+          p_data:
+            (payload as unknown as Database['public']['Tables']['lifeos_workspace']['Insert']['data']) ??
+            null,
           p_expected_revision: this.baseRevision,
         });
         if (!this.isCurrentActivation(userId, activationEpoch)) return false;
@@ -406,7 +486,12 @@ export class WorkspaceSyncService {
           if (!this.isCurrentActivation(userId, activationEpoch)) return false;
           if (!remote) throw new Error('The remote workspace changed but could not be reloaded.');
           if (remote.revision < this.baseRevision) {
-            useLifeOSStore.getState().setSync('error', 'The conflict reload returned an older revision. The newer known workspace was preserved; no overwrite was attempted.');
+            useLifeOSStore
+              .getState()
+              .setSync(
+                'error',
+                'The conflict reload returned an older revision. The newer known workspace was preserved; no overwrite was attempted.',
+              );
             return false;
           }
           const normalizedRemote = remoteSnapshot(remote);
@@ -429,7 +514,8 @@ export class WorkspaceSyncService {
           // A newer Realtime row landed while this RPC was in flight. Keep that newer remote base;
           // compare current state against it and send any remaining merged local edits against its revision.
           const latestLocal = currentSnapshot();
-          this.dirty = !this.baseSnapshot || JSON.stringify(latestLocal) !== JSON.stringify(this.baseSnapshot);
+          this.dirty =
+            !this.baseSnapshot || JSON.stringify(latestLocal) !== JSON.stringify(this.baseSnapshot);
           this.lastLocalSnapshot = clone(latestLocal);
           await this.persistCache(this.dirty);
           if (!this.isCurrentActivation(userId, activationEpoch)) return false;
@@ -451,14 +537,23 @@ export class WorkspaceSyncService {
           return true;
         }
       }
-      useLifeOSStore.getState().setSync('error', 'Cloud changes remain pending. Retry when connected.');
+      useLifeOSStore
+        .getState()
+        .setSync('error', 'Cloud changes remain pending. Retry when connected.');
       return false;
     } catch (error) {
       if (!this.isCurrentActivation(userId, activationEpoch)) return false;
       this.dirty = true;
       await this.persistCache(true);
       if (!this.isCurrentActivation(userId, activationEpoch)) return false;
-      useLifeOSStore.getState().setSync('error', error instanceof Error ? `Could not save: ${error.message}` : 'Could not save to the cloud.');
+      useLifeOSStore
+        .getState()
+        .setSync(
+          'error',
+          error instanceof Error
+            ? `Could not save: ${error.message}`
+            : 'Could not save to the cloud.',
+        );
       return false;
     }
   }

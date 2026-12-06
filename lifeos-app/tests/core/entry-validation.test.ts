@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Validation } from '../../src/core/entry-validation';
 import {
-  validateBudgetInput, validateGoalInput, validateHabitInput, validateNonNegativeValue,
-  validateNoteInput, validateResourceInput, validateStudySessionInput, validateTaskInput,
+  validateBudgetInput,
+  validateGoalInput,
+  validateHabitInput,
+  validateNonNegativeValue,
+  validateNoteInput,
+  validateResourceInput,
+  validateStudySessionInput,
+  validateTaskInput,
   validateTransactionInput,
 } from '../../src/core/entry-validation';
 
@@ -13,11 +19,19 @@ function validValue<T>(result: Validation<T>): T {
 
 describe('entry validation', () => {
   it('validates task title, date and estimate while allowing an existing past task to be edited', () => {
-    expect(validateTaskInput(' Read ', 'later', '2026-12-05', '30', '2026-12-06', '2026-12-07', false).ok).toBe(false);
-    expect(validateTaskInput(' Read ', 'later', '2026-12-05', '30', '2026-12-06', '2026-12-07', true)).toEqual({
-      ok: true, value: { title: 'Read', date: 'later', due: '2026-12-05', estimate: 30 },
+    expect(
+      validateTaskInput(' Read ', 'later', '2026-12-05', '30', '2026-12-06', '2026-12-07', false)
+        .ok,
+    ).toBe(false);
+    expect(
+      validateTaskInput(' Read ', 'later', '2026-12-05', '30', '2026-12-06', '2026-12-07', true),
+    ).toEqual({
+      ok: true,
+      value: { title: 'Read', date: 'later', due: '2026-12-05', estimate: 30 },
     });
-    expect(validateTaskInput('Read', 'today', '', '1500', '2026-12-06', '2026-12-07', false).ok).toBe(false);
+    expect(
+      validateTaskInput('Read', 'today', '', '1500', '2026-12-06', '2026-12-07', false).ok,
+    ).toBe(false);
   });
   it('validates note and goal/resource names', () => {
     expect(validateNoteInput('   ').ok).toBe(false);

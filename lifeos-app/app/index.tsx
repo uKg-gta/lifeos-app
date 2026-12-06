@@ -27,8 +27,14 @@ export default function EntryScreen() {
         </Text>
         {user && syncStatus === 'error' ? (
           <>
-            <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>{syncMessage}</Text>
-            <Pressable accessibilityRole="button" onPress={() => void workspaceSync.activate(user)} style={[styles.retry, { borderColor: theme.borderStrong }]}>
+            <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+              {syncMessage}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void workspaceSync.activate(user)}
+              style={[styles.retry, { borderColor: theme.borderStrong }]}
+            >
               <Text style={[styles.retryText, { color: theme.text }]}>Retry connection</Text>
             </Pressable>
           </>
@@ -51,19 +57,44 @@ export default function EntryScreen() {
 
   return (
     <View style={[styles.page, { backgroundColor: theme.background }]}>
-      <View style={styles.top}><SyncIndicator /></View>
+      <View style={styles.top}>
+        <SyncIndicator />
+      </View>
       <View style={styles.content}>
-        <View style={[styles.logo, { backgroundColor: theme.accent }]}><Text style={styles.logoText}>L</Text></View>
+        <View style={[styles.logo, { backgroundColor: theme.accent }]}>
+          <Text style={styles.logoText}>L</Text>
+        </View>
         <Text style={[styles.title, { color: theme.text }]}>LifeOS</Text>
         <Text style={[styles.kicker, { color: theme.accent }]}>YOUR PERSONAL COMMAND CENTRE</Text>
-        <Text style={[styles.subtitle, { color: theme.muted }]}>Plan your day, organise your studies, protect your focus, and keep your personal workspace in sync.</Text>
-        <Pressable accessibilityRole="button" onPress={signIn} disabled={working}
-          style={({ pressed }) => [styles.button, { backgroundColor: theme.accent, opacity: pressed || working ? 0.8 : 1 }]}>
-          {working ? <ActivityIndicator color="#fff" /> : <Feather name="log-in" size={18} color="#fff" />}
+        <Text style={[styles.subtitle, { color: theme.muted }]}>
+          Plan your day, organise your studies, protect your focus, and keep your personal workspace
+          in sync.
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={signIn}
+          disabled={working}
+          style={({ pressed }) => [
+            styles.button,
+            { backgroundColor: theme.accent, opacity: pressed || working ? 0.8 : 1 },
+          ]}
+        >
+          {working ? (
+            <ActivityIndicator color="#fff" />
+          ) : (
+            <Feather name="log-in" size={18} color="#fff" />
+          )}
           <Text style={styles.buttonText}>{working ? 'Connecting…' : 'Continue with Google'}</Text>
         </Pressable>
-        {error ? <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>{error}</Text> : null}
-        <Text style={[styles.privacy, { color: theme.muted }]}>Your existing LifeOS workspace is loaded from your account. No new workspace is created on sign-in.</Text>
+        {error ? (
+          <Text accessibilityRole="alert" style={[styles.error, { color: theme.danger }]}>
+            {error}
+          </Text>
+        ) : null}
+        <Text style={[styles.privacy, { color: theme.muted }]}>
+          Your existing LifeOS workspace is loaded from your account. No new workspace is created on
+          sign-in.
+        </Text>
       </View>
     </View>
   );
@@ -79,11 +110,46 @@ const styles = StyleSheet.create({
   logoText: { color: '#fff', fontSize: 31, fontFamily: 'PlusJakartaSans_700Bold' },
   title: { fontSize: 38, fontFamily: 'PlusJakartaSans_700Bold', letterSpacing: -1 },
   kicker: { fontSize: 10, letterSpacing: 2, fontFamily: 'Inter_600SemiBold' },
-  subtitle: { fontSize: 14, lineHeight: 22, textAlign: 'center', fontFamily: 'Inter_400Regular', marginBottom: 10 },
-  button: { minHeight: 52, borderRadius: 14, paddingHorizontal: 22, width: '100%', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 10 },
+  subtitle: {
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: 'center',
+    fontFamily: 'Inter_400Regular',
+    marginBottom: 10,
+  },
+  button: {
+    minHeight: 52,
+    borderRadius: 14,
+    paddingHorizontal: 22,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
   buttonText: { color: '#fff', fontSize: 14, fontFamily: 'Inter_600SemiBold' },
-  error: { textAlign: 'center', fontFamily: 'Inter_500Medium', fontSize: 12, maxWidth: 360, lineHeight: 19 },
-  retry: { borderWidth: 1, borderRadius: 12, minHeight: 44, paddingHorizontal: 18, alignItems: 'center', justifyContent: 'center' },
+  error: {
+    textAlign: 'center',
+    fontFamily: 'Inter_500Medium',
+    fontSize: 12,
+    maxWidth: 360,
+    lineHeight: 19,
+  },
+  retry: {
+    borderWidth: 1,
+    borderRadius: 12,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   retryText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
-  privacy: { textAlign: 'center', maxWidth: 360, fontSize: 11, lineHeight: 17, marginTop: 8, fontFamily: 'Inter_400Regular' },
+  privacy: {
+    textAlign: 'center',
+    maxWidth: 360,
+    fontSize: 11,
+    lineHeight: 17,
+    marginTop: 8,
+    fontFamily: 'Inter_400Regular',
+  },
 });

@@ -9,8 +9,19 @@ describe('preference compatibility', () => {
     expect(normalizePreferences({ accent: 'unknown' }).accent).toBe('gold');
   });
   it('preserves supported appearance, study and sidebar preferences', () => {
-    expect(normalizePreferences({ theme: 'system', accent: 'teal', accentVersion: 2, studyTargetMins: 240, sidebarCollapsed: true })).toMatchObject({
-      theme: 'system', accent: 'teal', studyTargetMins: 240, sidebarCollapsed: true,
+    expect(
+      normalizePreferences({
+        theme: 'system',
+        accent: 'teal',
+        accentVersion: 2,
+        studyTargetMins: 240,
+        sidebarCollapsed: true,
+      }),
+    ).toMatchObject({
+      theme: 'system',
+      accent: 'teal',
+      studyTargetMins: 240,
+      sidebarCollapsed: true,
     });
   });
 });

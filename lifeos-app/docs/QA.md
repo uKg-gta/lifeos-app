@@ -12,7 +12,6 @@ Use a separate test Google account or an approved non-production workspace copy.
 - [ ] Confirm the developer's actual local `.env` uses the intended existing project and publishable key. The checked-in `.env.example` host matches the existing LifeOS Supabase project; the local `.env` is not visible to this review.
 - [ ] Record the test account, device model, Android version, web browser and test workspace snapshot (without sharing private data).
 
-
 ## WP6 polish and accessibility implementation
 
 - [x] Shared controls explicitly preserve system font scaling and the app's small/default/large font preference.

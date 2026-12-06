@@ -17,7 +17,13 @@ const mocks = vi.hoisted(() => ({
   schedule: vi.fn(),
 }));
 
-vi.mock('react-native', () => ({ Platform: { get OS() { return mocks.platformOS; } } }));
+vi.mock('react-native', () => ({
+  Platform: {
+    get OS() {
+      return mocks.platformOS;
+    },
+  },
+}));
 vi.mock('expo-notifications', () => ({
   AndroidImportance: { HIGH: 4 },
   SchedulableTriggerInputTypes: { DATE: 'date' },
@@ -29,7 +35,10 @@ vi.mock('expo-notifications', () => ({
   scheduleNotificationAsync: mocks.schedule,
 }));
 
-interface ScheduledItem { identifier: string; content: { data?: Record<string, unknown> } }
+interface ScheduledItem {
+  identifier: string;
+  content: { data?: Record<string, unknown> };
+}
 let scheduledItems: ScheduledItem[];
 
 const settings = (enabled: boolean): ReminderSettings => ({
@@ -63,7 +72,18 @@ describe('Android notification scheduling', () => {
       { identifier: 'unrelated', content: { data: { source: 'other-app-test' } } },
     ];
     const workspace = defaultWorkspace();
-    workspace.tasks = [{ id: 1, title: 'Read polity', date: 'today', due: '2026-12-06', priority: 'High', category: 'Study', estimate: 0, status: 'todo' }];
+    workspace.tasks = [
+      {
+        id: 1,
+        title: 'Read polity',
+        date: 'today',
+        due: '2026-12-06',
+        priority: 'High',
+        category: 'Study',
+        estimate: 0,
+        status: 'todo',
+      },
+    ];
 
     await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7));
 
@@ -71,13 +91,24 @@ describe('Android notification scheduling', () => {
     expect(mocks.cancel).not.toHaveBeenCalledWith('focus');
     expect(mocks.cancel).not.toHaveBeenCalledWith('unrelated');
     expect(mocks.schedule).toHaveBeenCalledTimes(24);
-    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(1);
-    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder')).toHaveLength(24);
+    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(
+      1,
+    );
+    expect(
+      scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder'),
+    ).toHaveLength(24);
   });
 
   it('cancels existing reminders when the user disables them', async () => {
-    scheduledItems = [{ identifier: 'old-reminder', content: { data: { lifeosKind: 'reminder' } } }];
-    await refreshAndroidReminders(defaultWorkspace(), 180, settings(false), new Date(2026, 11, 6, 7));
+    scheduledItems = [
+      { identifier: 'old-reminder', content: { data: { lifeosKind: 'reminder' } } },
+    ];
+    await refreshAndroidReminders(
+      defaultWorkspace(),
+      180,
+      settings(false),
+      new Date(2026, 11, 6, 7),
+    );
     expect(mocks.cancel).toHaveBeenCalledWith('old-reminder');
     expect(mocks.schedule).not.toHaveBeenCalled();
     expect(scheduledItems).toHaveLength(0);
@@ -88,14 +119,20 @@ describe('Android notification scheduling', () => {
     expect(mocks.schedule).toHaveBeenCalledTimes(1);
     expect(scheduledItems[0]?.content.data?.lifeosKind).toBe('focus');
     await cancelFocusCompletionNotification();
-    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(0);
+    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(
+      0,
+    );
   });
 
   it('serializes a focus cancellation behind an in-flight schedule', async () => {
     let markStarted!: () => void;
     let releaseSchedule!: () => void;
-    const started = new Promise<void>((resolve) => { markStarted = resolve; });
-    const gate = new Promise<void>((resolve) => { releaseSchedule = resolve; });
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      releaseSchedule = resolve;
+    });
 
     mocks.schedule.mockImplementation(async (request: unknown) => {
       markStarted();
@@ -111,6 +148,8 @@ describe('Android notification scheduling', () => {
     const cancelling = cancelFocusCompletionNotification();
     releaseSchedule();
     await Promise.all([scheduling, cancelling]);
-    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(0);
+    expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(
+      0,
+    );
   });
 });

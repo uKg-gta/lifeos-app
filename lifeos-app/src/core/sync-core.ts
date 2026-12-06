@@ -31,14 +31,12 @@ const validTime = (value: unknown): number => {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 };
 
-const copy = <T>(value: T): T =>
-  value == null ? value : (JSON.parse(JSON.stringify(value)) as T);
+const copy = <T>(value: T): T => (value == null ? value : (JSON.parse(JSON.stringify(value)) as T));
 
-const equal = (left: unknown, right: unknown): boolean => JSON.stringify(left) === JSON.stringify(right);
+const equal = (left: unknown, right: unknown): boolean =>
+  JSON.stringify(left) === JSON.stringify(right);
 const asRecord = (value: unknown): JsonRecord =>
-  value !== null && typeof value === 'object' && !Array.isArray(value)
-    ? (value as JsonRecord)
-    : {};
+  value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as JsonRecord) : {};
 const asArray = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 
 export function createRecordId(random: () => number = Math.random): number {
@@ -62,12 +60,18 @@ export function parseSaveResult(data: unknown): SaveResult {
   return { saved: record.saved, newRevision: revision };
 }
 
-export function hasRevisionConflict(localRevision: number | string, remoteRevision: number | string): boolean {
+export function hasRevisionConflict(
+  localRevision: number | string,
+  remoteRevision: number | string,
+): boolean {
   return Number(localRevision) !== Number(remoteRevision);
 }
 
 /** A delayed save response must never move the current revision backwards after Realtime advanced it. */
-export function isStaleSaveAcknowledgement(currentRevision: number, acknowledgedRevision: number): boolean {
+export function isStaleSaveAcknowledgement(
+  currentRevision: number,
+  acknowledgedRevision: number,
+): boolean {
   return acknowledgedRevision < currentRevision;
 }
 
@@ -155,7 +159,10 @@ export function stampWorkspaceChanges<T extends JsonRecord>(
     if (!equal(old[name] ?? [], workspace[name] ?? [])) changed = true;
   }
   if (!equal(old.timer, workspace.timer)) {
-    meta.scalarStamps.timer = Math.max(validTime(timestamp), validTime(meta.scalarStamps.timer) + 1);
+    meta.scalarStamps.timer = Math.max(
+      validTime(timestamp),
+      validTime(meta.scalarStamps.timer) + 1,
+    );
     changed = true;
   }
   if (changed) meta.workspaceStamp = Math.max(validTime(timestamp), meta.workspaceStamp + 1);
@@ -228,7 +235,8 @@ export function mergeSnapshots(
       ...asArray(remoteWorkspace[name]),
       ...asArray(localWorkspace[name]),
       ...asArray(baseWorkspace[name]),
-    ]) all.set(recordKey(item), item);
+    ])
+      all.set(recordKey(item), item);
     const baseMap = listMap(baseWorkspace[name]);
     const localMap = listMap(localWorkspace[name]);
     const remoteMap = listMap(remoteWorkspace[name]);
@@ -245,13 +253,21 @@ export function mergeSnapshots(
       else if (!remoteChanged) chosen = localItem;
       else if (equal(localItem, remoteItem)) chosen = localItem;
       else {
-        const localTime = localItem !== undefined
-          ? validTime(asRecord(localItem)._lifeosUpdatedAt)
-          : validTime(localMeta.tombstones[name]?.[key]) || validTime(options.localFallbackTime);
-        const remoteTime = remoteItem !== undefined
-          ? validTime(asRecord(remoteItem)._lifeosUpdatedAt)
-          : validTime(remoteMeta.tombstones[name]?.[key]) || validTime(options.remoteFallbackTime);
-        chosen = localTime === 0 && remoteTime === 0 ? localItem : localTime > remoteTime ? localItem : remoteItem;
+        const localTime =
+          localItem !== undefined
+            ? validTime(asRecord(localItem)._lifeosUpdatedAt)
+            : validTime(localMeta.tombstones[name]?.[key]) || validTime(options.localFallbackTime);
+        const remoteTime =
+          remoteItem !== undefined
+            ? validTime(asRecord(remoteItem)._lifeosUpdatedAt)
+            : validTime(remoteMeta.tombstones[name]?.[key]) ||
+              validTime(options.remoteFallbackTime);
+        chosen =
+          localTime === 0 && remoteTime === 0
+            ? localItem
+            : localTime > remoteTime
+              ? localItem
+              : remoteItem;
       }
       const deleteAt = Math.max(
         validTime(localMeta.tombstones[name]?.[key]),
@@ -275,9 +291,15 @@ export function mergeSnapshots(
       }
     }
 
-    const order = [...asArray(remoteWorkspace[name]), ...asArray(localWorkspace[name])].map(recordKey);
+    const order = [...asArray(remoteWorkspace[name]), ...asArray(localWorkspace[name])].map(
+      recordKey,
+    );
     const rank = new Map(order.map((key, index) => [key, index]));
-    output.sort((left, right) => (rank.get(recordKey(left)) ?? Number.MAX_SAFE_INTEGER) - (rank.get(recordKey(right)) ?? Number.MAX_SAFE_INTEGER));
+    output.sort(
+      (left, right) =>
+        (rank.get(recordKey(left)) ?? Number.MAX_SAFE_INTEGER) -
+        (rank.get(recordKey(right)) ?? Number.MAX_SAFE_INTEGER),
+    );
 
     const tombstoneSources = [
       mergedMeta.tombstones[name] ?? {},
@@ -293,7 +315,9 @@ export function mergeSnapshots(
     mergedMeta.tombstones[name] = tombstoneUnion;
     for (const item of output) {
       const key = recordKey(item);
-      if (validTime(asRecord(item)._lifeosUpdatedAt) > validTime(mergedMeta.tombstones[name]?.[key])) {
+      if (
+        validTime(asRecord(item)._lifeosUpdatedAt) > validTime(mergedMeta.tombstones[name]?.[key])
+      ) {
         delete mergedMeta.tombstones[name]?.[key];
       }
     }
@@ -304,16 +328,31 @@ export function mergeSnapshots(
   }
 
   const arrayNames = new Set(
-    [...new Set([...Object.keys(baseWorkspace), ...Object.keys(localWorkspace), ...Object.keys(remoteWorkspace)])]
-      .filter((key) => Array.isArray(baseWorkspace[key]) || Array.isArray(localWorkspace[key]) || Array.isArray(remoteWorkspace[key])),
+    [
+      ...new Set([
+        ...Object.keys(baseWorkspace),
+        ...Object.keys(localWorkspace),
+        ...Object.keys(remoteWorkspace),
+      ]),
+    ].filter(
+      (key) =>
+        Array.isArray(baseWorkspace[key]) ||
+        Array.isArray(localWorkspace[key]) ||
+        Array.isArray(remoteWorkspace[key]),
+    ),
   );
   const outputWorkspace: JsonRecord = { ...remoteWorkspace, ...localWorkspace };
   for (const name of arrayNames) outputWorkspace[name] = mergedMeta[`__list_${name}`] ?? [];
   for (const name of COLLECTIONS) delete mergedMeta[`__list_${name}`];
 
   const scalarNames = new Set(
-    [...new Set([...Object.keys(baseWorkspace), ...Object.keys(localWorkspace), ...Object.keys(remoteWorkspace)])]
-      .filter((key) => key !== '_lifeosSync' && !arrayNames.has(key)),
+    [
+      ...new Set([
+        ...Object.keys(baseWorkspace),
+        ...Object.keys(localWorkspace),
+        ...Object.keys(remoteWorkspace),
+      ]),
+    ].filter((key) => key !== '_lifeosSync' && !arrayNames.has(key)),
   );
   for (const key of scalarNames) {
     const baseItem = baseWorkspace[key];
@@ -325,21 +364,33 @@ export function mergeSnapshots(
     else if (!remoteChanged) outputWorkspace[key] = copy(localItem);
     else if (equal(localItem, remoteItem)) outputWorkspace[key] = copy(localItem);
     else {
-      const localTime = validTime(localMeta.scalarStamps[key]) || validTime(localMeta.workspaceStamp) || validTime(options.localFallbackTime);
-      const remoteTime = validTime(remoteMeta.scalarStamps[key]) || validTime(remoteMeta.workspaceStamp) || validTime(options.remoteFallbackTime);
+      const localTime =
+        validTime(localMeta.scalarStamps[key]) ||
+        validTime(localMeta.workspaceStamp) ||
+        validTime(options.localFallbackTime);
+      const remoteTime =
+        validTime(remoteMeta.scalarStamps[key]) ||
+        validTime(remoteMeta.workspaceStamp) ||
+        validTime(options.remoteFallbackTime);
       outputWorkspace[key] = copy(localTime > remoteTime ? localItem : remoteItem);
     }
   }
 
   mergedMeta.preferenceStamps = { ...localMeta.preferenceStamps, ...remoteMeta.preferenceStamps };
-  for (const key of new Set([...Object.keys(localMeta.preferenceStamps), ...Object.keys(remoteMeta.preferenceStamps)])) {
+  for (const key of new Set([
+    ...Object.keys(localMeta.preferenceStamps),
+    ...Object.keys(remoteMeta.preferenceStamps),
+  ])) {
     mergedMeta.preferenceStamps[key] = Math.max(
       validTime(localMeta.preferenceStamps[key]),
       validTime(remoteMeta.preferenceStamps[key]),
     );
   }
   mergedMeta.scalarStamps = { ...localMeta.scalarStamps, ...remoteMeta.scalarStamps };
-  for (const key of new Set([...Object.keys(localMeta.scalarStamps), ...Object.keys(remoteMeta.scalarStamps)])) {
+  for (const key of new Set([
+    ...Object.keys(localMeta.scalarStamps),
+    ...Object.keys(remoteMeta.scalarStamps),
+  ])) {
     mergedMeta.scalarStamps[key] = Math.max(
       validTime(localMeta.scalarStamps[key]),
       validTime(remoteMeta.scalarStamps[key]),
@@ -358,22 +409,37 @@ export function mergeSnapshots(
   const localPreferences = asRecord(local.preferences);
   const remotePreferences = asRecord(remote.preferences);
   const outputPreferences: JsonRecord = { ...remotePreferences, ...localPreferences };
-  for (const key of new Set([...Object.keys(basePreferences), ...Object.keys(localPreferences), ...Object.keys(remotePreferences)])) {
+  for (const key of new Set([
+    ...Object.keys(basePreferences),
+    ...Object.keys(localPreferences),
+    ...Object.keys(remotePreferences),
+  ])) {
     if (key === 'summaries') {
       const baseSummaries = asRecord(basePreferences.summaries);
       const localSummaries = asRecord(localPreferences.summaries);
       const remoteSummaries = asRecord(remotePreferences.summaries);
       const summary: JsonRecord = { ...remoteSummaries, ...localSummaries };
-      for (const field of new Set([...Object.keys(baseSummaries), ...Object.keys(localSummaries), ...Object.keys(remoteSummaries)])) {
+      for (const field of new Set([
+        ...Object.keys(baseSummaries),
+        ...Object.keys(localSummaries),
+        ...Object.keys(remoteSummaries),
+      ])) {
         const localChanged = !equal(localSummaries[field], baseSummaries[field]);
         const remoteChanged = !equal(remoteSummaries[field], baseSummaries[field]);
         if (!localChanged) summary[field] = copy(remoteSummaries[field]);
         else if (!remoteChanged) summary[field] = copy(localSummaries[field]);
         else if (!equal(localSummaries[field], remoteSummaries[field])) {
           const stampKey = `summaries.${field}`;
-          const localTime = validTime(localMeta.preferenceStamps[stampKey]) || validTime(options.localPreferenceFallbackTime);
-          const remoteTime = validTime(remoteMeta.preferenceStamps[stampKey]) || validTime(options.remotePreferenceFallbackTime) || validTime(options.remoteFallbackTime);
-          summary[field] = copy(localTime > remoteTime ? localSummaries[field] : remoteSummaries[field]);
+          const localTime =
+            validTime(localMeta.preferenceStamps[stampKey]) ||
+            validTime(options.localPreferenceFallbackTime);
+          const remoteTime =
+            validTime(remoteMeta.preferenceStamps[stampKey]) ||
+            validTime(options.remotePreferenceFallbackTime) ||
+            validTime(options.remoteFallbackTime);
+          summary[field] = copy(
+            localTime > remoteTime ? localSummaries[field] : remoteSummaries[field],
+          );
         }
       }
       outputPreferences.summaries = summary;
@@ -383,12 +449,22 @@ export function mergeSnapshots(
       if (!localChanged) outputPreferences[key] = copy(remotePreferences[key]);
       else if (!remoteChanged) outputPreferences[key] = copy(localPreferences[key]);
       else if (!equal(localPreferences[key], remotePreferences[key])) {
-        const localTime = validTime(localMeta.preferenceStamps[key]) || validTime(options.localPreferenceFallbackTime);
-        const remoteTime = validTime(remoteMeta.preferenceStamps[key]) || validTime(options.remotePreferenceFallbackTime) || validTime(options.remoteFallbackTime);
-        outputPreferences[key] = copy(localTime > remoteTime ? localPreferences[key] : remotePreferences[key]);
+        const localTime =
+          validTime(localMeta.preferenceStamps[key]) ||
+          validTime(options.localPreferenceFallbackTime);
+        const remoteTime =
+          validTime(remoteMeta.preferenceStamps[key]) ||
+          validTime(options.remotePreferenceFallbackTime) ||
+          validTime(options.remoteFallbackTime);
+        outputPreferences[key] = copy(
+          localTime > remoteTime ? localPreferences[key] : remotePreferences[key],
+        );
       }
     }
   }
 
-  return { workspace: outputWorkspace as unknown as WorkspaceSnapshot['workspace'], preferences: outputPreferences as unknown as WorkspaceSnapshot['preferences'] };
+  return {
+    workspace: outputWorkspace as unknown as WorkspaceSnapshot['workspace'],
+    preferences: outputPreferences as unknown as WorkspaceSnapshot['preferences'],
+  };
 }

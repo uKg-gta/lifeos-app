@@ -34,12 +34,14 @@ vi.mock('../../src/services/workspace-sync', () => ({
       useLifeOSStore.getState().setWorkspace(next);
       return Promise.resolve();
     }),
-    updatePreferences: vi.fn((update: (preferences: ReturnType<typeof defaultPreferences>) => void) => {
-      const next = structuredClone(useLifeOSStore.getState().preferences);
-      update(next);
-      useLifeOSStore.getState().setPreferences(next);
-      return Promise.resolve();
-    }),
+    updatePreferences: vi.fn(
+      (update: (preferences: ReturnType<typeof defaultPreferences>) => void) => {
+        const next = structuredClone(useLifeOSStore.getState().preferences);
+        update(next);
+        useLifeOSStore.getState().setPreferences(next);
+        return Promise.resolve();
+      },
+    ),
     flushCloud: vi.fn(async () => true),
   },
 }));
@@ -54,14 +56,25 @@ vi.mock('expo-file-system/legacy', () => ({
   EncodingType: { Base64: 'base64' },
   readAsStringAsync: vi.fn(async () => ''),
 }));
-vi.mock('expo-sharing', () => ({ shareAsync: vi.fn(async () => undefined), isAvailableAsync: vi.fn(async () => true) }));
+vi.mock('expo-sharing', () => ({
+  shareAsync: vi.fn(async () => undefined),
+  isAvailableAsync: vi.fn(async () => true),
+}));
 vi.mock('../../src/services/reminder-settings', () => ({
   saveReminderSettings: vi.fn(async () => undefined),
 }));
 vi.mock('../../src/services/reminder-scheduler', () => ({
   ensureAndroidNotificationChannel: vi.fn(async () => undefined),
-  readAndroidNotificationPermission: vi.fn(async () => ({ granted: true, canAskAgain: true, status: 'granted' })),
-  requestAndroidNotificationPermission: vi.fn(async () => ({ granted: true, canAskAgain: true, status: 'granted' })),
+  readAndroidNotificationPermission: vi.fn(async () => ({
+    granted: true,
+    canAskAgain: true,
+    status: 'granted',
+  })),
+  requestAndroidNotificationPermission: vi.fn(async () => ({
+    granted: true,
+    canAskAgain: true,
+    status: 'granted',
+  })),
   refreshAndroidReminders: vi.fn(async () => undefined),
 }));
 
@@ -69,19 +82,101 @@ function fixtureWorkspace(): Workspace {
   const workspace = defaultWorkspace();
   const today = new Date();
   const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  workspace.tasks = [{ id: 1, title: 'Fixture task', date: 'today', due: '', priority: 'High', category: 'Study', estimate: 25, status: 'todo' }];
-  workspace.habits = [{ id: 2, name: 'Fixture habit', icon: '◉', frequency: 'daily', days: [], history: [], doneDate: '', streak: 0 }];
-  workspace.notes = [{ id: 3, title: 'Fixture note', body: 'Searchable fixture body', category: 'Study', pinned: false }];
-  workspace.sessions = [{ id: 4, subject: 'History', topic: 'Ancient India', date: key, minutes: 45, type: 'Reading', exam: 'UPSC' }];
-  workspace.syllabus = [{ id: 5, subject: 'History', topic: 'Ancient India', status: 'In progress', revisions: 0, exam: 'UPSC' }];
+  workspace.tasks = [
+    {
+      id: 1,
+      title: 'Fixture task',
+      date: 'today',
+      due: '',
+      priority: 'High',
+      category: 'Study',
+      estimate: 25,
+      status: 'todo',
+    },
+  ];
+  workspace.habits = [
+    {
+      id: 2,
+      name: 'Fixture habit',
+      icon: '◉',
+      frequency: 'daily',
+      days: [],
+      history: [],
+      doneDate: '',
+      streak: 0,
+    },
+  ];
+  workspace.notes = [
+    {
+      id: 3,
+      title: 'Fixture note',
+      body: 'Searchable fixture body',
+      category: 'Study',
+      pinned: false,
+    },
+  ];
+  workspace.sessions = [
+    {
+      id: 4,
+      subject: 'History',
+      topic: 'Ancient India',
+      date: key,
+      minutes: 45,
+      type: 'Reading',
+      exam: 'UPSC',
+    },
+  ];
+  workspace.syllabus = [
+    {
+      id: 5,
+      subject: 'History',
+      topic: 'Ancient India',
+      status: 'In progress',
+      revisions: 0,
+      exam: 'UPSC',
+    },
+  ];
   workspace.exams = [{ name: 'UPSC', date: key }];
   workspace.subjects = ['History'];
-  workspace.transactions = [{ id: 6, title: 'Fixture expense', amount: 100, type: 'expense', category: 'Study', date: key }];
+  workspace.transactions = [
+    { id: 6, title: 'Fixture expense', amount: 100, type: 'expense', category: 'Study', date: key },
+  ];
   workspace.budgets = [{ id: 7, name: 'Study', total: 1000, used: 100 }];
-  workspace.resources = [{ id: 8, title: 'Fixture resource', author: 'Test author', type: 'Book', status: 'Reading', rating: 4, pinned: false }];
-  workspace.goals = [{ id: 9, title: 'Fixture goal', area: 'Studies', date: '', status: 'Active', desc: 'Test goal', subgoals: [{ id: 10, text: 'First milestone', done: false }], timeline: [] }];
+  workspace.resources = [
+    {
+      id: 8,
+      title: 'Fixture resource',
+      author: 'Test author',
+      type: 'Book',
+      status: 'Reading',
+      rating: 4,
+      pinned: false,
+    },
+  ];
+  workspace.goals = [
+    {
+      id: 9,
+      title: 'Fixture goal',
+      area: 'Studies',
+      date: '',
+      status: 'Active',
+      desc: 'Test goal',
+      subgoals: [{ id: 10, text: 'First milestone', done: false }],
+      timeline: [],
+    },
+  ];
   workspace.assets = [{ id: 11, name: 'Cash', type: 'Cash', value: 500 }];
-  workspace.investments = [{ id: 12, name: 'Index fund', type: 'Mutual fund', units: '1', invested: 100, currentValue: 120, date: key }];
+  workspace.investments = [
+    {
+      id: 12,
+      name: 'Index fund',
+      type: 'Mutual fund',
+      units: '1',
+      invested: 100,
+      currentValue: 120,
+      date: key,
+    },
+  ];
   workspace.liabilities = [{ id: 13, name: 'Loan', type: 'Loan', amount: 50 }];
   return workspace;
 }
@@ -98,7 +193,10 @@ beforeEach(() => {
     syncStatus: 'synced',
     syncMessage: 'Synced',
     lastSyncedAt: null,
-    reminderSettings: { enabled: false, categories: { tasks: true, study: true, habits: true, exams: true } },
+    reminderSettings: {
+      enabled: false,
+      categories: { tasks: true, study: true, habits: true, exams: true },
+    },
   });
 });
 
@@ -123,10 +221,13 @@ describe('WP5 module render coverage against the shared fixture', () => {
     ['Profile', ProfileScreen],
   ] as const;
 
-  it.each(modules)('%s renders its screen heading and fixture-backed content', async (_label, Screen) => {
-    await render(<Screen />);
-    expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
-  });
+  it.each(modules)(
+    '%s renders its screen heading and fixture-backed content',
+    async (_label, Screen) => {
+      await render(<Screen />);
+      expect(screen.getAllByRole('header').length).toBeGreaterThan(0);
+    },
+  );
 });
 
 describe('WP5 screen interactions', () => {
@@ -143,16 +244,24 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Edited task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
-    expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task' && task.status === 'done')).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.tasks.some((task) => task.title === 'Edited task' && task.status === 'done'),
+    ).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: /Completed/ }));
     const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     expect(alert).toHaveBeenCalled();
-    expect(useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task')).toBe(false);
+    expect(
+      useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task'),
+    ).toBe(false);
   });
 
   it('creates, checks in, edits and deletes a habit', async () => {
@@ -162,16 +271,22 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: '+ Add habit' }));
     await fireEvent.changeText(screen.getByLabelText('Habit name'), 'Created habit');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Created habit')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Created habit'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Habit name'), 'Edited habit');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Edited habit')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Edited habit'),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
-    expect(useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Edited habit')).toBe(false);
+    expect(
+      useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Edited habit'),
+    ).toBe(false);
   });
 
   it('creates a goal, opens its detail, toggles a milestone, edits and deletes', async () => {
@@ -179,7 +294,9 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: '+ New goal' }));
     await fireEvent.changeText(screen.getByLabelText('Goal name'), 'Created goal');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Created goal')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Created goal'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Open' })[0]!);
     await fireEvent.press(screen.getByRole('switch', { name: 'First milestone' }));
     expect(useLifeOSStore.getState().workspace.goals[0]?.subgoals[0]?.done).toBe(true);
@@ -187,12 +304,16 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Goal name'), 'Edited goal');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal'),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
-    expect(useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal')).toBe(false);
+    expect(
+      useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal'),
+    ).toBe(false);
   });
 
   it('searches, creates, edits, pins and deletes notes', async () => {
@@ -202,18 +323,28 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created note');
     await fireEvent.changeText(screen.getByLabelText('Note'), 'New body');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Created note')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Created note'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Open / edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited note');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Pin' })[0]!);
-    expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note' && note.pinned)).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.notes.some((note) => note.title === 'Edited note' && note.pinned),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
-    expect(useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note')).toBe(false);
+    expect(
+      useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Edited note'),
+    ).toBe(false);
   });
 
   it('filters resources and covers create, edit, status toggle, pin and delete', async () => {
@@ -224,18 +355,36 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: '+ Add resource' }));
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created resource');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Created resource')).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.resources.some((resource) => resource.title === 'Created resource'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited resource');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource')).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.resources.some((resource) => resource.title === 'Edited resource'),
+    ).toBe(true);
     await fireEvent.press(screen.getAllByRole('button', { name: 'Pin' })[0]!);
-    expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource' && resource.pinned)).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.resources.some(
+          (resource) => resource.title === 'Edited resource' && resource.pinned,
+        ),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
-    expect(useLifeOSStore.getState().workspace.resources.some((resource) => resource.title === 'Edited resource')).toBe(false);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.resources.some((resource) => resource.title === 'Edited resource'),
+    ).toBe(false);
   });
 
   it('logs a study session, changes a topic status and deletes the session', async () => {
@@ -244,7 +393,9 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: '+ Log session' }));
     await fireEvent.changeText(screen.getByLabelText('Duration (minutes)'), '60');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.sessions.some((session) => session.minutes === 60)).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.sessions.some((session) => session.minutes === 60),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
@@ -258,17 +409,31 @@ describe('WP5 screen interactions', () => {
     await fireEvent.changeText(screen.getByLabelText('Description'), 'Created expense');
     await fireEvent.changeText(screen.getByLabelText('Amount (₹)'), '250');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Created expense')).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.transactions.some((item) => item.title === 'Created expense'),
+    ).toBe(true);
     await fireEvent.press(screen.getByText('Created expense'));
     await fireEvent.changeText(screen.getByLabelText('Description'), 'Edited expense');
     await fireEvent.changeText(screen.getByLabelText('Amount (₹)'), '300');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Edited expense' && item.amount === 300)).toBe(true);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.transactions.some(
+          (item) => item.title === 'Edited expense' && item.amount === 300,
+        ),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
-    expect(useLifeOSStore.getState().workspace.transactions.some((item) => item.title === 'Edited expense')).toBe(false);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.transactions.some((item) => item.title === 'Edited expense'),
+    ).toBe(false);
   });
 
   it('creates, edits and deletes an exam from the Study screen', async () => {
@@ -276,16 +441,22 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: '+ Add exam' }));
     await fireEvent.changeText(screen.getByLabelText('Exam name'), 'New exam');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'New exam')).toBe(true);
+    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'New exam')).toBe(
+      true,
+    );
     await fireEvent.press(screen.getByRole('button', { name: 'Edit exam' }));
     await fireEvent.changeText(screen.getByLabelText('Exam name'), 'Edited exam');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam')).toBe(true);
+    expect(
+      useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam'),
+    ).toBe(true);
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
     await fireEvent.press(screen.getByRole('button', { name: 'Delete exam' }));
-    expect(useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam')).toBe(false);
+    expect(
+      useLifeOSStore.getState().workspace.exams.some((exam) => exam.name === 'Edited exam'),
+    ).toBe(false);
   });
 
   it('starts, pauses, resumes and resets the focus timer', async () => {
@@ -317,7 +488,12 @@ describe('WP5 screen interactions', () => {
   });
 
   it('updates profile preferences and settings switches', async () => {
-    useLifeOSStore.getState().setPreferences({ ...useLifeOSStore.getState().preferences, picture: 'data:image/png;base64,AAAA' });
+    useLifeOSStore
+      .getState()
+      .setPreferences({
+        ...useLifeOSStore.getState().preferences,
+        picture: 'data:image/png;base64,AAAA',
+      });
     await render(<ProfileScreen />);
     await fireEvent.changeText(screen.getByLabelText('Display name'), 'Fixture User');
     await fireEvent.press(screen.getByRole('button', { name: 'Save profile' }));

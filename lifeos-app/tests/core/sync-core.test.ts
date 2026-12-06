@@ -24,10 +24,18 @@ describe('LifeOS sync core parity', () => {
   });
 
   it('parses PostgREST table responses and rejects malformed successful revisions', () => {
-    expect(parseSaveResult([{ saved: true, new_revision: '8' }])).toEqual({ saved: true, newRevision: 8 });
-    expect(parseSaveResult({ saved: false, new_revision: null })).toEqual({ saved: false, newRevision: null });
+    expect(parseSaveResult([{ saved: true, new_revision: '8' }])).toEqual({
+      saved: true,
+      newRevision: 8,
+    });
+    expect(parseSaveResult({ saved: false, new_revision: null })).toEqual({
+      saved: false,
+      newRevision: null,
+    });
     expect(() => parseSaveResult([])).toThrow('Unexpected workspace save response');
-    expect(() => parseSaveResult({ saved: true, new_revision: '9007199254740992' })).toThrow('invalid revision');
+    expect(() => parseSaveResult({ saved: true, new_revision: '9007199254740992' })).toThrow(
+      'invalid revision',
+    );
   });
 
   it('detects revision mismatches and rejects delayed acknowledgements that would roll a revision backwards', () => {

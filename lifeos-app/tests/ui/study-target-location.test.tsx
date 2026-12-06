@@ -18,12 +18,21 @@ vi.mock('expo-file-system/legacy', () => ({
 vi.mock('expo-sharing', () => ({ isAvailableAsync: vi.fn(async () => true), shareAsync: vi.fn() }));
 vi.mock('../../src/services/reminder-scheduler', () => ({
   ensureAndroidNotificationChannel: vi.fn(async () => undefined),
-  readAndroidNotificationPermission: vi.fn(async () => ({ granted: false, canAskAgain: true, status: 'undetermined' })),
+  readAndroidNotificationPermission: vi.fn(async () => ({
+    granted: false,
+    canAskAgain: true,
+    status: 'undetermined',
+  })),
   refreshAndroidReminders: vi.fn(async () => undefined),
-  requestAndroidNotificationPermission: vi.fn(async () => ({ granted: false, canAskAgain: true, status: 'undetermined' })),
+  requestAndroidNotificationPermission: vi.fn(async () => ({
+    granted: false,
+    canAskAgain: true,
+    status: 'undetermined',
+  })),
 }));
-vi.mock('../../src/services/reminder-settings', () => ({ saveReminderSettings: vi.fn(async () => undefined) }));
-
+vi.mock('../../src/services/reminder-settings', () => ({
+  saveReminderSettings: vi.fn(async () => undefined),
+}));
 
 afterEach(async () => {
   await cleanup();

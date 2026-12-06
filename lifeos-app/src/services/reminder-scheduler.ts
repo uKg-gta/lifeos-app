@@ -25,24 +25,44 @@ export async function ensureAndroidNotificationChannel(): Promise<void> {
   });
 }
 
-export async function readAndroidNotificationPermission(): Promise<{ granted: boolean; canAskAgain: boolean; status: string }> {
-  if (Platform.OS !== 'android') return { granted: false, canAskAgain: false, status: 'unavailable' };
+export async function readAndroidNotificationPermission(): Promise<{
+  granted: boolean;
+  canAskAgain: boolean;
+  status: string;
+}> {
+  if (Platform.OS !== 'android')
+    return { granted: false, canAskAgain: false, status: 'unavailable' };
   const permission = await Notifications.getPermissionsAsync();
-  return { granted: permission.granted, canAskAgain: permission.canAskAgain, status: permission.status };
+  return {
+    granted: permission.granted,
+    canAskAgain: permission.canAskAgain,
+    status: permission.status,
+  };
 }
 
-export async function requestAndroidNotificationPermission(): Promise<{ granted: boolean; canAskAgain: boolean; status: string }> {
-  if (Platform.OS !== 'android') return { granted: false, canAskAgain: false, status: 'unavailable' };
+export async function requestAndroidNotificationPermission(): Promise<{
+  granted: boolean;
+  canAskAgain: boolean;
+  status: string;
+}> {
+  if (Platform.OS !== 'android')
+    return { granted: false, canAskAgain: false, status: 'unavailable' };
   await ensureAndroidNotificationChannel();
   const permission = await Notifications.requestPermissionsAsync();
-  return { granted: permission.granted, canAskAgain: permission.canAskAgain, status: permission.status };
+  return {
+    granted: permission.granted,
+    canAskAgain: permission.canAskAgain,
+    status: permission.status,
+  };
 }
 
 async function cancelKind(kind: 'reminder' | 'focus'): Promise<void> {
   if (Platform.OS !== 'android') return;
   const scheduled = await Notifications.getAllScheduledNotificationsAsync();
   const matching = scheduled.filter((item) => item.content.data?.lifeosKind === kind);
-  await Promise.all(matching.map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier)));
+  await Promise.all(
+    matching.map((item) => Notifications.cancelScheduledNotificationAsync(item.identifier)),
+  );
 }
 
 let reminderQueue: Promise<void> = Promise.resolve();
@@ -112,5 +132,7 @@ export function scheduleFocusCompletionNotification(seconds: number): Promise<vo
 }
 
 export function cancelFocusCompletionNotification(): Promise<void> {
-  return enqueueFocusTask(async () => { await cancelKind('focus'); });
+  return enqueueFocusTask(async () => {
+    await cancelKind('focus');
+  });
 }

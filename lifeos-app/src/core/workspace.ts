@@ -24,7 +24,14 @@ import type {
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 const SUPPORTED_ACCENTS: AccentName[] = [
-  'gold', 'green', 'orange', 'grey', 'royal-blue', 'rose-pink', 'crimson-red', 'teal',
+  'gold',
+  'green',
+  'orange',
+  'grey',
+  'royal-blue',
+  'rose-pink',
+  'crimson-red',
+  'teal',
 ];
 const LEGACY_ACCENTS: Record<string, AccentName> = {
   amber: 'gold',
@@ -45,8 +52,9 @@ const stringValue = (value: unknown, fallback = '', maxLength = 500): string => 
 };
 const objectRows = (value: unknown): Record<string, unknown>[] =>
   Array.isArray(value)
-    ? value.filter((item): item is Record<string, unknown> =>
-        item !== null && typeof item === 'object' && !Array.isArray(item),
+    ? value.filter(
+        (item): item is Record<string, unknown> =>
+          item !== null && typeof item === 'object' && !Array.isArray(item),
       )
     : [];
 const validPicture = (value: unknown): string =>
@@ -55,18 +63,27 @@ const validPicture = (value: unknown): string =>
   /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(value)
     ? value
     : '';
-const validDay = (value: unknown): value is string => typeof value === 'string' && DAY_KEY.test(value);
+const validDay = (value: unknown): value is string =>
+  typeof value === 'string' && DAY_KEY.test(value);
 const pick = <T extends string>(value: unknown, choices: readonly T[], fallback: T): T =>
   choices.includes(value as T) ? (value as T) : fallback;
 const syncStamp = (value: Record<string, unknown>): number => numberValue(value._lifeosUpdatedAt);
 const optionalExam = (value: unknown): string | undefined =>
   value == null ? undefined : stringValue(value, '', 80);
 
-function withIds<T extends { id: number }>(rows: Record<string, unknown>[], make: (row: Record<string, unknown>, id: number) => T): T[] {
+function withIds<T extends { id: number }>(
+  rows: Record<string, unknown>[],
+  make: (row: Record<string, unknown>, id: number) => T,
+): T[] {
   const seen = new Set<number>();
   return rows.map((row) => {
     const rawNumber = Number(row.id);
-    const valid = row.id != null && row.id !== '' && Number.isSafeInteger(rawNumber) && rawNumber >= 0 && !seen.has(rawNumber);
+    const valid =
+      row.id != null &&
+      row.id !== '' &&
+      Number.isSafeInteger(rawNumber) &&
+      rawNumber >= 0 &&
+      !seen.has(rawNumber);
     let id = valid ? rawNumber : createRecordId();
     while (seen.has(id)) id = createRecordId();
     seen.add(id);
@@ -140,17 +157,20 @@ export function defaultPreferences(): Preferences {
 }
 
 export function normalizePreferences(value: unknown): Preferences {
-  const input = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  const summaryInput = input.summaries !== null && typeof input.summaries === 'object'
-    ? (input.summaries as Record<string, unknown>)
-    : {};
+  const input =
+    value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const summaryInput =
+    input.summaries !== null && typeof input.summaries === 'object'
+      ? (input.summaries as Record<string, unknown>)
+      : {};
   const defaultPrefs = defaultPreferences();
   const word = (wordValue: unknown, fallback: string): string =>
     typeof wordValue === 'string' && /^[a-z-]{1,20}$/.test(wordValue) ? wordValue : fallback;
   const savedAccent = LEGACY_ACCENTS[stringValue(input.accent)] ?? input.accent;
-  const accent = input.accentVersion === 2 || SUPPORTED_ACCENTS.includes(savedAccent as AccentName)
-    ? pick(savedAccent, SUPPORTED_ACCENTS, defaultPrefs.accent)
-    : 'gold';
+  const accent =
+    input.accentVersion === 2 || SUPPORTED_ACCENTS.includes(savedAccent as AccentName)
+      ? pick(savedAccent, SUPPORTED_ACCENTS, defaultPrefs.accent)
+      : 'gold';
   const density = word(input.density, defaultPrefs.density);
   const font = word(input.font, defaultPrefs.font);
   const budgetResetCandidate = Math.round(Number(input.budgetResetDay));
@@ -167,7 +187,9 @@ export function normalizePreferences(value: unknown): Preferences {
     avatar: stringValue(input.avatar, defaultPrefs.avatar, 8),
     picture: validPicture(input.picture),
     hiddenModules: Array.isArray(input.hiddenModules)
-      ? input.hiddenModules.filter((item): item is string => typeof item === 'string' && /^[a-z]{1,20}$/.test(item))
+      ? input.hiddenModules.filter(
+          (item): item is string => typeof item === 'string' && /^[a-z]{1,20}$/.test(item),
+        )
       : [],
     summaries: {
       ...summaryInput,
@@ -178,33 +200,46 @@ export function normalizePreferences(value: unknown): Preferences {
     weekStart: 1,
     clock: pick(input.clock, ['12', '24'] as const, '12'),
     dateFormat: pick(input.dateFormat, ['dmy', 'mdy', 'iso'] as const, 'dmy'),
-    budgetResetDay: Number.isInteger(budgetResetCandidate) && budgetResetCandidate >= 1 && budgetResetCandidate <= 28
-      ? budgetResetCandidate
-      : defaultPrefs.budgetResetDay,
-    studyTargetMins: Number.isFinite(studyTargetCandidate) && studyTargetCandidate >= 5 && studyTargetCandidate <= 1440
-      ? studyTargetCandidate
-      : defaultPrefs.studyTargetMins,
+    budgetResetDay:
+      Number.isInteger(budgetResetCandidate) &&
+      budgetResetCandidate >= 1 &&
+      budgetResetCandidate <= 28
+        ? budgetResetCandidate
+        : defaultPrefs.budgetResetDay,
+    studyTargetMins:
+      Number.isFinite(studyTargetCandidate) &&
+      studyTargetCandidate >= 5 &&
+      studyTargetCandidate <= 1440
+        ? studyTargetCandidate
+        : defaultPrefs.studyTargetMins,
     sidebarCollapsed: input.sidebarCollapsed === true,
   };
 }
 
 export function mergePreferences(base: Preferences, over: unknown): Preferences {
-  const incoming = over !== null && typeof over === 'object' ? (over as Record<string, unknown>) : {};
+  const incoming =
+    over !== null && typeof over === 'object' ? (over as Record<string, unknown>) : {};
   return normalizePreferences({
     ...base,
     ...incoming,
     accentVersion: incoming.accentVersion,
-    summaries: { ...base.summaries, ...(incoming.summaries as Record<string, unknown> | undefined) },
+    summaries: {
+      ...base.summaries,
+      ...(incoming.summaries as Record<string, unknown> | undefined),
+    },
   });
 }
 
 export function normalizeWorkspace(value: unknown): Workspace {
-  const input = value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-  const timerInput = input.timer !== null && typeof input.timer === 'object'
-    ? (input.timer as Record<string, unknown>)
-    : {};
+  const input =
+    value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+  const timerInput =
+    input.timer !== null && typeof input.timer === 'object'
+      ? (input.timer as Record<string, unknown>)
+      : {};
   const startedAt = Number(timerInput.startedAt);
-  const running = timerInput.running === true && timerInput.startedAt != null && Number.isFinite(startedAt);
+  const running =
+    timerInput.running === true && timerInput.startedAt != null && Number.isFinite(startedAt);
 
   const tasks = withIds(objectRows(input.tasks), (row, id): Task => ({
     ...row,
@@ -225,7 +260,13 @@ export function normalizeWorkspace(value: unknown): Workspace {
     name: stringValue(row.name, 'Habit', 80),
     icon: stringValue(row.icon, '◉', 8),
     frequency: row.frequency === 'selected' ? 'selected' : 'daily',
-    days: [...new Set((Array.isArray(row.days) ? row.days : []).map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))],
+    days: [
+      ...new Set(
+        (Array.isArray(row.days) ? row.days : [])
+          .map(Number)
+          .filter((day) => Number.isInteger(day) && day >= 0 && day <= 6),
+      ),
+    ],
     history: (Array.isArray(row.history) ? row.history : []).filter(validDay),
     doneDate: validDay(row.doneDate) ? row.doneDate : '',
     streak: 0,
@@ -249,29 +290,29 @@ export function normalizeWorkspace(value: unknown): Workspace {
   const sessions = withIds(objectRows(input.sessions), (row, id): StudySession => {
     const exam = optionalExam(row.exam);
     return {
-    ...row,
-    id,
-    _lifeosUpdatedAt: syncStamp(row),
-    subject: stringValue(row.subject, '', 80),
-    topic: stringValue(row.topic, '', 140),
-    date: stringValue(row.date, '', 20),
-    minutes: Math.max(0, numberValue(row.minutes)),
-    type: stringValue(row.type, 'Study', 40),
-    ...(exam === undefined ? {} : { exam }),
-  };
+      ...row,
+      id,
+      _lifeosUpdatedAt: syncStamp(row),
+      subject: stringValue(row.subject, '', 80),
+      topic: stringValue(row.topic, '', 140),
+      date: stringValue(row.date, '', 20),
+      minutes: Math.max(0, numberValue(row.minutes)),
+      type: stringValue(row.type, 'Study', 40),
+      ...(exam === undefined ? {} : { exam }),
+    };
   });
   const syllabus = withIds(objectRows(input.syllabus), (row, id): SyllabusItem => {
     const exam = optionalExam(row.exam);
     return {
-    ...row,
-    id,
-    _lifeosUpdatedAt: syncStamp(row),
-    subject: stringValue(row.subject, '', 80),
-    topic: stringValue(row.topic, '', 140),
-    status: pick(row.status, ['Not started', 'In progress', 'Completed'] as const, 'Not started'),
-    revisions: Math.max(0, Math.round(numberValue(row.revisions))),
-    ...(exam === undefined ? {} : { exam }),
-  };
+      ...row,
+      id,
+      _lifeosUpdatedAt: syncStamp(row),
+      subject: stringValue(row.subject, '', 80),
+      topic: stringValue(row.topic, '', 140),
+      status: pick(row.status, ['Not started', 'In progress', 'Completed'] as const, 'Not started'),
+      revisions: Math.max(0, Math.round(numberValue(row.revisions))),
+      ...(exam === undefined ? {} : { exam }),
+    };
   });
   const transactions = withIds(objectRows(input.transactions), (row, id): Transaction => ({
     ...row,
@@ -299,8 +340,15 @@ export function normalizeWorkspace(value: unknown): Workspace {
     title: stringValue(row.title, 'Untitled', 200),
     author: stringValue(row.author, '', 120),
     type: stringValue(row.type, 'Other', 40),
-    status: pick(row.status, ['Want to Read', 'Not started', 'Reading', 'Completed'] as const, 'Want to Read'),
-    rating: Number.isInteger(Number(row.rating)) && Number(row.rating) >= 1 && Number(row.rating) <= 5 ? Number(row.rating) : null,
+    status: pick(
+      row.status,
+      ['Want to Read', 'Not started', 'Reading', 'Completed'] as const,
+      'Want to Read',
+    ),
+    rating:
+      Number.isInteger(Number(row.rating)) && Number(row.rating) >= 1 && Number(row.rating) <= 5
+        ? Number(row.rating)
+        : null,
     pinned: row.pinned === true,
   }));
   const goals = withIds(objectRows(input.goals), (row, id): Goal => ({
@@ -310,7 +358,11 @@ export function normalizeWorkspace(value: unknown): Workspace {
     title: stringValue(row.title, 'Untitled', 140),
     area: stringValue(row.area, 'Personal Growth', 40),
     date: stringValue(row.date, '', 40),
-    status: pick(row.status, ['Not started', 'Active', 'Ongoing', 'Completed'] as const, 'Not started'),
+    status: pick(
+      row.status,
+      ['Not started', 'Active', 'Ongoing', 'Completed'] as const,
+      'Not started',
+    ),
     desc: stringValue(row.desc, '', 5000),
     subgoals: normalizeStepRows(row.subgoals),
     timeline: objectRows(row.timeline).map((item) => ({
@@ -366,9 +418,10 @@ export function normalizeWorkspace(value: unknown): Workspace {
   const subjects = (Array.isArray(input.subjects) ? input.subjects : [])
     .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
     .map((item) => item.slice(0, 80));
-  const rawMeta = input._lifeosSync !== null && typeof input._lifeosSync === 'object'
-    ? input._lifeosSync as Workspace['_lifeosSync']
-    : { tombstones: {}, preferenceStamps: {}, scalarStamps: {}, workspaceStamp: 0 };
+  const rawMeta =
+    input._lifeosSync !== null && typeof input._lifeosSync === 'object'
+      ? (input._lifeosSync as Workspace['_lifeosSync'])
+      : { tombstones: {}, preferenceStamps: {}, scalarStamps: {}, workspaceStamp: 0 };
 
   return {
     ...input,

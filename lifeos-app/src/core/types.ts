@@ -3,14 +3,7 @@ export type TaskDate = 'today' | 'tomorrow' | 'later' | 'none';
 export type Priority = 'High' | 'Medium' | 'Low';
 export type ThemePreference = 'dark' | 'light' | 'system';
 export type AccentName =
-  | 'gold'
-  | 'green'
-  | 'orange'
-  | 'grey'
-  | 'royal-blue'
-  | 'rose-pink'
-  | 'crimson-red'
-  | 'teal';
+  'gold' | 'green' | 'orange' | 'grey' | 'royal-blue' | 'rose-pink' | 'crimson-red' | 'teal';
 
 export interface SyncRecord {
   id?: number | string;
@@ -198,7 +191,7 @@ export type Workspace = {
   studyWeek: number;
   timer: FocusTimer;
   _lifeosSync: SyncMeta;
-}
+};
 
 export interface DashboardSummaries {
   tasks: boolean;
@@ -224,12 +217,12 @@ export type Preferences = {
   budgetResetDay: number;
   studyTargetMins: number;
   sidebarCollapsed: boolean;
-}
+};
 
 export type WorkspaceSnapshot = {
   workspace: Workspace;
   preferences: Preferences;
-}
+};
 
 export interface SaveResult {
   saved: boolean;

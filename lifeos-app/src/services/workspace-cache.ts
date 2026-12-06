@@ -25,10 +25,12 @@ function cacheKey(userId: string): string {
 function isCacheRecord(value: unknown): value is WorkspaceCacheRecord {
   if (value === null || typeof value !== 'object') return false;
   const candidate = value as Partial<WorkspaceCacheRecord>;
-  return candidate.snapshot !== undefined &&
+  return (
+    candidate.snapshot !== undefined &&
     candidate.baseSnapshot !== undefined &&
     Number.isSafeInteger(candidate.revision) &&
-    typeof candidate.pending === 'boolean';
+    typeof candidate.pending === 'boolean'
+  );
 }
 
 export const workspaceCache: WorkspaceCache = {

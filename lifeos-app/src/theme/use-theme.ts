@@ -9,5 +9,8 @@ export function useThemeTokens() {
   const density = useLifeOSStore((state) => state.preferences.density);
   const font = useLifeOSStore((state) => state.preferences.font);
   const system = useColorScheme();
-  return useMemo(() => ({ ...resolveTheme(preference, system, accent), density, font }), [preference, system, accent, density, font]);
+  return useMemo(
+    () => ({ ...resolveTheme(preference, system, accent), density, font }),
+    [preference, system, accent, density, font],
+  );
 }

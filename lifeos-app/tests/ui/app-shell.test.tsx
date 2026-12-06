@@ -66,13 +66,16 @@ describe('AppShell WP1 controls', () => {
     }
   });
 
-
   it('keeps app-shell icon actions and phone navigation at accessible target sizes', async () => {
     await render(<AppShell />);
 
-    const quickAdd = StyleSheet.flatten(screen.getByRole('button', { name: 'Quick add' }).props.style);
+    const quickAdd = StyleSheet.flatten(
+      screen.getByRole('button', { name: 'Quick add' }).props.style,
+    );
     const home = StyleSheet.flatten(screen.getByRole('button', { name: 'Home' }).props.style);
-    const more = StyleSheet.flatten(screen.getByRole('button', { name: 'More sections' }).props.style);
+    const more = StyleSheet.flatten(
+      screen.getByRole('button', { name: 'More sections' }).props.style,
+    );
 
     expect(quickAdd.width).toBeGreaterThanOrEqual(44);
     expect(quickAdd.height).toBeGreaterThanOrEqual(44);
@@ -85,7 +88,9 @@ describe('AppShell WP1 controls', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to light theme' }));
 
     expect(mocks.updatePreferences).toHaveBeenCalledWith(expect.any(Function));
-    const update = mocks.updatePreferences.mock.calls[0]?.[0] as (preferences: { theme: string }) => void;
+    const update = mocks.updatePreferences.mock.calls[0]?.[0] as (preferences: {
+      theme: string;
+    }) => void;
     const preferences = { theme: 'system' };
     update(preferences);
     expect(preferences.theme).toBe('light');

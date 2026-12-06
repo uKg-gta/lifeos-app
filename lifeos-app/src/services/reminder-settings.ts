@@ -9,11 +9,13 @@ function isReminderSettings(value: unknown): value is ReminderSettings {
   const categories = input.categories;
   if (categories === null || typeof categories !== 'object') return false;
   const selected = categories as Record<string, unknown>;
-  return typeof input.enabled === 'boolean' &&
+  return (
+    typeof input.enabled === 'boolean' &&
     typeof selected.tasks === 'boolean' &&
     typeof selected.study === 'boolean' &&
     typeof selected.habits === 'boolean' &&
-    typeof selected.exams === 'boolean';
+    typeof selected.exams === 'boolean'
+  );
 }
 
 export async function loadReminderSettings(userId: string): Promise<ReminderSettings> {
@@ -30,6 +32,9 @@ export async function loadReminderSettings(userId: string): Promise<ReminderSett
   return { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } };
 }
 
-export async function saveReminderSettings(userId: string, settings: ReminderSettings): Promise<void> {
+export async function saveReminderSettings(
+  userId: string,
+  settings: ReminderSettings,
+): Promise<void> {
   await AsyncStorage.setItem(storageKey(userId), JSON.stringify(settings));
 }

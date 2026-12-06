@@ -9,10 +9,7 @@ module.exports = () => {
   // scheme. Android uses the package's native autolinking; web uses Supabase
   // OAuth. Do not invent an iOS OAuth identifier just to export those targets.
   if (iosUrlScheme) {
-    plugins.push([
-      '@react-native-google-signin/google-signin',
-      { iosUrlScheme },
-    ]);
+    plugins.push(['@react-native-google-signin/google-signin', { iosUrlScheme }]);
   }
 
   return { ...baseConfig, plugins };

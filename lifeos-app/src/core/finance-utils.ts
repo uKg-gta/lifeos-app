@@ -5,7 +5,9 @@ export function transactionDate(raw: string, now = new Date()): string {
   const value = String(raw || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   const dayMonth = value.match(/^(\d{1,2})\s+([A-Za-z]{3,})$/);
-  const parsed = new Date(dayMonth ? `${dayMonth[2]} ${dayMonth[1]}, ${now.getFullYear()} 12:00:00` : value);
+  const parsed = new Date(
+    dayMonth ? `${dayMonth[2]} ${dayMonth[1]}, ${now.getFullYear()} 12:00:00` : value,
+  );
   if (Number.isNaN(parsed.getTime())) return '';
   if (!/\b\d{4}\b/.test(value)) parsed.setFullYear(now.getFullYear());
   return dayKey(parsed);
@@ -35,37 +37,89 @@ export function transactionCycle(transaction: Transaction, resetDay = 1, now = n
 
 export function financeCycles(transactions: Transaction[], today: string, resetDay = 1): string[] {
   const current = budgetCycleStart(today, resetDay);
-  const values = [...new Set([current, ...transactions.map((item) => transactionCycle(item, resetDay) || 'undated')])];
-  return values.sort((left, right) => (left === 'undated' ? 1 : 0) - (right === 'undated' ? 1 : 0) || right.localeCompare(left));
+  const values = [
+    ...new Set([
+      current,
+      ...transactions.map((item) => transactionCycle(item, resetDay) || 'undated'),
+    ]),
+  ];
+  return values.sort(
+    (left, right) =>
+      (left === 'undated' ? 1 : 0) - (right === 'undated' ? 1 : 0) || right.localeCompare(left),
+  );
 }
 
-export function transactionsForCycle(transactions: Transaction[], cycle: string, resetDay = 1): Transaction[] {
+export function transactionsForCycle(
+  transactions: Transaction[],
+  cycle: string,
+  resetDay = 1,
+): Transaction[] {
   return transactions.filter((item) => {
     const key = transactionCycle(item, resetDay);
     return cycle === 'undated' ? !key : key === cycle;
   });
 }
 
-export function budgetCycleTransactions(transactions: Transaction[], today: string, resetDay = 1): Transaction[] {
+export function budgetCycleTransactions(
+  transactions: Transaction[],
+  today: string,
+  resetDay = 1,
+): Transaction[] {
   return transactionsForCycle(transactions, budgetCycleStart(today, resetDay), resetDay);
 }
 
 export interface FinanceSummary {
-  cycle: string; income: number; expenses: number; savings: number; assets: number; liabilities: number; netWorth: number;
+  cycle: string;
+  income: number;
+  expenses: number;
+  savings: number;
+  assets: number;
+  liabilities: number;
+  netWorth: number;
 }
 
 export function financeSummary(workspace: Workspace, today: string, resetDay = 1): FinanceSummary {
   const current = budgetCycleTransactions(workspace.transactions, today, resetDay);
-  const income = current.filter((item) => item.type === 'income').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const expenses = current.filter((item) => item.type === 'expense').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const assets = workspace.investments.reduce((sum, item) => sum + (Number(item.currentValue) || 0), 0) + workspace.assets.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
-  const liabilities = workspace.liabilities.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  return { cycle: budgetCycleStart(today, resetDay), income, expenses, savings: income - expenses, assets, liabilities, netWorth: assets - liabilities };
+  const income = current
+    .filter((item) => item.type === 'income')
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const expenses = current
+    .filter((item) => item.type === 'expense')
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const assets =
+    workspace.investments.reduce((sum, item) => sum + (Number(item.currentValue) || 0), 0) +
+    workspace.assets.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+  const liabilities = workspace.liabilities.reduce(
+    (sum, item) => sum + (Number(item.amount) || 0),
+    0,
+  );
+  return {
+    cycle: budgetCycleStart(today, resetDay),
+    income,
+    expenses,
+    savings: income - expenses,
+    assets,
+    liabilities,
+    netWorth: assets - liabilities,
+  };
 }
 
-export function budgetUsage(transactions: Transaction[], budget: Budget, today: string, resetDay = 1): number {
-  const name = String(budget.name || '').trim().toLowerCase();
+export function budgetUsage(
+  transactions: Transaction[],
+  budget: Budget,
+  today: string,
+  resetDay = 1,
+): number {
+  const name = String(budget.name || '')
+    .trim()
+    .toLowerCase();
   return budgetCycleTransactions(transactions, today, resetDay)
-    .filter((item) => item.type === 'expense' && String(item.category || '').trim().toLowerCase() === name)
+    .filter(
+      (item) =>
+        item.type === 'expense' &&
+        String(item.category || '')
+          .trim()
+          .toLowerCase() === name,
+    )
     .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 }

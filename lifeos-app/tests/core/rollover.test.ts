@@ -6,29 +6,73 @@ describe('rolloverWorkspace', () => {
   it('migrates relative task dates and refreshes due-date buckets', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
-      { id: 1, title: 'Today', date: 'today', due: '', priority: 'Medium', category: 'Study', estimate: 0, status: 'todo' },
-      { id: 2, title: 'Tomorrow', date: 'tomorrow', due: '', priority: 'Medium', category: 'Study', estimate: 0, status: 'todo' },
-      { id: 3, title: 'Past', date: 'today', due: '2026-12-01', priority: 'High', category: 'Study', estimate: 0, status: 'todo' },
+      {
+        id: 1,
+        title: 'Today',
+        date: 'today',
+        due: '',
+        priority: 'Medium',
+        category: 'Study',
+        estimate: 0,
+        status: 'todo',
+      },
+      {
+        id: 2,
+        title: 'Tomorrow',
+        date: 'tomorrow',
+        due: '',
+        priority: 'Medium',
+        category: 'Study',
+        estimate: 0,
+        status: 'todo',
+      },
+      {
+        id: 3,
+        title: 'Past',
+        date: 'today',
+        due: '2026-12-01',
+        priority: 'High',
+        category: 'Study',
+        estimate: 0,
+        status: 'todo',
+      },
     ];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
     expect(result.changed).toBe(true);
     expect(result.workspace.tasks.map((task) => [task.due, task.date])).toEqual([
-      ['2026-12-05', 'today'], ['2026-12-06', 'tomorrow'], ['2026-12-01', 'none'],
+      ['2026-12-05', 'today'],
+      ['2026-12-06', 'tomorrow'],
+      ['2026-12-01', 'none'],
     ]);
     expect(result.workspace.tasks).toHaveLength(3);
   });
   it('migrates legacy Today sessions and unscoped syllabus/session records', () => {
     const workspace = defaultWorkspace();
     workspace.exams = [{ name: 'Semester 5', date: '' }];
-    workspace.sessions = [{ id: 1, subject: 'Maths', topic: '', date: 'Today', minutes: 30, type: 'Reading' }];
-    workspace.syllabus = [{ id: 2, subject: 'Maths', topic: 'Algebra', status: 'Not started', revisions: 0 }];
+    workspace.sessions = [
+      { id: 1, subject: 'Maths', topic: '', date: 'Today', minutes: 30, type: 'Reading' },
+    ];
+    workspace.syllabus = [
+      { id: 2, subject: 'Maths', topic: 'Algebra', status: 'Not started', revisions: 0 },
+    ];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
     expect(result.workspace.sessions[0]).toMatchObject({ date: '', exam: 'Semester 5' });
     expect(result.workspace.syllabus[0]?.exam).toBe('Semester 5');
   });
   it('does not mutate input or discard overdue tasks', () => {
     const workspace = defaultWorkspace();
-    workspace.tasks = [{ id: 7, title: 'Old', date: 'later', due: '2020-01-01', priority: 'Low', category: 'Personal', estimate: 0, status: 'todo' }];
+    workspace.tasks = [
+      {
+        id: 7,
+        title: 'Old',
+        date: 'later',
+        due: '2020-01-01',
+        priority: 'Low',
+        category: 'Personal',
+        estimate: 0,
+        status: 'todo',
+      },
+    ];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
     expect(workspace.tasks[0]?.date).toBe('later');
     expect(result.workspace.tasks).toHaveLength(1);

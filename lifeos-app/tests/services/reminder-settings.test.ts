@@ -7,7 +7,9 @@ const storage = vi.hoisted(() => {
   return {
     values,
     getItem: vi.fn(async (key: string) => values.get(key) ?? null),
-    setItem: vi.fn(async (key: string, value: string) => { values.set(key, value); }),
+    setItem: vi.fn(async (key: string, value: string) => {
+      values.set(key, value);
+    }),
   };
 });
 
@@ -30,17 +32,23 @@ describe('account-scoped reminder settings', () => {
 
     expect(await loadReminderSettings('user-a')).toEqual(userA);
     expect(await loadReminderSettings('user-b')).toEqual(DEFAULT_REMINDER_SETTINGS);
-    expect(storage.setItem).toHaveBeenCalledWith('lifeos.reminder-settings.v1.user-a', JSON.stringify(userA));
+    expect(storage.setItem).toHaveBeenCalledWith(
+      'lifeos.reminder-settings.v1.user-a',
+      JSON.stringify(userA),
+    );
   });
 
   it('falls back safely when stored JSON is malformed or has an invalid shape', async () => {
     storage.values.set('lifeos.reminder-settings.v1.user-a', '{broken');
     expect(await loadReminderSettings('user-a')).toEqual(DEFAULT_REMINDER_SETTINGS);
 
-    storage.values.set('lifeos.reminder-settings.v1.user-a', JSON.stringify({
-      enabled: true,
-      categories: { tasks: true, study: 'yes', habits: true, exams: true },
-    }));
+    storage.values.set(
+      'lifeos.reminder-settings.v1.user-a',
+      JSON.stringify({
+        enabled: true,
+        categories: { tasks: true, study: 'yes', habits: true, exams: true },
+      }),
+    );
     expect(await loadReminderSettings('user-a')).toEqual(DEFAULT_REMINDER_SETTINGS);
   });
 });

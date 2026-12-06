@@ -2,40 +2,40 @@
 
 Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/core/`, `tests/services/` and `tests/ui/`. WP5 screen-level render and interaction coverage is tracked below.
 
-| Original test | Native destination | Status / reason |
-|---|---|---|
-| `task-page.test.js` | `tests/core/task-utils.test.ts` | Ported task buckets, search, priority filtering and ordering |
-| `habit-page.test.js` | `tests/core/habit-utils.test.ts` | Ported schedule days, completion history, streak and 30-day statistics |
-| `study-page.test.js` | `tests/core/study-utils.test.ts` | Ported study totals and syllabus progress; screen interactions are covered in WP5 |
-| `study-utils.test.js` | `tests/core/date-format-study.test.ts`, `tests/core/study-utils.test.ts` | Ported formatting, progress text, session totals and weekly target |
-| `study-target-correctness.test.js` | `tests/core/study-target-correctness.test.ts` | Ported daily/weekly target arithmetic and current-week boundaries |
-| `study-target-location.test.js` | `tests/ui/study-target-location.test.tsx` | Ported and running: asserts the target editor is in Settings, not the Study screen |
-| `finance-page.test.js` | `tests/core/finance-utils.test.ts` | Ported budget reset cycles, historical transaction filtering, usage and net worth |
-| `focus-timer.test.js` | `tests/core/focus-utils.test.ts` | Ported timestamp-based elapsed time, countdown completion, custom activity logging, and pure start/pause/resume/reset/mode/preset/finish state transitions |
-| `library-page.test.js` | `tests/core/library-utils.test.ts` | Ported title/author/type search, type/status filters and pinned ordering |
-| `notes-page.test.js` | `tests/core/note-utils.test.ts` | Ported note search and pinned ordering |
-| `projects-page.test.js` | `tests/core/goal-utils.test.ts` | The original route is the Goals screen. The old test's `renderProjectCards` expectation is stale; projects/routines remain data-only |
-| `calendar-page.test.js` | `tests/core/calendar-utils.test.ts` | Ported Monday-first week, date navigation, priority ordering and completed task visibility |
-| `entry-modal.test.js` | `tests/core/entry-validation.test.ts` | Ported task, note, transaction, study, habit, goal, resource and budget validation |
-| `backup-ui.test.js` | `tests/core/backup-utils.test.ts` | Ported wrapped/legacy backup parsing, record counts and matching-ID merge updates |
-| `legacy-migration.test.js` | Not applicable | The native app does not read browser localStorage. Existing account data remains in Supabase; no browser-storage migration is run |
-| `profile-ui.test.js` | `tests/core/profile-utils.test.ts`, `tests/core/preferences.test.ts` | Ported profile text/greeting and preference normalization; avatar picker interactions are covered in WP5 |
-| `search-ui.test.js` | `tests/core/search.test.ts` | Ported global search matching and result categories |
-| `date-utils.test.js` | `tests/core/date-format-study.test.ts` | Ported local day keys, weekdays, add-days, Monday-first week, exam days and clock formatting |
-| `format-utils.test.js` | `tests/core/date-format-study.test.ts` | Ported priority, duration, rupee and clock formatting |
-| `accent-preferences.test.js` | `tests/core/preferences.test.ts` | Ported legacy accent aliases and supported accent preference normalization |
-| `system-theme.test.js` | `tests/core/theme.test.ts` | Ported system/dark/light theme resolution |
-| `push-notifications.test.js` | `tests/core/reminders.test.ts`, `tests/services/reminder-scheduler.test.ts` | Ported local reminder candidates, category switches, notification replacement, focus completion and serialized schedule/cancel behaviour; server push remains out of scope |
-| `reliability.test.js` | `tests/core/sync-core.test.ts`, `tests/services/workspace-sync.test.ts` | Ported merge, revision, stale acknowledgement, tombstone and offline queue invariants |
-| `mobile-accessibility.test.js` | `tests/ui/mobile-accessibility.test.tsx` | Ported and running: asserts accessible input labels and button/switch roles; physical touch-target, screen-reader and font-scaling checks remain manual |
-| `modal-ui.test.js` | `tests/ui/native-ui.test.tsx` | Partial port: covers ActionButton, ChoiceField, SwitchRow and Sheet save/close interactions; web Escape-close and physical modal behavior remain manual |
-| `app-boot.test.js` | Not applicable | Browser script boot order is not used by Expo Router |
-| `cloud-only.test.js` | Not applicable; see `tests/services/workspace-sync.test.ts` | The old online-only runtime is intentionally replaced by the native offline queue; service tests cover the new contract |
-| `csp.test.js` | Not applicable | Browser Content Security Policy does not govern the native app |
-| `css-cascade.test.js` | Not applicable | Native styles are not resolved through a browser CSS cascade |
-| `inline-styles.test.js` | Not applicable | Native components use React Native style objects |
-| `light-theme-css.test.js` | Not applicable | Light theme is validated through theme tokens rather than CSS |
-| `service-worker.test.js` | Not applicable | The Expo app does not use a browser service worker |
+| Original test                      | Native destination                                                          | Status / reason                                                                                                                                                            |
+| ---------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `task-page.test.js`                | `tests/core/task-utils.test.ts`                                             | Ported task buckets, search, priority filtering and ordering                                                                                                               |
+| `habit-page.test.js`               | `tests/core/habit-utils.test.ts`                                            | Ported schedule days, completion history, streak and 30-day statistics                                                                                                     |
+| `study-page.test.js`               | `tests/core/study-utils.test.ts`                                            | Ported study totals and syllabus progress; screen interactions are covered in WP5                                                                                          |
+| `study-utils.test.js`              | `tests/core/date-format-study.test.ts`, `tests/core/study-utils.test.ts`    | Ported formatting, progress text, session totals and weekly target                                                                                                         |
+| `study-target-correctness.test.js` | `tests/core/study-target-correctness.test.ts`                               | Ported daily/weekly target arithmetic and current-week boundaries                                                                                                          |
+| `study-target-location.test.js`    | `tests/ui/study-target-location.test.tsx`                                   | Ported and running: asserts the target editor is in Settings, not the Study screen                                                                                         |
+| `finance-page.test.js`             | `tests/core/finance-utils.test.ts`                                          | Ported budget reset cycles, historical transaction filtering, usage and net worth                                                                                          |
+| `focus-timer.test.js`              | `tests/core/focus-utils.test.ts`                                            | Ported timestamp-based elapsed time, countdown completion, custom activity logging, and pure start/pause/resume/reset/mode/preset/finish state transitions                 |
+| `library-page.test.js`             | `tests/core/library-utils.test.ts`                                          | Ported title/author/type search, type/status filters and pinned ordering                                                                                                   |
+| `notes-page.test.js`               | `tests/core/note-utils.test.ts`                                             | Ported note search and pinned ordering                                                                                                                                     |
+| `projects-page.test.js`            | `tests/core/goal-utils.test.ts`                                             | The original route is the Goals screen. The old test's `renderProjectCards` expectation is stale; projects/routines remain data-only                                       |
+| `calendar-page.test.js`            | `tests/core/calendar-utils.test.ts`                                         | Ported Monday-first week, date navigation, priority ordering and completed task visibility                                                                                 |
+| `entry-modal.test.js`              | `tests/core/entry-validation.test.ts`                                       | Ported task, note, transaction, study, habit, goal, resource and budget validation                                                                                         |
+| `backup-ui.test.js`                | `tests/core/backup-utils.test.ts`                                           | Ported wrapped/legacy backup parsing, record counts and matching-ID merge updates                                                                                          |
+| `legacy-migration.test.js`         | Not applicable                                                              | The native app does not read browser localStorage. Existing account data remains in Supabase; no browser-storage migration is run                                          |
+| `profile-ui.test.js`               | `tests/core/profile-utils.test.ts`, `tests/core/preferences.test.ts`        | Ported profile text/greeting and preference normalization; avatar picker interactions are covered in WP5                                                                   |
+| `search-ui.test.js`                | `tests/core/search.test.ts`                                                 | Ported global search matching and result categories                                                                                                                        |
+| `date-utils.test.js`               | `tests/core/date-format-study.test.ts`                                      | Ported local day keys, weekdays, add-days, Monday-first week, exam days and clock formatting                                                                               |
+| `format-utils.test.js`             | `tests/core/date-format-study.test.ts`                                      | Ported priority, duration, rupee and clock formatting                                                                                                                      |
+| `accent-preferences.test.js`       | `tests/core/preferences.test.ts`                                            | Ported legacy accent aliases and supported accent preference normalization                                                                                                 |
+| `system-theme.test.js`             | `tests/core/theme.test.ts`                                                  | Ported system/dark/light theme resolution                                                                                                                                  |
+| `push-notifications.test.js`       | `tests/core/reminders.test.ts`, `tests/services/reminder-scheduler.test.ts` | Ported local reminder candidates, category switches, notification replacement, focus completion and serialized schedule/cancel behaviour; server push remains out of scope |
+| `reliability.test.js`              | `tests/core/sync-core.test.ts`, `tests/services/workspace-sync.test.ts`     | Ported merge, revision, stale acknowledgement, tombstone and offline queue invariants                                                                                      |
+| `mobile-accessibility.test.js`     | `tests/ui/mobile-accessibility.test.tsx`                                    | Ported and running: asserts accessible input labels and button/switch roles; physical touch-target, screen-reader and font-scaling checks remain manual                    |
+| `modal-ui.test.js`                 | `tests/ui/native-ui.test.tsx`                                               | Partial port: covers ActionButton, ChoiceField, SwitchRow and Sheet save/close interactions; web Escape-close and physical modal behavior remain manual                    |
+| `app-boot.test.js`                 | Not applicable                                                              | Browser script boot order is not used by Expo Router                                                                                                                       |
+| `cloud-only.test.js`               | Not applicable; see `tests/services/workspace-sync.test.ts`                 | The old online-only runtime is intentionally replaced by the native offline queue; service tests cover the new contract                                                    |
+| `csp.test.js`                      | Not applicable                                                              | Browser Content Security Policy does not govern the native app                                                                                                             |
+| `css-cascade.test.js`              | Not applicable                                                              | Native styles are not resolved through a browser CSS cascade                                                                                                               |
+| `inline-styles.test.js`            | Not applicable                                                              | Native components use React Native style objects                                                                                                                           |
+| `light-theme-css.test.js`          | Not applicable                                                              | Light theme is validated through theme tokens rather than CSS                                                                                                              |
+| `service-worker.test.js`           | Not applicable                                                              | The Expo app does not use a browser service worker                                                                                                                         |
 
 ## Notes
 
@@ -50,7 +50,6 @@ Source suite: `uKg-gta/Lifeos/tests/` on `main`. Native tests live under `tests/
 - `tests/services/workspace-cache.test.ts` verifies account-keyed cache isolation, JSON roundtrips of unknown fields and rejection of malformed cache payloads.
 - `tests/services/workspace-sync.test.ts` covers account switching with two independently cached users, tombstone hydration/merge/cloud persistence, failed-write queue retention and successful reconnect flush, in addition to the existing revision, Realtime and multi-device merge cases.
 - Normalization validates known fields but spreads each incoming record before overriding those known fields, so additive server fields survive native reads and subsequent writes. No database schema, RPC, RLS policy or existing user data is changed.
-
 
 ## WP5 automated UI coverage
 

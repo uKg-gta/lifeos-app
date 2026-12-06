@@ -9,7 +9,10 @@ export default function Root({ children }: PropsWithChildren) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#111315" />
-        <meta name="description" content="Your personal command centre for planning, study, focus, notes and finance." />
+        <meta
+          name="description"
+          content="Your personal command centre for planning, study, focus, notes and finance."
+        />
         <link rel="manifest" href="./manifest.json" />
         <link rel="icon" href="./favicon.png" />
         <title>LifeOS</title>

@@ -36,28 +36,33 @@ export const useLifeOSStore = create<LifeOSState>((set) => ({
   reminderSettings: { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } },
   setReminderSettings: (reminderSettings) => set({ reminderSettings }),
   setUser: (user) => set({ user }),
-  setSnapshot: (snapshot) => set({ workspace: snapshot.workspace, preferences: snapshot.preferences }),
+  setSnapshot: (snapshot) =>
+    set({ workspace: snapshot.workspace, preferences: snapshot.preferences }),
   setWorkspace: (workspace) => set({ workspace }),
   setPreferences: (preferences) => set({ preferences }),
   setReady: (isReady) => set({ isReady }),
-  setSync: (syncStatus, syncMessage, lastSyncedAt) => set((state) => ({
-    syncStatus,
-    syncMessage,
-    lastSyncedAt: lastSyncedAt === undefined ? state.lastSyncedAt : lastSyncedAt,
-  })),
-  resetSignedOut: () => set({
-    user: null,
-    workspace: defaultWorkspace(),
-    preferences: defaultPreferences(),
-    isReady: true,
-    syncStatus: 'offline',
-    syncMessage: 'Sign in to access your workspace.',
-    lastSyncedAt: null,
-    reminderSettings: { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } },
-  }),
+  setSync: (syncStatus, syncMessage, lastSyncedAt) =>
+    set((state) => ({
+      syncStatus,
+      syncMessage,
+      lastSyncedAt: lastSyncedAt === undefined ? state.lastSyncedAt : lastSyncedAt,
+    })),
+  resetSignedOut: () =>
+    set({
+      user: null,
+      workspace: defaultWorkspace(),
+      preferences: defaultPreferences(),
+      isReady: true,
+      syncStatus: 'offline',
+      syncMessage: 'Sign in to access your workspace.',
+      lastSyncedAt: null,
+      reminderSettings: { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } },
+    }),
 }));
 
 export function currentSnapshot(): WorkspaceSnapshot {
   const state = useLifeOSStore.getState();
-  return JSON.parse(JSON.stringify({ workspace: state.workspace, preferences: state.preferences })) as WorkspaceSnapshot;
+  return JSON.parse(
+    JSON.stringify({ workspace: state.workspace, preferences: state.preferences }),
+  ) as WorkspaceSnapshot;
 }

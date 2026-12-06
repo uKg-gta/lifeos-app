@@ -8,7 +8,10 @@ export function habitHistory(habit: Pick<Habit, 'history' | 'doneDate'>): string
 }
 
 export function habitScheduledOn(habit: Pick<Habit, 'frequency' | 'days'>, key: string): boolean {
-  return habit.frequency !== 'selected' || (Array.isArray(habit.days) && habit.days.includes(weekdayKey(key)));
+  return (
+    habit.frequency !== 'selected' ||
+    (Array.isArray(habit.days) && habit.days.includes(weekdayKey(key)))
+  );
 }
 
 export function habitScheduled(habit: Habit, now = new Date()): boolean {
@@ -24,8 +27,12 @@ export function habitStreak(habit: Habit, now = new Date()): number {
   const cursor = new Date(now);
   if (!history.has(dayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    while (!habitScheduledOn(habit, dayKey(cursor)) && !history.has(dayKey(cursor)) &&
-      cursor.getTime() > now.getTime() - 40 * 86400000) cursor.setDate(cursor.getDate() - 1);
+    while (
+      !habitScheduledOn(habit, dayKey(cursor)) &&
+      !history.has(dayKey(cursor)) &&
+      cursor.getTime() > now.getTime() - 40 * 86400000
+    )
+      cursor.setDate(cursor.getDate() - 1);
   }
   let streak = 0;
   for (let index = 0; index < 400; index += 1) {
@@ -39,7 +46,12 @@ export function habitStreak(habit: Habit, now = new Date()): number {
   return streak;
 }
 
-export interface HabitStats { total: number; done: number; rate: number; best: number }
+export interface HabitStats {
+  total: number;
+  done: number;
+  rate: number;
+  best: number;
+}
 
 export function habitStats(habits: Habit[], now = new Date()): HabitStats {
   let total = 0;
@@ -57,5 +69,10 @@ export function habitStats(habits: Habit[], now = new Date()): HabitStats {
       }
     }
   }
-  return { total, done, rate: total ? Math.round(done / total * 100) : 0, best: streaks.length ? Math.max(...streaks) : 0 };
+  return {
+    total,
+    done,
+    rate: total ? Math.round((done / total) * 100) : 0,
+    best: streaks.length ? Math.max(...streaks) : 0,
+  };
 }

@@ -41,13 +41,24 @@ export function fullDateLabel(date = new Date(), format: 'dmy' | 'mdy' | 'iso' =
     return `${date.toLocaleDateString('en-CA')} (${date.toLocaleDateString('en-IN', { weekday: 'short' })})`;
   }
   if (format === 'mdy') {
-    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    return date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
   }
-  return date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return date.toLocaleDateString('en-IN', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 }
 
 export function dateLabel(date = new Date(), format: 'dmy' | 'mdy' | 'iso' = 'dmy'): string {
   if (format === 'iso') return date.toLocaleDateString('en-CA');
-  if (format === 'mdy') return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (format === 'mdy')
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   return date.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 }

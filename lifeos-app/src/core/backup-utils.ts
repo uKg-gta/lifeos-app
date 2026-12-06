@@ -1,11 +1,28 @@
 import type { Workspace } from './types';
 
 export type BackupRecord = Record<string, unknown>;
-export interface ParsedBackup { workspace: BackupRecord; preferences: BackupRecord | null }
+export interface ParsedBackup {
+  workspace: BackupRecord;
+  preferences: BackupRecord | null;
+}
 
 export const BACKUP_COLLECTIONS: (keyof Workspace)[] = [
-  'tasks', 'habits', 'routines', 'notes', 'sessions', 'syllabus', 'transactions', 'budgets',
-  'resources', 'goals', 'projects', 'investments', 'assets', 'liabilities', 'exams', 'subjects',
+  'tasks',
+  'habits',
+  'routines',
+  'notes',
+  'sessions',
+  'syllabus',
+  'transactions',
+  'budgets',
+  'resources',
+  'goals',
+  'projects',
+  'investments',
+  'assets',
+  'liabilities',
+  'exams',
+  'subjects',
 ];
 
 function isRecord(value: unknown): value is BackupRecord {
@@ -14,10 +31,16 @@ function isRecord(value: unknown): value is BackupRecord {
 
 export function backupWorkspace(value: unknown): BackupRecord | null {
   if (!isRecord(value)) return null;
-  const nested = isRecord(value.workspace) ? value.workspace : isRecord(value.data) ? value.data : value;
+  const nested = isRecord(value.workspace)
+    ? value.workspace
+    : isRecord(value.data)
+      ? value.data
+      : value;
   if (!Array.isArray(nested.tasks) || !Array.isArray(nested.habits)) return null;
   const optional = BACKUP_COLLECTIONS.filter((key) => key !== 'tasks' && key !== 'habits');
-  return optional.every((key) => nested[key] === undefined || Array.isArray(nested[key])) ? nested : null;
+  return optional.every((key) => nested[key] === undefined || Array.isArray(nested[key]))
+    ? nested
+    : null;
 }
 
 export function isBackup(value: unknown): boolean {
@@ -29,7 +52,8 @@ export function parseBackupText(text: string): ParsedBackup | null {
     const parsed: unknown = JSON.parse(text);
     const workspace = backupWorkspace(parsed);
     if (!workspace) return null;
-    const preferences = isRecord(parsed) && isRecord(parsed.preferences) ? parsed.preferences : null;
+    const preferences =
+      isRecord(parsed) && isRecord(parsed.preferences) ? parsed.preferences : null;
     return { workspace, preferences };
   } catch {
     return null;
@@ -74,7 +98,12 @@ export function mergeBackupWorkspace(current: Workspace, incoming: Partial<Works
     const existing = current[key];
     const next = incoming[key];
     if (Array.isArray(existing) && Array.isArray(next)) {
-      Object.assign(merged, { [key]: mergeBackupRows(existing as unknown as BackupRecord[], next as unknown as BackupRecord[]) });
+      Object.assign(merged, {
+        [key]: mergeBackupRows(
+          existing as unknown as BackupRecord[],
+          next as unknown as BackupRecord[],
+        ),
+      });
     }
   }
   merged.subjects = [...new Set([...current.subjects, ...(incoming.subjects ?? [])])];

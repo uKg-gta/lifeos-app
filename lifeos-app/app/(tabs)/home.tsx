@@ -1,7 +1,14 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
-import { BodyText, EmptyState, Metric, Panel, RecordRow, TextButton } from '../../src/components/NativeUI';
+import {
+  BodyText,
+  EmptyState,
+  Metric,
+  Panel,
+  RecordRow,
+  TextButton,
+} from '../../src/components/NativeUI';
 import { dayKey, weekdayKey, fullDateLabel } from '../../src/core/date-utils';
 import { formatMinutes, formatRupees, priorityWeight } from '../../src/core/format-utils';
 import { formatDuration } from '../../src/core/study-utils';
@@ -16,66 +23,211 @@ export default function HomeScreen() {
   const theme = useThemeTokens();
   const router = useRouter();
   const today = dayKey();
-  const todaysTasks = workspace.tasks.filter((task) => task.date === 'today' && (!task.due || task.due === today));
+  const todaysTasks = workspace.tasks.filter(
+    (task) => task.date === 'today' && (!task.due || task.due === today),
+  );
   const totalWeight = todaysTasks.reduce((sum, task) => sum + priorityWeight(task.priority), 0);
-  const doneWeight = todaysTasks.filter((task) => task.status === 'done').reduce((sum, task) => sum + priorityWeight(task.priority), 0);
-  const score = totalWeight ? Math.round(doneWeight / totalWeight * 100) : null;
-  const scheduledHabits = workspace.habits.filter((habit) => habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(today)));
-  const habitsDone = scheduledHabits.filter((habit) => [...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])].includes(today)).length;
-  const todayMinutes = workspace.sessions.filter((session) => session.date === today).reduce((sum, session) => sum + session.minutes, 0);
+  const doneWeight = todaysTasks
+    .filter((task) => task.status === 'done')
+    .reduce((sum, task) => sum + priorityWeight(task.priority), 0);
+  const score = totalWeight ? Math.round((doneWeight / totalWeight) * 100) : null;
+  const scheduledHabits = workspace.habits.filter(
+    (habit) => habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(today)),
+  );
+  const habitsDone = scheduledHabits.filter((habit) =>
+    [...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])].includes(today),
+  ).length;
+  const todayMinutes = workspace.sessions
+    .filter((session) => session.date === today)
+    .reduce((sum, session) => sum + session.minutes, 0);
   const target = preferences.studyTargetMins;
-  const todayExpenses = workspace.transactions.filter((transaction) => transaction.type === 'expense' && transaction.date === today);
+  const todayExpenses = workspace.transactions.filter(
+    (transaction) => transaction.type === 'expense' && transaction.date === today,
+  );
   const expenseTotal = todayExpenses.reduce((sum, transaction) => sum + transaction.amount, 0);
-  const expenseBreakdown = Object.entries(todayExpenses.reduce<Record<string, number>>((acc, item) => {
-    const key = item.category || 'Other'; acc[key] = (acc[key] ?? 0) + item.amount; return acc;
-  }, {})).map(([key, value]) => `${key}: ${formatRupees(value)}`).join(' · ');
+  const expenseBreakdown = Object.entries(
+    todayExpenses.reduce<Record<string, number>>((acc, item) => {
+      const key = item.category || 'Other';
+      acc[key] = (acc[key] ?? 0) + item.amount;
+      return acc;
+    }, {}),
+  )
+    .map(([key, value]) => `${key}: ${formatRupees(value)}`)
+    .join(' · ');
   const greeting = profileGreeting(preferences.name);
-  const completeTask = (id: number) => void workspaceSync.updateWorkspace((w) => {
-    const task = w.tasks.find((item) => item.id === id);
-    if (task) task.status = task.status === 'done' ? 'todo' : 'done';
-  });
-  const completeHabit = (id: number) => void workspaceSync.updateWorkspace((w) => {
-    const habit = w.habits.find((item) => item.id === id);
-    if (!habit) return;
-    const history = [...new Set([...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])])];
-    habit.history = history.includes(today) ? history.filter((key) => key !== today) : [...history, today].sort();
-    habit.doneDate = habit.history.includes(today) ? today : '';
-  });
+  const completeTask = (id: number) =>
+    void workspaceSync.updateWorkspace((w) => {
+      const task = w.tasks.find((item) => item.id === id);
+      if (task) task.status = task.status === 'done' ? 'todo' : 'done';
+    });
+  const completeHabit = (id: number) =>
+    void workspaceSync.updateWorkspace((w) => {
+      const habit = w.habits.find((item) => item.id === id);
+      if (!habit) return;
+      const history = [
+        ...new Set([...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])]),
+      ];
+      habit.history = history.includes(today)
+        ? history.filter((key) => key !== today)
+        : [...history, today].sort();
+      habit.doneDate = habit.history.includes(today) ? today : '';
+    });
 
-  return <ScreenSurface title={`${greeting}.`} subtitle={fullDateLabel(new Date(), preferences.dateFormat) + ' · A little progress, every day.'}>
-    <Panel title="Today's progress">
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <View style={{ width: 94, height: 94, borderRadius: 48, borderWidth: 9, borderColor: score === null ? theme.surfaceHighest : theme.mint, alignItems: 'center', justifyContent: 'center' }}>
-          <BodyText text={score === null ? '—' : `${score}%`} size={23} strong />
+  return (
+    <ScreenSurface
+      title={`${greeting}.`}
+      subtitle={
+        fullDateLabel(new Date(), preferences.dateFormat) + ' · A little progress, every day.'
+      }
+    >
+      <Panel title="Today's progress">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <View
+            style={{
+              width: 94,
+              height: 94,
+              borderRadius: 48,
+              borderWidth: 9,
+              borderColor: score === null ? theme.surfaceHighest : theme.mint,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <BodyText text={score === null ? '—' : `${score}%`} size={23} strong />
+          </View>
+          <View style={{ flex: 1, gap: 5 }}>
+            <BodyText
+              text={
+                score === null
+                  ? 'A fresh start.'
+                  : score >= 80
+                    ? 'A strong day.'
+                    : score >= 50
+                      ? 'A steady day.'
+                      : 'Room to reset.'
+              }
+              strong
+              size={16}
+            />
+            <BodyText
+              text={
+                score === null
+                  ? 'Add planned tasks to start tracking your day.'
+                  : 'Completed tasks weighted by priority.'
+              }
+              muted
+            />
+            <BodyText
+              text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} tasks complete`}
+              muted
+              size={11}
+            />
+          </View>
         </View>
-        <View style={{ flex: 1, gap: 5 }}>
-          <BodyText text={score === null ? 'A fresh start.' : score >= 80 ? 'A strong day.' : score >= 50 ? 'A steady day.' : 'Room to reset.'} strong size={16} />
-          <BodyText text={score === null ? 'Add planned tasks to start tracking your day.' : 'Completed tasks weighted by priority.'} muted />
-          <BodyText text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} tasks complete`} muted size={11} />
-        </View>
-      </View>
-    </Panel>
-    {preferences.summaries.tasks ? <Panel title="Today's tasks" right={<TextButton label="Open tasks" onPress={() => router.push('/tasks')} />}>
-      {todaysTasks.length ? todaysTasks.slice(0, 3).map((task) => <RecordRow key={task.id} title={task.title} subtitle={`${task.priority} priority · ${task.category}`} right={<TextButton label={task.status === 'done' ? 'Undo' : 'Complete'} onPress={() => completeTask(task.id)} />} />)
-        : <EmptyState text="Nothing planned for today. Add a task when you are ready." />}
-      <BodyText text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} complete`} muted size={11} />
-    </Panel> : null}
-    {preferences.summaries.habits ? <Panel title="Today's habits" right={<TextButton label="Open habits" onPress={() => router.push('/habits')} />}>
-      {scheduledHabits.length ? scheduledHabits.map((habit) => {
-        const done = [...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])].includes(today);
-        return <RecordRow key={habit.id} title={`${habit.icon || '◉'}  ${habit.name}`} subtitle={habit.frequency === 'selected' ? 'Scheduled today' : 'Every day'}
-          right={<TextButton label={done ? '✓ Done · Undo' : 'Check in +'} onPress={() => completeHabit(habit.id)} />} />;
-      }) : <EmptyState text="No habits scheduled for today." />}
-      <Metric label="Habits complete" value={`${habitsDone} / ${scheduledHabits.length}`} />
-    </Panel> : null}
-    {preferences.summaries.study ? <Panel title="Study today" right={<TextButton label="Open study" onPress={() => router.push('/study')} />}>
-      <View style={{ flexDirection: 'row', gap: 8 }}><Metric label="Studied" value={formatMinutes(todayMinutes)} /><Metric label="Target" value={formatDuration(target)} /></View>
-      <View style={{ height: 8, backgroundColor: theme.surfaceHighest, borderRadius: 8, overflow: 'hidden' }}><View style={{ width: `${Math.min(100, target ? todayMinutes / target * 100 : 0)}%`, height: 8, backgroundColor: theme.mint }} /></View>
-      <BodyText text={`${formatDuration(todayMinutes)} studied · ${formatDuration(target)} target · ${target ? Math.round(todayMinutes / target * 100) : 0}%`} muted />
-    </Panel> : null}
-    <Panel title="Today's expenses" right={<TextButton label="Open finance" onPress={() => router.push('/finance')} />}>
-      <Metric label="Total expenses today" value={formatRupees(expenseTotal)} />
-      <BodyText text={todayExpenses.length ? expenseBreakdown : 'No expenses recorded today.'} muted />
-    </Panel>
-  </ScreenSurface>;
+      </Panel>
+      {preferences.summaries.tasks ? (
+        <Panel
+          title="Today's tasks"
+          right={<TextButton label="Open tasks" onPress={() => router.push('/tasks')} />}
+        >
+          {todaysTasks.length ? (
+            todaysTasks
+              .slice(0, 3)
+              .map((task) => (
+                <RecordRow
+                  key={task.id}
+                  title={task.title}
+                  subtitle={`${task.priority} priority · ${task.category}`}
+                  right={
+                    <TextButton
+                      label={task.status === 'done' ? 'Undo' : 'Complete'}
+                      onPress={() => completeTask(task.id)}
+                    />
+                  }
+                />
+              ))
+          ) : (
+            <EmptyState text="Nothing planned for today. Add a task when you are ready." />
+          )}
+          <BodyText
+            text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} complete`}
+            muted
+            size={11}
+          />
+        </Panel>
+      ) : null}
+      {preferences.summaries.habits ? (
+        <Panel
+          title="Today's habits"
+          right={<TextButton label="Open habits" onPress={() => router.push('/habits')} />}
+        >
+          {scheduledHabits.length ? (
+            scheduledHabits.map((habit) => {
+              const done = [
+                ...(habit.history ?? []),
+                ...(habit.doneDate ? [habit.doneDate] : []),
+              ].includes(today);
+              return (
+                <RecordRow
+                  key={habit.id}
+                  title={`${habit.icon || '◉'}  ${habit.name}`}
+                  subtitle={habit.frequency === 'selected' ? 'Scheduled today' : 'Every day'}
+                  right={
+                    <TextButton
+                      label={done ? '✓ Done · Undo' : 'Check in +'}
+                      onPress={() => completeHabit(habit.id)}
+                    />
+                  }
+                />
+              );
+            })
+          ) : (
+            <EmptyState text="No habits scheduled for today." />
+          )}
+          <Metric label="Habits complete" value={`${habitsDone} / ${scheduledHabits.length}`} />
+        </Panel>
+      ) : null}
+      {preferences.summaries.study ? (
+        <Panel
+          title="Study today"
+          right={<TextButton label="Open study" onPress={() => router.push('/study')} />}
+        >
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Metric label="Studied" value={formatMinutes(todayMinutes)} />
+            <Metric label="Target" value={formatDuration(target)} />
+          </View>
+          <View
+            style={{
+              height: 8,
+              backgroundColor: theme.surfaceHighest,
+              borderRadius: 8,
+              overflow: 'hidden',
+            }}
+          >
+            <View
+              style={{
+                width: `${Math.min(100, target ? (todayMinutes / target) * 100 : 0)}%`,
+                height: 8,
+                backgroundColor: theme.mint,
+              }}
+            />
+          </View>
+          <BodyText
+            text={`${formatDuration(todayMinutes)} studied · ${formatDuration(target)} target · ${target ? Math.round((todayMinutes / target) * 100) : 0}%`}
+            muted
+          />
+        </Panel>
+      ) : null}
+      <Panel
+        title="Today's expenses"
+        right={<TextButton label="Open finance" onPress={() => router.push('/finance')} />}
+      >
+        <Metric label="Total expenses today" value={formatRupees(expenseTotal)} />
+        <BodyText
+          text={todayExpenses.length ? expenseBreakdown : 'No expenses recorded today.'}
+          muted
+        />
+      </Panel>
+    </ScreenSurface>
+  );
 }

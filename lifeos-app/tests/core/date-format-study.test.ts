@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayKey, examDaysLeft, formatTime, weekStartKey, weekdayKey } from '../../src/core/date-utils';
-import { formatClockSeconds, formatMinutes, formatRupees, priorityWeight } from '../../src/core/format-utils';
+import {
+  addDays,
+  dayKey,
+  examDaysLeft,
+  formatTime,
+  weekStartKey,
+  weekdayKey,
+} from '../../src/core/date-utils';
+import {
+  formatClockSeconds,
+  formatMinutes,
+  formatRupees,
+  priorityWeight,
+} from '../../src/core/format-utils';
 import { formatDuration, formatHoursMinutes, progressText } from '../../src/core/study-utils';
 
 describe('date utilities', () => {

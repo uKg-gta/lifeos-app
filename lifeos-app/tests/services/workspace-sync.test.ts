@@ -9,11 +9,18 @@ import { useLifeOSStore } from '../../src/store/lifeos-store';
 
 vi.mock('../../src/services/supabase', () => ({ supabase: {} }));
 vi.mock('../../src/services/workspace-cache', () => ({
-  workspaceCache: { load: async () => null, save: async () => undefined, clear: async () => undefined },
+  workspaceCache: {
+    load: async () => null,
+    save: async () => undefined,
+    clear: async () => undefined,
+  },
 }));
 
 interface TestRow {
-  data: { workspace: WorkspaceSnapshot['workspace']; preferences: WorkspaceSnapshot['preferences'] };
+  data: {
+    workspace: WorkspaceSnapshot['workspace'];
+    preferences: WorkspaceSnapshot['preferences'];
+  };
   updated_at: string;
   revision: number;
 }
@@ -42,7 +49,11 @@ function createHarness(initialRow: TestRow | null) {
   const calls: RpcArgs[] = [];
   let rpcOverride: ((args: RpcArgs) => Promise<unknown>) | null = null;
   interface TestChannel {
-    on: (event: string, filter: unknown, callback: (payload: { new: unknown }) => void) => TestChannel;
+    on: (
+      event: string,
+      filter: unknown,
+      callback: (payload: { new: unknown }) => void,
+    ) => TestChannel;
     subscribe: () => TestChannel;
   }
   const channel: TestChannel = {
@@ -78,18 +89,35 @@ function createHarness(initialRow: TestRow | null) {
     client: fakeClient,
     calls,
     cache: new MemoryCache(),
-    setRow(next: TestRow) { row = structuredClone(next); },
-    getRow() { return row; },
-    emitRealtime(next: TestRow) { realtimeHandlers.at(-1)?.({ new: structuredClone(next) }); },
-    emitRealtimeAt(index: number, next: TestRow) { realtimeHandlers[index]?.({ new: structuredClone(next) }); },
-    setRpcOverride(handler: ((args: RpcArgs) => Promise<unknown>) | null) { rpcOverride = handler; },
+    setRow(next: TestRow) {
+      row = structuredClone(next);
+    },
+    getRow() {
+      return row;
+    },
+    emitRealtime(next: TestRow) {
+      realtimeHandlers.at(-1)?.({ new: structuredClone(next) });
+    },
+    emitRealtimeAt(index: number, next: TestRow) {
+      realtimeHandlers[index]?.({ new: structuredClone(next) });
+    },
+    setRpcOverride(handler: ((args: RpcArgs) => Promise<unknown>) | null) {
+      rpcOverride = handler;
+    },
   };
 }
 
 const testUser = { id: 'test-user-1', email: 'lifeos-test@example.com' } as unknown as User;
 const task = (id: number, title: string) => ({
-  id, _lifeosUpdatedAt: 100, title, date: 'none' as const, due: '', priority: 'Medium' as const,
-  category: 'Personal', estimate: 0, status: 'todo' as const,
+  id,
+  _lifeosUpdatedAt: 100,
+  title,
+  date: 'none' as const,
+  due: '',
+  priority: 'Medium' as const,
+  category: 'Personal',
+  estimate: 0,
+  status: 'todo' as const,
 });
 const snapshot = (tasks: ReturnType<typeof task>[]): WorkspaceSnapshot => ({
   workspace: { ...defaultWorkspace(), tasks },
@@ -126,7 +154,6 @@ describe('WorkspaceSyncService', () => {
     await service.deactivate();
   });
 
-
   it('ignores a queued Realtime callback from a previous account after an account switch', async () => {
     const harness = createHarness(remoteRow([task(1, 'Account one')], 5));
     const service = new WorkspaceSyncService(harness.client, harness.cache);
@@ -147,7 +174,9 @@ describe('WorkspaceSyncService', () => {
     let resolveFirst: ((value: unknown) => void) | undefined;
     harness.setRpcOverride(async (args) => {
       if (harness.calls.length === 1) {
-        return new Promise((resolve) => { resolveFirst = resolve; });
+        return new Promise((resolve) => {
+          resolveFirst = resolve;
+        });
       }
       const expected = args.p_expected_revision;
       const nextRevision = expected + 1;
@@ -162,7 +191,9 @@ describe('WorkspaceSyncService', () => {
     const service = new WorkspaceSyncService(harness.client, harness.cache);
     await service.activate(testUser);
     await service.setOnline(false);
-    await service.updateWorkspace((workspace) => { workspace.tasks.push(task(2, 'Phone-only add')); });
+    await service.updateWorkspace((workspace) => {
+      workspace.tasks.push(task(2, 'Phone-only add'));
+    });
     const reconnect = service.setOnline(true);
     await vi.waitFor(() => expect(harness.calls).toHaveLength(1));
 
@@ -184,8 +215,22 @@ describe('WorkspaceSyncService', () => {
   it('keeps cached workspaces isolated by account when switching between two users', async () => {
     const harness = createHarness(remoteRow([], 1));
     const secondUser = { id: 'test-user-2', email: 'lifeos-test-2@example.com' } as unknown as User;
-    harness.cache.records.set(testUser.id, { snapshot: snapshot([task(11, 'User one private task')]), baseSnapshot: snapshot([]), revision: 2, updatedAt: '2026-12-05T10:00:02.000Z', pending: false, cachedAt: Date.now() });
-    harness.cache.records.set(secondUser.id, { snapshot: snapshot([task(22, 'User two private task')]), baseSnapshot: snapshot([]), revision: 3, updatedAt: '2026-12-05T10:00:03.000Z', pending: false, cachedAt: Date.now() });
+    harness.cache.records.set(testUser.id, {
+      snapshot: snapshot([task(11, 'User one private task')]),
+      baseSnapshot: snapshot([]),
+      revision: 2,
+      updatedAt: '2026-12-05T10:00:02.000Z',
+      pending: false,
+      cachedAt: Date.now(),
+    });
+    harness.cache.records.set(secondUser.id, {
+      snapshot: snapshot([task(22, 'User two private task')]),
+      baseSnapshot: snapshot([]),
+      revision: 3,
+      updatedAt: '2026-12-05T10:00:03.000Z',
+      pending: false,
+      cachedAt: Date.now(),
+    });
     const service = new WorkspaceSyncService(harness.client, harness.cache);
     await service.activate(testUser);
     expect(useLifeOSStore.getState().workspace.tasks.map((item) => item.id)).toEqual([11]);
@@ -202,12 +247,23 @@ describe('WorkspaceSyncService', () => {
     const local = snapshot([]);
     local.workspace._lifeosSync.tombstones.tasks = { 'i:1': 200 };
     const harness = createHarness(remoteRow([task(1, 'Older remote copy')], 5));
-    harness.cache.records.set(testUser.id, { snapshot: local, baseSnapshot: base, revision: 5, updatedAt: '2026-12-05T10:00:05.000Z', pending: true, cachedAt: Date.now() });
+    harness.cache.records.set(testUser.id, {
+      snapshot: local,
+      baseSnapshot: base,
+      revision: 5,
+      updatedAt: '2026-12-05T10:00:05.000Z',
+      pending: true,
+      cachedAt: Date.now(),
+    });
     const service = new WorkspaceSyncService(harness.client, harness.cache);
     await service.activate(testUser);
     expect(harness.getRow()?.data.workspace.tasks).toEqual([]);
     expect(harness.getRow()?.data.workspace._lifeosSync.tombstones.tasks?.['i:1']).toBe(200);
-    expect((await harness.cache.load(testUser.id))?.snapshot.workspace._lifeosSync.tombstones.tasks?.['i:1']).toBe(200);
+    expect(
+      (await harness.cache.load(testUser.id))?.snapshot.workspace._lifeosSync.tombstones.tasks?.[
+        'i:1'
+      ],
+    ).toBe(200);
     await service.deactivate();
   });
 
@@ -229,7 +285,9 @@ describe('WorkspaceSyncService', () => {
 
     const service = new WorkspaceSyncService(harness.client, harness.cache);
     await service.activate(testUser);
-    await service.updateWorkspace((workspace) => { workspace.tasks.push(task(2, 'Phone addition')); });
+    await service.updateWorkspace((workspace) => {
+      workspace.tasks.push(task(2, 'Phone addition'));
+    });
     await expect(service.flushCloud()).resolves.toBe(true);
     expect(harness.calls).toHaveLength(2);
     expect(harness.calls[1]?.p_expected_revision).toBe(5);
@@ -244,18 +302,27 @@ describe('WorkspaceSyncService', () => {
     const service = new WorkspaceSyncService(harness.client, harness.cache);
     await service.activate(testUser);
     await service.setOnline(false);
-    await service.updateWorkspace((workspace) => { workspace.tasks.push(task(2, 'Queued while offline')); });
+    await service.updateWorkspace((workspace) => {
+      workspace.tasks.push(task(2, 'Queued while offline'));
+    });
     expect((await harness.cache.load(testUser.id))?.pending).toBe(true);
     expect(await service.flushCloud()).toBe(false);
-    harness.setRpcOverride(async () => ({ data: null, error: new Error('temporary network failure') }));
+    harness.setRpcOverride(async () => ({
+      data: null,
+      error: new Error('temporary network failure'),
+    }));
     await service.setOnline(true);
     expect((await harness.cache.load(testUser.id))?.pending).toBe(true);
     expect(harness.getRow()?.data.workspace.tasks.map((item) => item.id)).toEqual([1]);
     harness.setRpcOverride(null);
     await service.setOnline(true);
-    expect(harness.getRow()?.data.workspace.tasks.map((item) => item.id).sort()).toEqual([1, 2]);
+    expect(
+      harness
+        .getRow()
+        ?.data.workspace.tasks.map((item) => item.id)
+        .sort(),
+    ).toEqual([1, 2]);
     expect((await harness.cache.load(testUser.id))?.pending).toBe(false);
     await service.deactivate();
   });
-
 });

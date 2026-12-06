@@ -34,7 +34,9 @@ function completedHabitDates(habit: Workspace['habits'][number]): Set<string> {
 function daysBetween(from: string, to: string): number {
   const start = Date.parse(`${from}T00:00:00Z`);
   const end = Date.parse(`${to}T00:00:00Z`);
-  return Number.isFinite(start) && Number.isFinite(end) ? Math.round((end - start) / 86400000) : Number.NaN;
+  return Number.isFinite(start) && Number.isFinite(end)
+    ? Math.round((end - start) / 86400000)
+    : Number.NaN;
 }
 
 function normalizedTarget(value: number): number {
@@ -63,13 +65,14 @@ export function buildReminderSchedule(
   for (let offset = 0; offset <= Math.floor(daysAhead); offset += 1) {
     const date = addDays(offset, start);
     const dateKey = dayKey(date);
-    const reminderTimes = REMINDER_HOURS
-      .map((hour) => ({ hour, triggerAt: localTime(date, hour) }))
-      .filter((slot) => slot.triggerAt.getTime() > now.getTime());
+    const reminderTimes = REMINDER_HOURS.map((hour) => ({
+      hour,
+      triggerAt: localTime(date, hour),
+    })).filter((slot) => slot.triggerAt.getTime() > now.getTime());
 
     if (settings.categories.tasks) {
-      const dueTasks = workspace.tasks.filter((task) =>
-        task.status !== 'done' && Boolean(task.due) && task.due <= dateKey,
+      const dueTasks = workspace.tasks.filter(
+        (task) => task.status !== 'done' && Boolean(task.due) && task.due <= dateKey,
       );
       for (const task of dueTasks) {
         for (const slot of reminderTimes) {
@@ -103,7 +106,8 @@ export function buildReminderSchedule(
 
     if (settings.categories.habits) {
       const pending = workspace.habits.filter((habit) => {
-        const scheduled = habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(dateKey));
+        const scheduled =
+          habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(dateKey));
         return scheduled && !completedHabitDates(habit).has(dateKey);
       });
       const triggerAt = localTime(date, 8);
@@ -140,7 +144,8 @@ export function buildReminderSchedule(
     }
   }
 
-  return result.sort((left, right) =>
-    left.triggerAt.getTime() - right.triggerAt.getTime() || left.id.localeCompare(right.id),
+  return result.sort(
+    (left, right) =>
+      left.triggerAt.getTime() - right.triggerAt.getTime() || left.id.localeCompare(right.id),
   );
 }

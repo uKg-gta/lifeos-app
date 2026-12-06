@@ -17,7 +17,11 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('react-native', () => ({
-  Platform: { get OS() { return mocks.platformOS; } },
+  Platform: {
+    get OS() {
+      return mocks.platformOS;
+    },
+  },
 }));
 vi.mock('@react-native-google-signin/google-signin', () => ({
   GoogleSignin: {
@@ -52,7 +56,10 @@ describe('LifeOS authentication adapters', () => {
     mocks.platformOS = 'android';
     mocks.syncStatus = 'synced';
     mocks.googleHasPlayServices.mockResolvedValue(undefined);
-    mocks.googleSignIn.mockResolvedValue({ type: 'success', data: { idToken: 'test-google-id-token' } });
+    mocks.googleSignIn.mockResolvedValue({
+      type: 'success',
+      data: { idToken: 'test-google-id-token' },
+    });
     mocks.signInWithIdToken.mockResolvedValue({ error: null });
     mocks.signInWithOAuth.mockResolvedValue({ error: null });
     mocks.supabaseSignOut.mockResolvedValue({ error: null });
@@ -72,7 +79,9 @@ describe('LifeOS authentication adapters', () => {
       webClientId: 'lifeos-test.apps.googleusercontent.com',
       offlineAccess: false,
     });
-    expect(mocks.googleHasPlayServices).toHaveBeenCalledWith({ showPlayServicesUpdateDialog: true });
+    expect(mocks.googleHasPlayServices).toHaveBeenCalledWith({
+      showPlayServicesUpdateDialog: true,
+    });
     expect(mocks.signInWithIdToken).toHaveBeenCalledWith({
       provider: 'google',
       token: 'test-google-id-token',

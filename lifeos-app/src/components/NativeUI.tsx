@@ -1,81 +1,599 @@
 import { useEffect } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useThemeTokens } from '../theme/use-theme';
 import { TYPOGRAPHY } from '../theme/tokens';
 
-export function BodyText({ text, muted = false, size = 13, strong = false }: { text: string; muted?: boolean; size?: number; strong?: boolean }) {
+export function BodyText({
+  text,
+  muted = false,
+  size = 13,
+  strong = false,
+}: {
+  text: string;
+  muted?: boolean;
+  size?: number;
+  strong?: boolean;
+}) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.12 : t.font === 'small' ? 0.92 : 1;
-  return <Text allowFontScaling style={{ color: muted ? t.muted : t.text, fontSize: size * scale, lineHeight: size * scale * 1.5, fontFamily: strong ? TYPOGRAPHY.bodyBold : TYPOGRAPHY.body, fontWeight: strong ? '700' : '400' }}>{text}</Text>;
+  return (
+    <Text
+      allowFontScaling
+      style={{
+        color: muted ? t.muted : t.text,
+        fontSize: size * scale,
+        lineHeight: size * scale * 1.5,
+        fontFamily: strong ? TYPOGRAPHY.bodyBold : TYPOGRAPHY.body,
+        fontWeight: strong ? '700' : '400',
+      }}
+    >
+      {text}
+    </Text>
+  );
 }
-export function Panel({ title, right, children }: PropsWithChildren<{ title?: string; right?: ReactNode }>) {
+export function Panel({
+  title,
+  right,
+  children,
+}: PropsWithChildren<{ title?: string; right?: ReactNode }>) {
   const t = useThemeTokens();
   const pad = t.density === 'compact' ? 12 : t.density === 'spacious' ? 20 : 16;
-  return <View style={[s.panel, { backgroundColor: t.surface, borderColor: t.border, padding: pad }]}>
-    {title || right ? <View style={s.header}>{title ? <Text accessibilityRole="header" allowFontScaling style={[s.title, { color: t.text, fontFamily: TYPOGRAPHY.heading }]}>{title}</Text> : <View />}{right}</View> : null}
-    {children}
-  </View>;
+  return (
+    <View style={[s.panel, { backgroundColor: t.surface, borderColor: t.border, padding: pad }]}>
+      {title || right ? (
+        <View style={s.header}>
+          {title ? (
+            <Text
+              accessibilityRole="header"
+              allowFontScaling
+              style={[s.title, { color: t.text, fontFamily: TYPOGRAPHY.heading }]}
+            >
+              {title}
+            </Text>
+          ) : (
+            <View />
+          )}
+          {right}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
 }
-export function ActionButton({ label, onPress, variant = 'primary', disabled = false }: { label: string; onPress: () => void; variant?: 'primary' | 'secondary' | 'danger'; disabled?: boolean }) {
+export function ActionButton({
+  label,
+  onPress,
+  variant = 'primary',
+  disabled = false,
+}: {
+  label: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary' | 'danger';
+  disabled?: boolean;
+}) {
   const t = useThemeTokens();
-  const bg = variant === 'primary' ? t.accent : variant === 'danger' ? t.danger + '18' : t.surfaceRaised;
+  const bg =
+    variant === 'primary' ? t.accent : variant === 'danger' ? t.danger + '18' : t.surfaceRaised;
   const color = variant === 'primary' ? '#fff' : variant === 'danger' ? t.danger : t.text;
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => [s.button, { backgroundColor: bg, borderColor: t.border, opacity: disabled ? 0.4 : pressed ? 0.7 : 1, minHeight: t.density === 'spacious' ? 48 : 44, paddingHorizontal: t.density === 'compact' ? 10 : 13 }]}><Text allowFontScaling style={[s.buttonText, { color, fontSize: 12 * scale, fontFamily: TYPOGRAPHY.bodySemibold }]}>{label}</Text></Pressable>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.button,
+        {
+          backgroundColor: bg,
+          borderColor: t.border,
+          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+          minHeight: t.density === 'spacious' ? 48 : 44,
+          paddingHorizontal: t.density === 'compact' ? 10 : 13,
+        },
+      ]}
+    >
+      <Text
+        allowFontScaling
+        style={[s.buttonText, { color, fontSize: 12 * scale, fontFamily: TYPOGRAPHY.bodySemibold }]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
-export function TextButton({ label, onPress, danger = false }: { label: string; onPress: () => void; danger?: boolean }) {
+export function TextButton({
+  label,
+  onPress,
+  danger = false,
+}: {
+  label: string;
+  onPress: () => void;
+  danger?: boolean;
+}) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={8} style={s.textButton}><Text allowFontScaling style={{ color: danger ? t.danger : t.accent, fontSize: 12 * scale, fontWeight: '700', fontFamily: TYPOGRAPHY.bodyBold, paddingHorizontal: 4 }}>{label}</Text></Pressable>;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={8}
+      style={s.textButton}
+    >
+      <Text
+        allowFontScaling
+        style={{
+          color: danger ? t.danger : t.accent,
+          fontSize: 12 * scale,
+          fontWeight: '700',
+          fontFamily: TYPOGRAPHY.bodyBold,
+          paddingHorizontal: 4,
+        }}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
 }
-export function Field({ label, value, onChangeText, placeholder, multiline = false, keyboardType = 'default' }: { label: string; value: string; onChangeText: (value: string) => void; placeholder?: string; multiline?: boolean; keyboardType?: 'default' | 'numeric' | 'decimal-pad' }) {
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  multiline = false,
+  keyboardType = 'default',
+}: {
+  label: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder?: string;
+  multiline?: boolean;
+  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+}) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.12 : t.font === 'small' ? 0.92 : 1;
-  return <View style={s.field}>{label ? <Text allowFontScaling style={[s.label, { color: t.muted, fontSize: 11 * scale, fontFamily: TYPOGRAPHY.bodyBold }]}>{label}</Text> : null}<TextInput allowFontScaling value={value} onChangeText={onChangeText} placeholder={placeholder ?? label} accessibilityLabel={label} placeholderTextColor={t.muted} keyboardType={keyboardType} multiline={multiline}
-    style={[s.input, multiline && s.multiline, { color: t.text, backgroundColor: t.surfaceRaised, borderColor: t.border, fontSize: 14 * scale, fontFamily: TYPOGRAPHY.body, minHeight: multiline ? 94 : t.density === 'spacious' ? 50 : 44 }]} /></View>;
+  return (
+    <View style={s.field}>
+      {label ? (
+        <Text
+          allowFontScaling
+          style={[
+            s.label,
+            { color: t.muted, fontSize: 11 * scale, fontFamily: TYPOGRAPHY.bodyBold },
+          ]}
+        >
+          {label}
+        </Text>
+      ) : null}
+      <TextInput
+        allowFontScaling
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder ?? label}
+        accessibilityLabel={label}
+        placeholderTextColor={t.muted}
+        keyboardType={keyboardType}
+        multiline={multiline}
+        style={[
+          s.input,
+          multiline && s.multiline,
+          {
+            color: t.text,
+            backgroundColor: t.surfaceRaised,
+            borderColor: t.border,
+            fontSize: 14 * scale,
+            fontFamily: TYPOGRAPHY.body,
+            minHeight: multiline ? 94 : t.density === 'spacious' ? 50 : 44,
+          },
+        ]}
+      />
+    </View>
+  );
 }
-export function ChoiceField({ label, value, options, onChange, multi = false }: { label?: string; value: string | string[]; options: string[]; onChange: (value: string | string[]) => void; multi?: boolean }) {
+export function ChoiceField({
+  label,
+  value,
+  options,
+  onChange,
+  multi = false,
+}: {
+  label?: string;
+  value: string | string[];
+  options: string[];
+  onChange: (value: string | string[]) => void;
+  multi?: boolean;
+}) {
   const t = useThemeTokens();
   const values = Array.isArray(value) ? value : [value];
   const scale = t.font === 'large' ? 1.08 : t.font === 'small' ? 0.93 : 1;
-  return <View style={s.field}>{label ? <Text accessibilityRole="header" allowFontScaling style={[s.label, { color: t.muted, fontSize: 11 * scale }]}>{label}</Text> : null}<View style={s.wrap}>{options.map((item) => {
-    const active = values.includes(item);
-    return <Pressable key={item || '__empty'} accessibilityRole={multi ? 'checkbox' : 'button'} accessibilityLabel={item || 'None'} accessibilityState={multi ? { checked: active } : { selected: active }} onPress={() => onChange(multi ? (active ? values.filter((x) => x !== item) : [...values, item]) : item)} style={[s.chip, { backgroundColor: active ? t.accentSoft : t.surfaceRaised, borderColor: active ? t.accent : t.border, minHeight: 44, justifyContent: 'center', paddingVertical: t.density === 'compact' ? 6 : 8, paddingHorizontal: t.density === 'compact' ? 8 : 11 }]}><Text allowFontScaling style={{ color: active ? t.accent : t.text, fontSize: 12 * scale, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold }}>{item || 'None'}</Text></Pressable>;
-  })}</View></View>;
+  return (
+    <View style={s.field}>
+      {label ? (
+        <Text
+          accessibilityRole="header"
+          allowFontScaling
+          style={[s.label, { color: t.muted, fontSize: 11 * scale }]}
+        >
+          {label}
+        </Text>
+      ) : null}
+      <View style={s.wrap}>
+        {options.map((item) => {
+          const active = values.includes(item);
+          return (
+            <Pressable
+              key={item || '__empty'}
+              accessibilityRole={multi ? 'checkbox' : 'button'}
+              accessibilityLabel={item || 'None'}
+              accessibilityState={multi ? { checked: active } : { selected: active }}
+              onPress={() =>
+                onChange(
+                  multi ? (active ? values.filter((x) => x !== item) : [...values, item]) : item,
+                )
+              }
+              style={[
+                s.chip,
+                {
+                  backgroundColor: active ? t.accentSoft : t.surfaceRaised,
+                  borderColor: active ? t.accent : t.border,
+                  minHeight: 44,
+                  justifyContent: 'center',
+                  paddingVertical: t.density === 'compact' ? 6 : 8,
+                  paddingHorizontal: t.density === 'compact' ? 8 : 11,
+                },
+              ]}
+            >
+              <Text
+                allowFontScaling
+                style={{
+                  color: active ? t.accent : t.text,
+                  fontSize: 12 * scale,
+                  fontWeight: '600',
+                  fontFamily: TYPOGRAPHY.bodySemibold,
+                }}
+              >
+                {item || 'None'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
 }
-export function SwitchRow({ label, value, onChange, description }: { label: string; value: boolean; onChange: (value: boolean) => void; description?: string }) {
+export function SwitchRow({
+  label,
+  value,
+  onChange,
+  description,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  description?: string;
+}) {
   const t = useThemeTokens();
-  return <Pressable onPress={() => onChange(!value)} accessibilityRole="switch" accessibilityLabel={label} accessibilityHint={description} accessibilityState={{ checked: value }} style={[s.switchRow, { borderBottomColor: t.border, minHeight: 44, paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 16 : 11 }]}><View style={{ flex: 1 }}><Text allowFontScaling style={{ color: t.text, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold }}>{label}</Text>{description ? <Text allowFontScaling style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 3 }}>{description}</Text> : null}</View><View accessible={false} style={[s.track, { backgroundColor: value ? t.accent : t.surfaceHighest }]}><View style={[s.knob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} /></View></Pressable>;
+  return (
+    <Pressable
+      onPress={() => onChange(!value)}
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityHint={description}
+      accessibilityState={{ checked: value }}
+      style={[
+        s.switchRow,
+        {
+          borderBottomColor: t.border,
+          minHeight: 44,
+          paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 16 : 11,
+        },
+      ]}
+    >
+      <View style={{ flex: 1 }}>
+        <Text
+          allowFontScaling
+          style={{ color: t.text, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold }}
+        >
+          {label}
+        </Text>
+        {description ? (
+          <Text
+            allowFontScaling
+            style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 3 }}
+          >
+            {description}
+          </Text>
+        ) : null}
+      </View>
+      <View
+        accessible={false}
+        style={[s.track, { backgroundColor: value ? t.accent : t.surfaceHighest }]}
+      >
+        <View style={[s.knob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+      </View>
+    </Pressable>
+  );
 }
-export function Metric({ label, value, detail }: { label: string; value: string; detail?: string }) {
+export function Metric({
+  label,
+  value,
+  detail,
+}: {
+  label: string;
+  value: string;
+  detail?: string;
+}) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
-  return <View accessible accessibilityRole="text" accessibilityLabel={[label, value, detail].filter(Boolean).join(': ')} style={[s.metric, { backgroundColor: t.surfaceRaised, borderColor: t.border, padding: t.density === 'compact' ? 9 : t.density === 'spacious' ? 15 : 12 }]}><Text allowFontScaling style={[s.metricValue, { color: t.text, fontSize: 20 * scale, fontFamily: TYPOGRAPHY.displayExtraBold }]}>{value}</Text><Text allowFontScaling style={{ color: t.muted, fontSize: 10 * scale, fontWeight: '700', fontFamily: TYPOGRAPHY.bodyBold }}>{label}</Text>{detail ? <Text allowFontScaling style={{ color: t.muted, fontSize: 10 * scale }}>{detail}</Text> : null}</View>;
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={[label, value, detail].filter(Boolean).join(': ')}
+      style={[
+        s.metric,
+        {
+          backgroundColor: t.surfaceRaised,
+          borderColor: t.border,
+          padding: t.density === 'compact' ? 9 : t.density === 'spacious' ? 15 : 12,
+        },
+      ]}
+    >
+      <Text
+        allowFontScaling
+        style={[
+          s.metricValue,
+          { color: t.text, fontSize: 20 * scale, fontFamily: TYPOGRAPHY.displayExtraBold },
+        ]}
+      >
+        {value}
+      </Text>
+      <Text
+        allowFontScaling
+        style={{
+          color: t.muted,
+          fontSize: 10 * scale,
+          fontWeight: '700',
+          fontFamily: TYPOGRAPHY.bodyBold,
+        }}
+      >
+        {label}
+      </Text>
+      {detail ? (
+        <Text allowFontScaling style={{ color: t.muted, fontSize: 10 * scale }}>
+          {detail}
+        </Text>
+      ) : null}
+    </View>
+  );
 }
 export function EmptyState({ text }: { text: string }) {
   const t = useThemeTokens();
-  return <View accessible accessibilityRole="text" accessibilityLabel={text} style={[s.empty, { borderColor: t.border, padding: t.density === 'compact' ? 16 : t.density === 'spacious' ? 28 : 22 }]}><Text allowFontScaling style={{ color: t.muted, textAlign: 'center', lineHeight: 20, fontFamily: TYPOGRAPHY.body }}>{text}</Text></View>;
+  return (
+    <View
+      accessible
+      accessibilityRole="text"
+      accessibilityLabel={text}
+      style={[
+        s.empty,
+        {
+          borderColor: t.border,
+          padding: t.density === 'compact' ? 16 : t.density === 'spacious' ? 28 : 22,
+        },
+      ]}
+    >
+      <Text
+        allowFontScaling
+        style={{ color: t.muted, textAlign: 'center', lineHeight: 20, fontFamily: TYPOGRAPHY.body }}
+      >
+        {text}
+      </Text>
+    </View>
+  );
 }
-export function RecordRow({ title, subtitle, right, onPress, children }: PropsWithChildren<{ title: string; subtitle?: string; right?: ReactNode; onPress?: () => void }>) {
+export function RecordRow({
+  title,
+  subtitle,
+  right,
+  onPress,
+  children,
+}: PropsWithChildren<{
+  title: string;
+  subtitle?: string;
+  right?: ReactNode;
+  onPress?: () => void;
+}>) {
   const t = useThemeTokens();
-  const inner = <View style={s.recordInner}><View style={{ flex: 1, minWidth: 0 }}><Text allowFontScaling style={{ color: t.text, fontSize: 14, fontWeight: '700', fontFamily: TYPOGRAPHY.bodyBold }}>{title}</Text>{subtitle ? <Text allowFontScaling style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 4 }}>{subtitle}</Text> : null}{children}</View>{right}</View>;
-  const style = [s.record, { borderBottomColor: t.border, minHeight: 44, paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 15 : 10 }];
-  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title} onPress={onPress} style={style}>{inner}</Pressable> : <View style={style}>{inner}</View>;
+  const inner = (
+    <View style={s.recordInner}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text
+          allowFontScaling
+          style={{
+            color: t.text,
+            fontSize: 14,
+            fontWeight: '700',
+            fontFamily: TYPOGRAPHY.bodyBold,
+          }}
+        >
+          {title}
+        </Text>
+        {subtitle ? (
+          <Text
+            allowFontScaling
+            style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 4 }}
+          >
+            {subtitle}
+          </Text>
+        ) : null}
+        {children}
+      </View>
+      {right}
+    </View>
+  );
+  const style = [
+    s.record,
+    {
+      borderBottomColor: t.border,
+      minHeight: 44,
+      paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 15 : 10,
+    },
+  ];
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
+      onPress={onPress}
+      style={style}
+    >
+      {inner}
+    </Pressable>
+  ) : (
+    <View style={style}>{inner}</View>
+  );
 }
-export function Sheet({ visible, title, onClose, onSave, children, saveLabel = 'Save' }: PropsWithChildren<{ visible: boolean; title: string; onClose: () => void; onSave?: () => void; saveLabel?: string }>) {
+export function Sheet({
+  visible,
+  title,
+  onClose,
+  onSave,
+  children,
+  saveLabel = 'Save',
+}: PropsWithChildren<{
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  onSave?: () => void;
+  saveLabel?: string;
+}>) {
   const t = useThemeTokens();
   useEffect(() => {
     if (!visible || Platform.OS !== 'web') return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); onClose(); }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [visible, onClose]);
 
-  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}><View style={s.backdrop}><View accessibilityViewIsModal accessibilityLabel={title} style={[s.sheet, { backgroundColor: t.surface, borderColor: t.border }]}><View style={[s.sheetHeader, { borderBottomColor: t.border }]}><Text accessibilityRole="header" allowFontScaling style={[s.sheetTitle, { color: t.text, fontFamily: TYPOGRAPHY.heading }]}>{title}</Text><TextButton label="Close" onPress={onClose} /></View><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheetBody}>{children}</ScrollView>{onSave ? <View style={[s.footer, { borderTopColor: t.border }]}><ActionButton label="Cancel" variant="secondary" onPress={onClose} /><ActionButton label={saveLabel} onPress={onSave} /></View> : null}</View></View></Modal>;
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={s.backdrop}>
+        <View
+          accessibilityViewIsModal
+          accessibilityLabel={title}
+          style={[s.sheet, { backgroundColor: t.surface, borderColor: t.border }]}
+        >
+          <View style={[s.sheetHeader, { borderBottomColor: t.border }]}>
+            <Text
+              accessibilityRole="header"
+              allowFontScaling
+              style={[s.sheetTitle, { color: t.text, fontFamily: TYPOGRAPHY.heading }]}
+            >
+              {title}
+            </Text>
+            <TextButton label="Close" onPress={onClose} />
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.sheetBody}>
+            {children}
+          </ScrollView>
+          {onSave ? (
+            <View style={[s.footer, { borderTopColor: t.border }]}>
+              <ActionButton label="Cancel" variant="secondary" onPress={onClose} />
+              <ActionButton label={saveLabel} onPress={onSave} />
+            </View>
+          ) : null}
+        </View>
+      </View>
+    </Modal>
+  );
 }
 const s = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 12 }, header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 }, title: { fontSize: 15, fontWeight: '800', flex: 1 }, button: { borderWidth: 1, minHeight: 44, paddingHorizontal: 13, borderRadius: 11, justifyContent: 'center', alignItems: 'center', alignSelf: 'flex-start' }, buttonText: { fontSize: 12, fontWeight: '700' }, textButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }, field: { gap: 7, width: '100%' }, label: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }, input: { borderWidth: 1, borderRadius: 11, minHeight: 44, paddingHorizontal: 12, paddingVertical: 9, fontSize: 14 }, multiline: { minHeight: 94, textAlignVertical: 'top' }, wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 }, chip: { borderWidth: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 11, borderRadius: 30 }, switchRow: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingVertical: 11, borderBottomWidth: StyleSheet.hairlineWidth }, track: { width: 44, height: 25, borderRadius: 14, padding: 3, justifyContent: 'center' }, knob: { width: 19, height: 19, borderRadius: 10, backgroundColor: '#fff' }, metric: { minWidth: 95, flexGrow: 1, borderWidth: 1, borderRadius: 13, padding: 12, gap: 4 }, metricValue: { fontSize: 20, fontWeight: '800' }, empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 12, padding: 22 }, record: { minHeight: 44, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth }, recordInner: { flexDirection: 'row', alignItems: 'center', gap: 12 }, backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' }, sheet: { maxHeight: '93%', minHeight: '55%', borderWidth: 1, borderTopLeftRadius: 22, borderTopRightRadius: 22 }, sheetHeader: { padding: 17, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1 }, sheetTitle: { fontSize: 18, fontWeight: '800', flex: 1 }, sheetBody: { padding: 17, gap: 14 }, footer: { padding: 14, borderTopWidth: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 9 },
+  panel: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 12 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  title: { fontSize: 15, fontWeight: '800', flex: 1 },
+  button: {
+    borderWidth: 1,
+    minHeight: 44,
+    paddingHorizontal: 13,
+    borderRadius: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+  },
+  buttonText: { fontSize: 12, fontWeight: '700' },
+  textButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+  field: { gap: 7, width: '100%' },
+  label: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 11,
+    minHeight: 44,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    fontSize: 14,
+  },
+  multiline: { minHeight: 94, textAlignVertical: 'top' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  chip: {
+    borderWidth: 1,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 11,
+    borderRadius: 30,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 16,
+    paddingVertical: 11,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  track: { width: 44, height: 25, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  knob: { width: 19, height: 19, borderRadius: 10, backgroundColor: '#fff' },
+  metric: { minWidth: 95, flexGrow: 1, borderWidth: 1, borderRadius: 13, padding: 12, gap: 4 },
+  metricValue: { fontSize: 20, fontWeight: '800' },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 12, padding: 22 },
+  record: { minHeight: 44, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  recordInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '93%',
+    minHeight: '55%',
+    borderWidth: 1,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+  },
+  sheetHeader: {
+    padding: 17,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+  },
+  sheetTitle: { fontSize: 18, fontWeight: '800', flex: 1 },
+  sheetBody: { padding: 17, gap: 14 },
+  footer: {
+    padding: 14,
+    borderTopWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 9,
+  },
 });

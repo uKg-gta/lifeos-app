@@ -1,7 +1,10 @@
 import type { Workspace } from './types';
 import { addDays, dayKey } from './date-utils';
 
-export interface RolloverResult { workspace: Workspace; changed: boolean }
+export interface RolloverResult {
+  workspace: Workspace;
+  changed: boolean;
+}
 
 /** Refreshes legacy date fields while retaining overdue records on native. */
 export function rolloverWorkspace(source: Workspace, now = new Date()): RolloverResult {
@@ -16,17 +19,38 @@ export function rolloverWorkspace(source: Workspace, now = new Date()): Rollover
     }
   }
   for (const session of workspace.sessions) {
-    if (session.date === 'Today') { session.date = ''; changed = true; }
+    if (session.date === 'Today') {
+      session.date = '';
+      changed = true;
+    }
   }
   const firstExam = workspace.exams[0]?.name;
   if (firstExam) {
-    for (const topic of workspace.syllabus) if (topic.exam === undefined) { topic.exam = firstExam; changed = true; }
-    for (const session of workspace.sessions) if (session.exam === undefined) { session.exam = firstExam; changed = true; }
+    for (const topic of workspace.syllabus)
+      if (topic.exam === undefined) {
+        topic.exam = firstExam;
+        changed = true;
+      }
+    for (const session of workspace.sessions)
+      if (session.exam === undefined) {
+        session.exam = firstExam;
+        changed = true;
+      }
   }
   for (const task of workspace.tasks) {
     if (!task.due) continue;
-    const nextDate = task.due < today ? 'none' : task.due === today ? 'today' : task.due === tomorrow ? 'tomorrow' : 'later';
-    if (task.date !== nextDate) { task.date = nextDate; changed = true; }
+    const nextDate =
+      task.due < today
+        ? 'none'
+        : task.due === today
+          ? 'today'
+          : task.due === tomorrow
+            ? 'tomorrow'
+            : 'later';
+    if (task.date !== nextDate) {
+      task.date = nextDate;
+      changed = true;
+    }
   }
   return { workspace, changed };
 }
