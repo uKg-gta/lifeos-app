@@ -5,6 +5,7 @@ import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
   ChoiceField,
+  DatePickerField,
   EmptyState,
   Field,
   Metric,
@@ -215,12 +216,7 @@ export default function TasksScreen() {
           onChange={(value) => setDateMode(value as TaskDate)}
         />
         {dateMode === 'later' ? (
-          <Field
-            label="Due date (YYYY-MM-DD)"
-            value={due}
-            onChangeText={setDue}
-            placeholder="2026-12-10"
-          />
+          <DatePickerField label="Due date" value={due} onChange={setDue} />
         ) : null}
         <ChoiceField
           label="Priority"
