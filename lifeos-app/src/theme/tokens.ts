@@ -83,11 +83,13 @@ export function resolveTheme(theme: ThemePreference, systemScheme: 'dark' | 'lig
 }
 
 export const TYPOGRAPHY = {
-  display: 'PlusJakartaSans_700Bold',
-  heading: 'PlusJakartaSans_700Bold',
-  body: 'Inter_400Regular',
-  bodyMedium: 'Inter_500Medium',
-  bodySemibold: 'Inter_600SemiBold',
+  display: 'PlusJakartaSans_800ExtraBold',
+  heading: 'PlusJakartaSans_800ExtraBold',
+  body: 'PlusJakartaSans_400Regular',
+  bodyMedium: 'PlusJakartaSans_500Medium',
+  bodySemibold: 'PlusJakartaSans_600SemiBold',
+  bodyBold: 'PlusJakartaSans_700Bold',
+  displayExtraBold: 'PlusJakartaSans_800ExtraBold',
 };
 
 export const RADII = { small: 10, medium: 14, large: 18, pill: 999 } as const;
