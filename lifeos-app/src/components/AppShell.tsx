@@ -15,6 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLifeOSStore } from '../store/lifeos-store';
 import { useThemeTokens } from '../theme/use-theme';
+import { TYPOGRAPHY } from '../theme/tokens';
 import { searchWorkspace } from '../core/search';
 import { toggledTheme } from '../core/profile-utils';
 import { SyncIndicator } from './SyncIndicator';
@@ -210,8 +211,8 @@ export function AppShell() {
               <Text accessibilityRole="header" style={[styles.sheetTitle, { color: theme.text }]}>Quick add</Text>
               <Pressable accessibilityRole="button" accessibilityLabel="Close quick add" onPress={() => setQuickAddOpen(false)} style={styles.searchClose}><Feather name="x" size={20} color={theme.muted} /></Pressable>
             </View>
-            <Text style={{ color: theme.muted, fontSize: 12 }}>Choose what you want to add.</Text>
-            {QUICK_ADD_ITEMS.map((item) => <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={`Add ${item.label}`} onPress={() => openQuickAdd(item.route, item.type)} style={[styles.quickAddItem, { borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}><Text style={{ color: theme.text, fontWeight: '600' }}>{item.label}</Text><Feather name="arrow-right" size={16} color={theme.accent} /></Pressable>)}
+            <Text style={{ color: theme.muted, fontSize: 12, fontFamily: TYPOGRAPHY.body }}>Choose what you want to add.</Text>
+            {QUICK_ADD_ITEMS.map((item) => <Pressable key={item.type} accessibilityRole="button" accessibilityLabel={`Add ${item.label}`} onPress={() => openQuickAdd(item.route, item.type)} style={[styles.quickAddItem, { borderColor: theme.border, backgroundColor: theme.surfaceRaised }]}><Text style={{ color: theme.text, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold }}>{item.label}</Text><Feather name="arrow-right" size={16} color={theme.accent} /></Pressable>)}
           </Pressable>
         </Pressable>
       </Modal>
@@ -227,7 +228,7 @@ function NavItem({ label, icon, active, onPress, collapsed }: {
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: active }} onPress={onPress}
       style={({ pressed }) => [styles.navItem, { justifyContent: collapsed ? 'center' : 'flex-start', backgroundColor: active ? theme.accentSoft : pressed ? theme.surfaceRaised : 'transparent' }]}>
       <Feather name={icon} size={18} color={active ? theme.accent : theme.muted} />
-      {!collapsed ? <Text style={[styles.navLabel, { color: active ? theme.text : theme.muted, fontFamily: active ? 'Inter_600SemiBold' : 'Inter_500Medium' }]}>{label}</Text> : null}
+      {!collapsed ? <Text style={[styles.navLabel, { color: active ? theme.text : theme.muted, fontFamily: active ? TYPOGRAPHY.bodySemibold : TYPOGRAPHY.bodyMedium }]}>{label}</Text> : null}
     </Pressable>
   );
 }
@@ -252,9 +253,9 @@ const styles = StyleSheet.create({
   compactTopbarActions: { gap: 4 },
   searchButton: { width: 44, height: 44, borderWidth: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   logo: { height: 36, width: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
-  logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: 'PlusJakartaSans_700Bold' },
+  logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: TYPOGRAPHY.heading },
   brandName: { fontSize: 16, lineHeight: 20, fontFamily: 'PlusJakartaSans_700Bold' },
-  brandSub: { fontSize: 9, letterSpacing: 1.1, fontFamily: 'Inter_600SemiBold' },
+  brandSub: { fontSize: 9, letterSpacing: 1.1, fontFamily: TYPOGRAPHY.bodySemibold },
   body: { flex: 1, flexDirection: 'row', minHeight: 0 },
   sidebar: { borderRightWidth: StyleSheet.hairlineWidth, padding: 10 },
   navList: { gap: 4, paddingBottom: 18 },
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
   content: { flex: 1, minWidth: 0 },
   bottomBar: { height: 64, borderTopWidth: StyleSheet.hairlineWidth, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingBottom: 4 },
   phoneItem: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  phoneLabel: { fontSize: 10, fontFamily: 'Inter_500Medium' },
+  phoneLabel: { fontSize: 10, fontFamily: TYPOGRAPHY.bodyMedium },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
   searchBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', alignItems: 'center', justifyContent: 'flex-start', paddingHorizontal: 16, paddingTop: 74 },
   searchPanel: { width: '100%', maxWidth: 560, maxHeight: '78%', borderWidth: 1, borderRadius: 20, padding: 18, gap: 10 },
@@ -276,7 +277,7 @@ const styles = StyleSheet.create({
   searchHint: { fontSize: 11 },
   searchResults: { flexGrow: 0 },
   searchResult: { minHeight: 53, paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  searchResultTitle: { fontSize: 14, fontWeight: '600' },
+  searchResultTitle: { fontSize: 14, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold },
   searchResultType: { fontSize: 11 },
   searchEmpty: { paddingVertical: 20, textAlign: 'center', fontSize: 13 },
   moreSheet: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, padding: 20, paddingBottom: 34, gap: 18 },
