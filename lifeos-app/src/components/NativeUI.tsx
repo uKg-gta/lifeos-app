@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
   Modal,
@@ -273,6 +273,107 @@ export function ChoiceField({
     </View>
   );
 }
+export function DatePickerField({
+  label,
+  value,
+  onChange,
+  optional = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  optional?: boolean;
+}) {
+  const t = useThemeTokens();
+  const [visible, setVisible] = useState(false);
+  const [month, setMonth] = useState(() => {
+    const parsed = value ? new Date(`${value}T12:00:00`) : new Date();
+    return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  });
+  const selected = value ? new Date(`${value}T12:00:00`) : null;
+  const year = month.getFullYear();
+  const monthIndex = month.getMonth();
+  const firstWeekday = (new Date(year, monthIndex, 1).getDay() + 6) % 7;
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const cells = [...Array(firstWeekday).fill(0), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  const dateLabel = value
+    ? new Date(`${value}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })
+    : optional ? 'No date selected' : 'Select a date';
+  const formatDate = (day: number) =>
+    `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  const moveMonth = (offset: number) =>
+    setMonth(new Date(year, monthIndex + offset, 1));
+  return (
+    <View style={s.field}>
+      {label ? <Text allowFontScaling style={[s.label, { color: t.muted }]}>{label}</Text> : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Opens a calendar date picker"
+        onPress={() => {
+          const parsed = value ? new Date(`${value}T12:00:00`) : new Date();
+          setMonth(Number.isNaN(parsed.getTime()) ? new Date() : parsed);
+          setVisible(true);
+        }}
+        style={[s.input, { backgroundColor: t.surfaceRaised, borderColor: t.border, justifyContent: 'center' }]}
+      >
+        <Text allowFontScaling style={{ color: value ? t.text : t.muted, fontFamily: TYPOGRAPHY.body }}>
+          {dateLabel}
+        </Text>
+      </Pressable>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={() => setVisible(false)}>
+        <Pressable style={s.backdrop} onPress={() => setVisible(false)}>
+          <Pressable
+            onPress={() => undefined}
+            style={{ margin: 20, padding: 16, borderRadius: 18, borderWidth: 1, borderColor: t.border, backgroundColor: t.surface, gap: 16 }}
+          >
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Previous month" onPress={() => moveMonth(-1)} style={s.button}>
+                <Text style={{ color: t.text }}>‹</Text>
+              </Pressable>
+              <Text accessibilityRole="header" style={{ color: t.text, fontFamily: TYPOGRAPHY.heading, fontSize: 16 }}>
+                {month.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
+              </Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Next month" onPress={() => moveMonth(1)} style={s.button}>
+                <Text style={{ color: t.text }}>›</Text>
+              </Pressable>
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, index) => (
+                <Text key={index} style={{ flex: 1, textAlign: 'center', color: t.muted, fontFamily: TYPOGRAPHY.bodySemibold }}>{day}</Text>
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {cells.map((day, index) => {
+                const active = day > 0 && value === formatDate(day);
+                return (
+                  <View key={index} style={{ width: '14.2857%', padding: 2 }}>
+                    {day > 0 ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${month.toLocaleDateString(undefined, { month: 'long' })} ${day}, ${year}`}
+                        accessibilityState={{ selected: active }}
+                        onPress={() => { onChange(formatDate(day)); setVisible(false); }}
+                        style={{ height: 40, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: active ? t.accent : t.surfaceRaised }}
+                      >
+                        <Text style={{ color: active ? '#fff' : t.text, fontFamily: TYPOGRAPHY.bodyMedium }}>{day}</Text>
+                      </Pressable>
+                    ) : <View style={{ height: 40 }} />}
+                  </View>
+                );
+              })}
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              {optional ? <Pressable onPress={() => { onChange(''); setVisible(false); }} style={s.button}><Text style={{ color: t.muted }}>Clear date</Text></Pressable> : <View />}
+              <Pressable onPress={() => setVisible(false)} style={s.button}><Text style={{ color: t.accent }}>Cancel</Text></Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
 export function SwitchRow({
   label,
   value,
