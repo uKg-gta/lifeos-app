@@ -6,6 +6,7 @@ import {
   ActionButton,
   BodyText,
   ChoiceField,
+  DatePickerField,
   EmptyState,
   Field,
   Metric,
@@ -528,7 +529,7 @@ export default function FinanceScreen() {
               options={transactionCategories}
               onChange={(v) => setCategory(String(v))}
             />
-            <Field label="Date (YYYY-MM-DD)" value={date} onChangeText={setDate} />
+            <DatePickerField label="Date" value={date} onChange={setDate} />
           </>
         ) : null}
         {kind === 'budget' ? (
@@ -596,7 +597,7 @@ export default function FinanceScreen() {
               onChangeText={setCurrentValue}
               keyboardType="decimal-pad"
             />
-            <Field label="Date (optional)" value={date} onChangeText={setDate} />
+            <DatePickerField label="Date (optional)" value={date} onChange={setDate} optional />
           </>
         ) : null}
         {kind === 'liability' ? (
