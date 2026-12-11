@@ -620,8 +620,8 @@ const styles = StyleSheet.create({
   topbarActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   compactTopbarActions: { gap: 4 },
   searchButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     borderWidth: 1,
     borderRadius: 999,
     alignItems: 'center',
