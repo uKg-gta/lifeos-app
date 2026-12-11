@@ -187,7 +187,7 @@ export default function FocusScreen() {
       subtitle="Countdown or stopwatch, with optional exam and activity details."
       right={<ActionButton label="+ Log session" variant="secondary" onPress={openManualLog} />}
     >
-      <Panel title="Focus timer">
+      <Panel tinted title="Focus timer">
         <ChoiceField
           value={timer.mode}
           options={['countdown', 'stopwatch']}
@@ -210,7 +210,15 @@ export default function FocusScreen() {
           </>
         ) : null}
         <View style={{ alignItems: 'center', paddingVertical: 26, gap: 7 }}>
-          <Text style={{ color: theme.text, fontSize: 58, fontWeight: '800', letterSpacing: -2 }}>
+          <Text
+            style={{
+              color: theme.text,
+              fontSize: 54,
+              fontWeight: '700',
+              letterSpacing: -1.5,
+              fontVariant: ['tabular-nums'],
+            }}
+          >
             {formatClockSeconds(seconds)}
           </Text>
           <BodyText
