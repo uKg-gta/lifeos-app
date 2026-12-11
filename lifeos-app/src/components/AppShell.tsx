@@ -58,6 +58,16 @@ export function AppShell() {
   const sidebarCollapsed = useLifeOSStore((state) => state.preferences.sidebarCollapsed);
   const searchResults = searchWorkspace(workspace, searchQuery);
   const hiddenModules = useLifeOSStore((state) => state.preferences.hiddenModules);
+  const toast = useLifeOSStore((state) => state.toast);
+  const clearToast = useLifeOSStore((state) => state.clearToast);
+
+  useEffect(() => {
+    if (!toast) return undefined;
+    const handle = setTimeout(() => {
+      clearToast();
+    }, 5500);
+    return () => clearTimeout(handle);
+  }, [toast, clearToast]);
   const visibleItems = NAV_ITEMS.filter((item) => !hiddenModules.includes(item.path.slice(1)));
   const active = visibleItems.find((item) => pathname.endsWith(item.path))?.path ?? '/home';
 
@@ -452,6 +462,48 @@ export function AppShell() {
           </Pressable>
         </Pressable>
       </Modal>
+      {toast ? (
+        <View
+          accessibilityLiveRegion="polite"
+          style={[
+            styles.toastBar,
+            {
+              backgroundColor: theme.surfaceRaised,
+              borderColor: theme.borderStrong,
+              bottom: isWide ? 20 : 76,
+            },
+          ]}
+        >
+          <Text numberOfLines={2} style={[styles.toastText, { color: theme.text }]}>
+            {toast.message}
+          </Text>
+          {toast.onUndo ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Undo"
+              onPress={() => {
+                const action = toast.onUndo;
+                clearToast();
+                action?.();
+              }}
+              style={[
+                styles.toastUndoBtn,
+                { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+              ]}
+            >
+              <Text style={[styles.toastUndoText, { color: theme.accent }]}>Undo</Text>
+            </Pressable>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Dismiss notification"
+            onPress={clearToast}
+            style={styles.toastCloseBtn}
+          >
+            <Feather name="x" size={16} color={theme.muted} />
+          </Pressable>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -614,6 +666,44 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     gap: 10,
+  },
+  toastBar: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    maxWidth: 480,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    zIndex: 100,
+  },
+  toastText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: TYPOGRAPHY.bodyMedium,
+  },
+  toastUndoBtn: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  toastUndoText: {
+    fontSize: 12,
+    fontFamily: TYPOGRAPHY.bodyBold,
+  },
+  toastCloseBtn: {
+    minHeight: 36,
+    minWidth: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   quickAddItem: {
     minHeight: 48,

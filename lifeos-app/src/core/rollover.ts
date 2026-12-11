@@ -6,11 +6,12 @@ export interface RolloverResult {
   changed: boolean;
 }
 
-/** Refreshes legacy date fields while retaining overdue records on native. */
+/** Refreshes legacy date fields and removes tasks overdue by more than 3 days (matching LifeOS web). */
 export function rolloverWorkspace(source: Workspace, now = new Date()): RolloverResult {
   const workspace = JSON.parse(JSON.stringify(source)) as Workspace;
   const today = dayKey(now);
   const tomorrow = dayKey(addDays(1, now));
+  const expiryCutoff = dayKey(addDays(-3, now));
   let changed = false;
   for (const task of workspace.tasks) {
     if (!task.due && (task.date === 'today' || task.date === 'tomorrow')) {
@@ -37,6 +38,9 @@ export function rolloverWorkspace(source: Workspace, now = new Date()): Rollover
         changed = true;
       }
   }
+  const before = workspace.tasks.length;
+  workspace.tasks = workspace.tasks.filter((task) => !(task.due && task.due < expiryCutoff));
+  if (workspace.tasks.length !== before) changed = true;
   for (const task of workspace.tasks) {
     if (!task.due) continue;
     const nextDate =

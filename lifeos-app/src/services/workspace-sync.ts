@@ -282,6 +282,36 @@ export class WorkspaceSyncService {
     }
   }
 
+  async reloadFromCloud(): Promise<boolean> {
+    if (!this.user || !this.online || this.disposed) return false;
+    const userId = this.user.id;
+    const activationEpoch = this.activationEpoch;
+    if (this.debounceHandle) {
+      clearTimeout(this.debounceHandle);
+      this.debounceHandle = null;
+    }
+    useLifeOSStore.getState().setSync('syncing', 'Reloading workspace from cloud…');
+    try {
+      const remote = await this.fetchRemote(userId);
+      if (!this.isCurrentActivation(userId, activationEpoch)) return false;
+      if (!remote) {
+        useLifeOSStore
+          .getState()
+          .setSync('error', 'The cloud workspace row is missing. The local copy was preserved.');
+        return false;
+      }
+      this.dirty = false;
+      this.applyRemoteRow(remote, userId, activationEpoch);
+      return true;
+    } catch (error) {
+      if (!this.isCurrentActivation(userId, activationEpoch)) return false;
+      useLifeOSStore
+        .getState()
+        .setSync('error', error instanceof Error ? error.message : 'Could not reload from cloud.');
+      return false;
+    }
+  }
+
   async flushCloud(): Promise<boolean> {
     if (this.debounceHandle) {
       clearTimeout(this.debounceHandle);
