@@ -92,10 +92,17 @@ export default function LibraryScreen() {
       {
         text: 'Delete',
         style: 'destructive',
-        onPress: () =>
+        onPress: () => {
+          const snapshot = JSON.parse(JSON.stringify(item)) as Resource;
           void workspaceSync.updateWorkspace((w) => {
-            w.resources = w.resources.filter((x) => x.id !== item.id);
-          }),
+            w.resources = w.resources.filter((x) => x.id !== snapshot.id);
+          });
+          useLifeOSStore.getState().showToast(`Removed “${snapshot.title}”.`, () => {
+            void workspaceSync.updateWorkspace((w) => {
+              if (!w.resources.some((x) => x.id === snapshot.id)) w.resources.push(snapshot);
+            });
+          });
+        },
       },
     ]);
 

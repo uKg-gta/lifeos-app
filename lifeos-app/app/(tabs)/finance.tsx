@@ -255,26 +255,40 @@ export default function FinanceScreen() {
     }
     setOpen(false);
   };
-  const deleteEntry = (entryKind: EntryKind, item: EditableEntry) =>
-    Alert.alert('Delete record', 'Remove this entry from Finance?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void workspaceSync.updateWorkspace((w) => {
-            if (entryKind === 'transaction')
-              w.transactions = w.transactions.filter((x) => x.id !== (item as Transaction).id);
-            else if (entryKind === 'budget')
-              w.budgets = w.budgets.filter((x) => x.name !== (item as Budget).name);
-            else if (entryKind === 'asset')
-              w.assets = w.assets.filter((x) => x.id !== (item as Asset).id);
-            else if (entryKind === 'investment')
-              w.investments = w.investments.filter((x) => x.id !== (item as Investment).id);
-            else w.liabilities = w.liabilities.filter((x) => x.id !== (item as Liability).id);
-          }),
-      },
-    ]);
+  const deleteEntry = (entryKind: EntryKind, item: EditableEntry) => {
+    const snapshot = JSON.parse(JSON.stringify(item)) as EditableEntry;
+    void workspaceSync.updateWorkspace((w) => {
+      if (entryKind === 'transaction')
+        w.transactions = w.transactions.filter((x) => x.id !== (snapshot as Transaction).id);
+      else if (entryKind === 'budget')
+        w.budgets = w.budgets.filter((x) => x.name !== (snapshot as Budget).name);
+      else if (entryKind === 'asset')
+        w.assets = w.assets.filter((x) => x.id !== (snapshot as Asset).id);
+      else if (entryKind === 'investment')
+        w.investments = w.investments.filter((x) => x.id !== (snapshot as Investment).id);
+      else w.liabilities = w.liabilities.filter((x) => x.id !== (snapshot as Liability).id);
+    });
+    useLifeOSStore.getState().showToast(`Removed ${entryKind} entry.`, () => {
+      void workspaceSync.updateWorkspace((w) => {
+        if (entryKind === 'transaction') {
+          const rec = snapshot as Transaction;
+          if (!w.transactions.some((x) => x.id === rec.id)) w.transactions.unshift(rec);
+        } else if (entryKind === 'budget') {
+          const rec = snapshot as Budget;
+          if (!w.budgets.some((x) => x.name === rec.name)) w.budgets.push(rec);
+        } else if (entryKind === 'asset') {
+          const rec = snapshot as Asset;
+          if (!w.assets.some((x) => x.id === rec.id)) w.assets.push(rec);
+        } else if (entryKind === 'investment') {
+          const rec = snapshot as Investment;
+          if (!w.investments.some((x) => x.id === rec.id)) w.investments.push(rec);
+        } else {
+          const rec = snapshot as Liability;
+          if (!w.liabilities.some((x) => x.id === rec.id)) w.liabilities.push(rec);
+        }
+      });
+    });
+  };
   const budgetSpent = (budget: Budget) =>
     budgetUsage(workspace.transactions, budget, today, resetDay);
 

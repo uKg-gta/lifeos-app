@@ -176,10 +176,28 @@ export default function StudyScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
+            const removedExam = JSON.parse(JSON.stringify(selectedExam)) as typeof selectedExam;
+            const removedTopics = JSON.parse(
+              JSON.stringify(workspace.syllabus.filter((x) => x.exam === selectedExam.name)),
+            ) as SyllabusItem[];
+            const removedSessions = JSON.parse(
+              JSON.stringify(workspace.sessions.filter((x) => x.exam === selectedExam.name)),
+            ) as StudySession[];
             void workspaceSync.updateWorkspace((w) => {
-              w.exams = w.exams.filter((x) => x.name !== selectedExam.name);
-              w.syllabus = w.syllabus.filter((x) => x.exam !== selectedExam.name);
-              w.sessions = w.sessions.filter((x) => x.exam !== selectedExam.name);
+              w.exams = w.exams.filter((x) => x.name !== removedExam.name);
+              w.syllabus = w.syllabus.filter((x) => x.exam !== removedExam.name);
+              w.sessions = w.sessions.filter((x) => x.exam !== removedExam.name);
+            });
+            useLifeOSStore.getState().showToast(`Deleted exam “${removedExam.name}”.`, () => {
+              void workspaceSync.updateWorkspace((w) => {
+                if (!w.exams.some((x) => x.name === removedExam.name)) w.exams.push(removedExam);
+                for (const t of removedTopics) {
+                  if (!w.syllabus.some((x) => x.id === t.id)) w.syllabus.push(t);
+                }
+                for (const s of removedSessions) {
+                  if (!w.sessions.some((x) => x.id === s.id)) w.sessions.push(s);
+                }
+              });
             });
             setExamName('');
             setSubjectName('');
@@ -249,18 +267,17 @@ export default function StudyScreen() {
       const item = w.syllabus.find((x) => x.id === topic.id);
       if (item) item.revisions += 1;
     });
-  const deleteTopic = (topic: SyllabusItem) =>
-    Alert.alert('Delete topic', `Delete “${topic.topic}” from ${topic.subject}?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void workspaceSync.updateWorkspace((w) => {
-            w.syllabus = w.syllabus.filter((x) => x.id !== topic.id);
-          }),
-      },
-    ]);
+  const deleteTopic = (topic: SyllabusItem) => {
+    const snapshot = JSON.parse(JSON.stringify(topic)) as SyllabusItem;
+    void workspaceSync.updateWorkspace((w) => {
+      w.syllabus = w.syllabus.filter((x) => x.id !== snapshot.id);
+    });
+    useLifeOSStore.getState().showToast(`Deleted topic “${snapshot.topic}”.`, () => {
+      void workspaceSync.updateWorkspace((w) => {
+        if (!w.syllabus.some((x) => x.id === snapshot.id)) w.syllabus.push(snapshot);
+      });
+    });
+  };
   const saveSession = () => {
     const result = validateStudySessionInput(sessionMinutes, sessionDate);
     if (!result.ok) {
@@ -299,18 +316,17 @@ export default function StudyScreen() {
     return () => clearTimeout(handle);
   }, [params.quickAdd, router]);
 
-  const deleteSession = (session: StudySession) =>
-    Alert.alert('Delete study session', 'Remove this session from your study history?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void workspaceSync.updateWorkspace((w) => {
-            w.sessions = w.sessions.filter((x) => x.id !== session.id);
-          }),
-      },
-    ]);
+  const deleteSession = (session: StudySession) => {
+    const snapshot = JSON.parse(JSON.stringify(session)) as StudySession;
+    void workspaceSync.updateWorkspace((w) => {
+      w.sessions = w.sessions.filter((x) => x.id !== snapshot.id);
+    });
+    useLifeOSStore.getState().showToast('Deleted study session.', () => {
+      void workspaceSync.updateWorkspace((w) => {
+        if (!w.sessions.some((x) => x.id === snapshot.id)) w.sessions.unshift(snapshot);
+      });
+    });
+  };
   return (
     <ScreenSurface
       title="Study"
