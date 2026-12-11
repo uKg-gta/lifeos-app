@@ -5,9 +5,11 @@ import {
   ActionButton,
   BodyText,
   ChoiceField,
+  DatePickerField,
   Field,
   Metric,
   Panel,
+  Sheet,
 } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import { formatClockSeconds, formatMinutes } from '../../src/core/format-utils';
@@ -22,6 +24,7 @@ import {
   setFocusTimerPreset,
   startFocusTimer,
 } from '../../src/core/focus-utils';
+import { validateStudySessionInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import type { FocusTimer } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -38,7 +41,21 @@ export default function FocusScreen() {
   const [topic, setTopic] = useState('');
   const [customActivity, setCustomActivity] = useState('');
   const [durationInput, setDurationInput] = useState(String(Math.round(timer.duration / 60) || 25));
+  const [manualOpen, setManualOpen] = useState(false);
+  const [manualExam, setManualExam] = useState('');
+  const [manualSubject, setManualSubject] = useState('');
+  const [manualTopic, setManualTopic] = useState('');
+  const [manualActivity, setManualActivity] = useState('');
+  const [manualDate, setManualDate] = useState(dayKey());
+  const [manualMinutes, setManualMinutes] = useState('45');
   const finishing = useRef(false);
+  const manualSubjects = [
+    ...new Set(
+      workspace.syllabus
+        .filter((item) => item.exam === manualExam && item.subject)
+        .map((item) => item.subject),
+    ),
+  ].sort();
   const selectedSubjects = [
     ...new Set(
       workspace.syllabus
@@ -132,10 +149,43 @@ export default function FocusScreen() {
     if (timer.running && timer.mode === 'countdown' && seconds <= 0) finish(true);
   }, [seconds, timer.running, timer.mode, finish]);
 
+  const openManualLog = () => {
+    setManualExam(exam || workspace.exams[0]?.name || '');
+    setManualSubject(subject);
+    setManualTopic(topic);
+    setManualActivity(customActivity);
+    setManualDate(dayKey());
+    setManualMinutes('45');
+    setManualOpen(true);
+  };
+  const saveManualSession = () => {
+    const result = validateStudySessionInput(manualMinutes, manualDate);
+    if (!result.ok) {
+      Alert.alert('Check study session', result.error);
+      return;
+    }
+    const cleanActivity = manualActivity.trim();
+    void workspaceSync.updateWorkspace((w) => {
+      w.sessions.unshift({
+        id: createRecordId(),
+        exam: cleanActivity ? '' : manualExam,
+        subject: cleanActivity ? cleanActivity : manualSubject || 'General study',
+        topic: cleanActivity ? '' : manualTopic,
+        customActivity: cleanActivity,
+        date: result.value.date,
+        minutes: result.value.minutes,
+        type: 'Study',
+      });
+    });
+    setManualOpen(false);
+    useLifeOSStore.getState().showToast('Study session logged.');
+  };
+
   return (
     <ScreenSurface
       title="Focus"
       subtitle="Countdown or stopwatch, with optional exam and activity details."
+      right={<ActionButton label="+ Log session" variant="secondary" onPress={openManualLog} />}
     >
       <Panel title="Focus timer">
         <ChoiceField
@@ -272,6 +322,58 @@ export default function FocusScreen() {
           ))}
         <Metric label="Total recorded sessions" value={String(workspace.sessions.length)} />
       </Panel>
+      <Sheet
+        visible={manualOpen}
+        title="Log study session"
+        onClose={() => setManualOpen(false)}
+        onSave={saveManualSession}
+      >
+        <ChoiceField
+          label="Exam"
+          value={manualExam || 'None'}
+          options={['None', ...workspace.exams.map((item) => item.name)]}
+          onChange={(v) => {
+            setManualExam(String(v) === 'None' ? '' : String(v));
+            setManualSubject('');
+            setManualTopic('');
+          }}
+        />
+        <ChoiceField
+          label="Subject"
+          value={manualSubject || 'None'}
+          options={['None', ...manualSubjects]}
+          onChange={(v) => {
+            setManualSubject(String(v) === 'None' ? '' : String(v));
+            setManualTopic('');
+          }}
+        />
+        <ChoiceField
+          label="Topic"
+          value={manualTopic || 'None'}
+          options={[
+            'None',
+            ...workspace.syllabus
+              .filter(
+                (item) => item.exam === manualExam && item.subject === manualSubject && item.topic,
+              )
+              .map((item) => item.topic),
+          ]}
+          onChange={(v) => setManualTopic(String(v) === 'None' ? '' : String(v))}
+        />
+        <Field
+          label="Custom activity"
+          value={manualActivity}
+          onChangeText={setManualActivity}
+          placeholder="e.g. Reading a personal development book"
+        />
+        <DatePickerField label="Date" value={manualDate} onChange={setManualDate} />
+        <Field
+          label="Duration in minutes"
+          value={manualMinutes}
+          onChangeText={setManualMinutes}
+          keyboardType="numeric"
+        />
+      </Sheet>
     </ScreenSurface>
   );
 }

@@ -1,7 +1,9 @@
-import { View } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
+  ActionButton,
   BodyText,
   EmptyState,
   Metric,
@@ -10,7 +12,21 @@ import {
   TextButton,
 } from '../../src/components/NativeUI';
 import { dayKey, weekdayKey, fullDateLabel } from '../../src/core/date-utils';
-import { formatMinutes, formatRupees, priorityWeight } from '../../src/core/format-utils';
+import {
+  formatClockSeconds,
+  formatMinutes,
+  formatRupees,
+  priorityWeight,
+} from '../../src/core/format-utils';
+import {
+  buildFocusSession,
+  finishFocusTimer,
+  focusSessionSeconds,
+  focusTimerSeconds,
+  pauseFocusTimer,
+  startFocusTimer,
+} from '../../src/core/focus-utils';
+import { createRecordId } from '../../src/core/sync-core';
 import { formatDuration } from '../../src/core/study-utils';
 import { profileGreeting } from '../../src/core/profile-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
@@ -19,6 +35,7 @@ import { useThemeTokens } from '../../src/theme/use-theme';
 
 export default function HomeScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
+  const timer = useLifeOSStore((state) => state.workspace.timer);
   const preferences = useLifeOSStore((state) => state.preferences);
   const theme = useThemeTokens();
   const router = useRouter();
@@ -55,6 +72,58 @@ export default function HomeScreen() {
     .map(([key, value]) => `${key}: ${formatRupees(value)}`)
     .join(' · ');
   const greeting = profileGreeting(preferences.name);
+  const [timerNow, setTimerNow] = useState(0);
+  const finishingTimer = useRef(false);
+
+  useEffect(() => {
+    if (!timer.running) return undefined;
+    const handle = setInterval(() => setTimerNow(Date.now()), 500);
+    return () => clearInterval(handle);
+  }, [timer.running, timer.startedAt, timer.remaining]);
+
+  const timerSeconds = focusTimerSeconds(timer, timerNow || timer.startedAt || 0);
+  const startMiniTimer = () => {
+    const mins = Math.max(1, Math.round(timer.duration / 60) || 25);
+    void workspaceSync.updateWorkspace((w) => {
+      Object.assign(w.timer, startFocusTimer(w.timer, Date.now(), mins));
+    });
+  };
+  const pauseMiniTimer = () => {
+    void workspaceSync.updateWorkspace((w) => {
+      Object.assign(w.timer, pauseFocusTimer(w.timer, Date.now()));
+    });
+  };
+  const finishMiniTimer = useCallback(() => {
+    if (!(timer.running || timer.paused) || finishingTimer.current) return;
+    finishingTimer.current = true;
+    const actualSeconds = focusSessionSeconds(timer, Date.now(), false);
+    const session = buildFocusSession(createRecordId(), actualSeconds, dayKey(), {
+      subject: '',
+      topic: '',
+      exam: '',
+      customActivity: '',
+    });
+    void workspaceSync
+      .updateWorkspace((w) => {
+        w.sessions.unshift(session);
+        Object.assign(w.timer, finishFocusTimer(w.timer));
+      })
+      .then(() => {
+        finishingTimer.current = false;
+        useLifeOSStore
+          .getState()
+          .showToast(`Focus session logged (${formatMinutes(session.minutes)}).`);
+      })
+      .catch((error: unknown) => {
+        finishingTimer.current = false;
+        Alert.alert(
+          'Session could not be saved',
+          error instanceof Error
+            ? error.message
+            : 'Your session remains in the timer. Please retry.',
+        );
+      });
+  }, [timer]);
   const completeTask = (id: number) =>
     void workspaceSync.updateWorkspace((w) => {
       const task = w.tasks.find((item) => item.id === id);
@@ -205,6 +274,44 @@ export default function HomeScreen() {
           <Metric label="Habits complete" value={`${habitsDone} / ${scheduledHabits.length}`} />
         </Panel>
       ) : null}
+      <Panel
+        title="Focus timer"
+        right={<TextButton label="Open focus" onPress={() => router.push('/focus')} />}
+      >
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <View style={{ gap: 2 }}>
+            <BodyText text={formatClockSeconds(timerSeconds)} size={24} strong />
+            <BodyText
+              text={
+                timer.running
+                  ? 'Session in progress'
+                  : timer.paused
+                    ? 'Session paused'
+                    : 'Ready when you are'
+              }
+              muted
+              size={11}
+            />
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {!timer.running ? (
+              <ActionButton label={timer.paused ? 'Resume' : 'Start'} onPress={startMiniTimer} />
+            ) : (
+              <ActionButton label="Pause" variant="secondary" onPress={pauseMiniTimer} />
+            )}
+            {timer.running || timer.paused ? (
+              <ActionButton label="Finish" variant="secondary" onPress={finishMiniTimer} />
+            ) : null}
+          </View>
+        </View>
+      </Panel>
       {preferences.summaries.study ? (
         <Panel
           title="Study today"
