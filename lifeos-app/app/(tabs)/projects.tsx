@@ -5,6 +5,7 @@ import {
   ActionButton,
   BodyText,
   ChoiceField,
+  DatePickerField,
   EmptyState,
   Field,
   Metric,
@@ -123,10 +124,16 @@ export default function GoalsScreen() {
         text: 'Delete',
         style: 'destructive',
         onPress: () => {
+          const snapshot = JSON.parse(JSON.stringify(item)) as Goal;
           void workspaceSync.updateWorkspace((w) => {
             w.goals = w.goals.filter((x) => x.id !== item.id);
           });
           setDetailOpen(false);
+          useLifeOSStore.getState().showToast(`Deleted goal “${snapshot.title}”.`, () => {
+            void workspaceSync.updateWorkspace((w) => {
+              if (!w.goals.some((x) => x.id === snapshot.id)) w.goals.push(snapshot);
+            });
+          });
         },
       },
     ]);
@@ -210,12 +217,7 @@ export default function GoalsScreen() {
           options={STATUSES}
           onChange={(v) => setStatus(String(v))}
         />
-        <Field
-          label="Target date (optional)"
-          value={date}
-          onChangeText={setDate}
-          placeholder="e.g. 2028"
-        />
+        <DatePickerField label="Target date (optional)" value={date} onChange={setDate} optional />
         <Field
           label="Description"
           value={desc}

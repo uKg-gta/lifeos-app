@@ -112,10 +112,17 @@ export default function HabitsScreen() {
         {
           text: 'Delete',
           style: 'destructive',
-          onPress: () =>
+          onPress: () => {
+            const snapshot = JSON.parse(JSON.stringify(habit)) as Habit;
             void workspaceSync.updateWorkspace((w) => {
-              w.habits = w.habits.filter((item) => item.id !== habit.id);
-            }),
+              w.habits = w.habits.filter((item) => item.id !== snapshot.id);
+            });
+            useLifeOSStore.getState().showToast(`Deleted habit “${snapshot.name}”.`, () => {
+              void workspaceSync.updateWorkspace((w) => {
+                if (!w.habits.some((item) => item.id === snapshot.id)) w.habits.push(snapshot);
+              });
+            });
+          },
         },
       ],
     );

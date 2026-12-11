@@ -28,9 +28,9 @@ describe('rolloverWorkspace', () => {
       },
       {
         id: 3,
-        title: 'Past',
+        title: 'Recent overdue',
         date: 'today',
-        due: '2026-12-01',
+        due: '2026-12-03',
         priority: 'High',
         category: 'Study',
         estimate: 0,
@@ -42,7 +42,7 @@ describe('rolloverWorkspace', () => {
     expect(result.workspace.tasks.map((task) => [task.due, task.date])).toEqual([
       ['2026-12-05', 'today'],
       ['2026-12-06', 'tomorrow'],
-      ['2026-12-01', 'none'],
+      ['2026-12-03', 'none'],
     ]);
     expect(result.workspace.tasks).toHaveLength(3);
   });
@@ -59,23 +59,36 @@ describe('rolloverWorkspace', () => {
     expect(result.workspace.sessions[0]).toMatchObject({ date: '', exam: 'Semester 5' });
     expect(result.workspace.syllabus[0]?.exam).toBe('Semester 5');
   });
-  it('does not mutate input or discard overdue tasks', () => {
+  it('removes tasks overdue by more than 3 days without mutating input', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
       {
         id: 7,
-        title: 'Old',
+        title: 'Expired',
         date: 'later',
-        due: '2020-01-01',
+        due: '2026-12-01',
         priority: 'Low',
+        category: 'Personal',
+        estimate: 0,
+        status: 'todo',
+      },
+      {
+        id: 8,
+        title: 'Within 3 days',
+        date: 'today',
+        due: '2026-12-02',
+        priority: 'Medium',
         category: 'Personal',
         estimate: 0,
         status: 'todo',
       },
     ];
     const result = rolloverWorkspace(workspace, new Date(2026, 11, 5, 12));
+    expect(result.changed).toBe(true);
+    expect(workspace.tasks).toHaveLength(2);
     expect(workspace.tasks[0]?.date).toBe('later');
     expect(result.workspace.tasks).toHaveLength(1);
+    expect(result.workspace.tasks[0]?.id).toBe(8);
     expect(result.workspace.tasks[0]?.date).toBe('none');
   });
 });

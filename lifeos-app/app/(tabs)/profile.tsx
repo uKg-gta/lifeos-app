@@ -2,23 +2,29 @@ import { useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import { ActionButton, BodyText, ChoiceField, Field, Panel } from '../../src/components/NativeUI';
 import { supabase } from '../../src/services/supabase';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { useThemeTokens } from '../../src/theme/use-theme';
+import { formatTime } from '../../src/core/date-utils';
 import { normalizeProfileText } from '../../src/core/profile-utils';
 
 const AVATARS = ['UG', 'U', 'L', '⭐', '◉', '📚', '🎯', '🌱'];
 export default function ProfileScreen() {
   const preferences = useLifeOSStore((state) => state.preferences);
   const user = useLifeOSStore((state) => state.user);
+  const syncStatus = useLifeOSStore((state) => state.syncStatus);
+  const syncMessage = useLifeOSStore((state) => state.syncMessage);
+  const lastSyncedAt = useLifeOSStore((state) => state.lastSyncedAt);
   const theme = useThemeTokens();
   const [name, setName] = useState(preferences.name);
   const [motto, setMotto] = useState(preferences.motto);
   const [avatar, setAvatar] = useState(preferences.avatar || 'UG');
   const [working, setWorking] = useState(false);
+  const [syncBusy, setSyncBusy] = useState(false);
   const saveProfile = () => {
     void workspaceSync.updatePreferences((p) => {
       p.name = normalizeProfileText(name, 60);
@@ -40,9 +46,25 @@ export default function ProfileScreen() {
         Alert.alert('Unsupported picture', 'Choose a JPEG, PNG, WebP or GIF image.');
         return;
       }
-      const base64 = await FileSystem.readAsStringAsync(asset.uri, {
-        encoding: FileSystem.EncodingType.Base64,
-      });
+      let outputMime = 'image/jpeg';
+      let base64: string | undefined;
+      try {
+        const resized = await manipulateAsync(asset.uri, [{ resize: { width: 256 } }], {
+          compress: 0.8,
+          format: SaveFormat.JPEG,
+          base64: true,
+        });
+        base64 = resized.base64;
+      } catch {
+        outputMime = mime;
+        base64 = await FileSystem.readAsStringAsync(asset.uri, {
+          encoding: FileSystem.EncodingType.Base64,
+        });
+      }
+      if (!base64) {
+        Alert.alert('Picture could not be added', 'Could not read image data.');
+        return;
+      }
       if (base64.length > 350000) {
         Alert.alert(
           'Picture too large',
@@ -51,7 +73,7 @@ export default function ProfileScreen() {
         return;
       }
       void workspaceSync.updatePreferences((p) => {
-        p.picture = `data:${mime};base64,${base64}`;
+        p.picture = `data:${outputMime};base64,${base64}`;
       });
     } catch (error) {
       Alert.alert(
@@ -64,6 +86,43 @@ export default function ProfileScreen() {
     void workspaceSync.updatePreferences((p) => {
       p.picture = '';
     });
+  const syncNow = () => {
+    if (syncBusy) return;
+    setSyncBusy(true);
+    void workspaceSync
+      .flushCloud()
+      .then((ok) => (ok ? workspaceSync.syncNow() : undefined))
+      .finally(() => setSyncBusy(false));
+  };
+  const reloadFromCloud = () =>
+    Alert.alert(
+      'Reload from cloud',
+      'Replace unsynced local changes with the latest workspace saved in Supabase?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reload cloud',
+          style: 'destructive',
+          onPress: () => {
+            if (syncBusy) return;
+            setSyncBusy(true);
+            void workspaceSync.reloadFromCloud().finally(() => setSyncBusy(false));
+          },
+        },
+      ],
+    );
+  const syncStatusLabel =
+    syncStatus === 'synced'
+      ? 'Synced'
+      : syncStatus === 'syncing'
+        ? 'Syncing…'
+        : syncStatus === 'offline'
+          ? 'Offline'
+          : 'Sync attention needed';
+  const lastSyncedLabel = lastSyncedAt
+    ? `Last synced at ${formatTime(new Date(lastSyncedAt), preferences.clock)}`
+    : 'Not synced yet this session';
+
   const signOut = () =>
     Alert.alert(
       'Sign out of LifeOS',
@@ -156,12 +215,27 @@ export default function ProfileScreen() {
         />
         <ActionButton label="Save profile" onPress={saveProfile} />
       </Panel>
-      <Panel title="Account">
+      <Panel title="Account & sync">
         <BodyText text={user?.email ?? 'Not signed in'} strong />
-        <BodyText
-          text="Your LifeOS workspace is linked to this account and synced through the existing Supabase backend."
-          muted
-        />
+        <BodyText text={`Status: ${syncStatusLabel}`} strong />
+        <BodyText text={syncMessage} muted />
+        <BodyText text={lastSyncedLabel} muted size={11} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <ActionButton
+            label={syncBusy ? 'Syncing…' : 'Sync now'}
+            variant="secondary"
+            disabled={syncBusy || !user}
+            onPress={syncNow}
+          />
+          {syncStatus === 'error' ? (
+            <ActionButton
+              label="Reload from cloud"
+              variant="danger"
+              disabled={syncBusy || !user}
+              onPress={reloadFromCloud}
+            />
+          ) : null}
+        </View>
         <ActionButton
           label={working ? 'Signing out…' : 'Sign out'}
           variant="danger"

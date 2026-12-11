@@ -116,18 +116,17 @@ export default function TasksScreen() {
       const item = w.tasks.find((row) => row.id === task.id);
       if (item) item.status = item.status === 'done' ? 'todo' : 'done';
     });
-  const removeTask = (task: Task) =>
-    Alert.alert('Delete task', 'Delete this task from your workspace?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void workspaceSync.updateWorkspace((w) => {
-            w.tasks = w.tasks.filter((item) => item.id !== task.id);
-          }),
-      },
-    ]);
+  const removeTask = (task: Task) => {
+    const snapshot = JSON.parse(JSON.stringify(task)) as Task;
+    void workspaceSync.updateWorkspace((w) => {
+      w.tasks = w.tasks.filter((item) => item.id !== snapshot.id);
+    });
+    useLifeOSStore.getState().showToast(`Deleted “${snapshot.title}”.`, () => {
+      void workspaceSync.updateWorkspace((w) => {
+        if (!w.tasks.some((item) => item.id === snapshot.id)) w.tasks.push(snapshot);
+      });
+    });
+  };
 
   return (
     <ScreenSurface

@@ -6,6 +6,14 @@ import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from '../core/remind
 
 export type SyncStatus = 'synced' | 'syncing' | 'offline' | 'error';
 
+export interface UndoToast {
+  id: number;
+  message: string;
+  onUndo?: (() => void) | undefined;
+}
+
+let toastCounter = 0;
+
 interface LifeOSState {
   user: User | null;
   workspace: Workspace;
@@ -15,6 +23,7 @@ interface LifeOSState {
   syncMessage: string;
   lastSyncedAt: number | null;
   reminderSettings: ReminderSettings;
+  toast: UndoToast | null;
   setReminderSettings: (settings: ReminderSettings) => void;
   setUser: (user: User | null) => void;
   setSnapshot: (snapshot: WorkspaceSnapshot) => void;
@@ -22,6 +31,8 @@ interface LifeOSState {
   setPreferences: (preferences: Preferences) => void;
   setReady: (ready: boolean) => void;
   setSync: (status: SyncStatus, message: string, syncedAt?: number | null) => void;
+  showToast: (message: string, onUndo?: () => void) => void;
+  clearToast: () => void;
   resetSignedOut: () => void;
 }
 
@@ -34,6 +45,7 @@ export const useLifeOSStore = create<LifeOSState>((set) => ({
   syncMessage: 'Not connected',
   lastSyncedAt: null,
   reminderSettings: { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } },
+  toast: null,
   setReminderSettings: (reminderSettings) => set({ reminderSettings }),
   setUser: (user) => set({ user }),
   setSnapshot: (snapshot) =>
@@ -47,6 +59,11 @@ export const useLifeOSStore = create<LifeOSState>((set) => ({
       syncMessage,
       lastSyncedAt: lastSyncedAt === undefined ? state.lastSyncedAt : lastSyncedAt,
     })),
+  showToast: (message, onUndo) => {
+    toastCounter += 1;
+    set({ toast: { id: toastCounter, message, onUndo } });
+  },
+  clearToast: () => set({ toast: null }),
   resetSignedOut: () =>
     set({
       user: null,
@@ -57,6 +74,7 @@ export const useLifeOSStore = create<LifeOSState>((set) => ({
       syncMessage: 'Sign in to access your workspace.',
       lastSyncedAt: null,
       reminderSettings: { enabled: false, categories: { ...DEFAULT_REMINDER_SETTINGS.categories } },
+      toast: null,
     }),
 }));
 

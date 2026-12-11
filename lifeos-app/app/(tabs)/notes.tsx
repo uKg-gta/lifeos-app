@@ -73,18 +73,17 @@ export default function NotesScreen() {
       const item = w.notes.find((row) => row.id === note.id);
       if (item) item.pinned = !item.pinned;
     });
-  const deleteNote = (note: Note) =>
-    Alert.alert('Delete note', `Delete “${note.title}”?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () =>
-          void workspaceSync.updateWorkspace((w) => {
-            w.notes = w.notes.filter((item) => item.id !== note.id);
-          }),
-      },
-    ]);
+  const deleteNote = (note: Note) => {
+    const snapshot = JSON.parse(JSON.stringify(note)) as Note;
+    void workspaceSync.updateWorkspace((w) => {
+      w.notes = w.notes.filter((item) => item.id !== snapshot.id);
+    });
+    useLifeOSStore.getState().showToast(`Deleted note “${snapshot.title}”.`, () => {
+      void workspaceSync.updateWorkspace((w) => {
+        if (!w.notes.some((item) => item.id === snapshot.id)) w.notes.unshift(snapshot);
+      });
+    });
+  };
 
   return (
     <ScreenSurface

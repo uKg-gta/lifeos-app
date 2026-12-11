@@ -43,6 +43,8 @@ vi.mock('../../src/services/workspace-sync', () => ({
       },
     ),
     flushCloud: vi.fn(async () => true),
+    syncNow: vi.fn(async () => undefined),
+    reloadFromCloud: vi.fn(async () => true),
   },
 }));
 
@@ -51,6 +53,10 @@ vi.mock('../../src/services/supabase', () => ({
 }));
 vi.mock('expo-document-picker', () => ({
   getDocumentAsync: vi.fn(async () => ({ canceled: true, assets: [] })),
+}));
+vi.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg' },
+  manipulateAsync: vi.fn(async () => ({ uri: 'file:///resized.jpg', base64: 'AAAA' })),
 }));
 vi.mock('expo-file-system/legacy', () => ({
   EncodingType: { Base64: 'base64' },
@@ -254,14 +260,11 @@ describe('WP5 screen interactions', () => {
         .workspace.tasks.some((task) => task.title === 'Edited task' && task.status === 'done'),
     ).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: /Completed/ }));
-    const alert = vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
-      buttons?.find((button) => button.text === 'Delete')?.onPress?.();
-    });
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
-    expect(alert).toHaveBeenCalled();
     expect(
       useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task'),
     ).toBe(false);
+    expect(useLifeOSStore.getState().toast?.onUndo).toBeTypeOf('function');
   });
 
   it('creates, checks in, edits and deletes a habit', async () => {

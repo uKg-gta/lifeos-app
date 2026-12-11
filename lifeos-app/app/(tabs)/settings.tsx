@@ -171,7 +171,10 @@ export default function SettingsScreen() {
   };
 
   const [resetDay, setResetDay] = useState(String(preferences.budgetResetDay));
-  const [target, setTarget] = useState(String(preferences.studyTargetMins));
+  const [targetHours, setTargetHours] = useState(
+    String(Math.floor(preferences.studyTargetMins / 60)),
+  );
+  const [targetMinutes, setTargetMinutes] = useState(String(preferences.studyTargetMins % 60));
   const [busy, setBusy] = useState(false);
   const [backupCounts, setBackupCounts] = useState<Record<string, number> | null>(null);
   const [pendingBackup, setPendingBackup] = useState<{
@@ -202,14 +205,28 @@ export default function SettingsScreen() {
     });
   };
   const saveTarget = () => {
-    const value = Math.floor(Number(target));
-    if (!Number.isFinite(value) || value < 5 || value > 1440) {
-      Alert.alert('Invalid target', 'Set a daily study target between 5 and 1440 minutes.');
+    const hours = Math.floor(Number(targetHours || '0'));
+    const mins = Math.floor(Number(targetMinutes || '0'));
+    if (
+      !Number.isFinite(hours) ||
+      !Number.isFinite(mins) ||
+      hours < 0 ||
+      hours > 24 ||
+      mins < 0 ||
+      mins > 59
+    ) {
+      Alert.alert('Invalid target', 'Enter hours (0–24) and minutes (0–59).');
+      return;
+    }
+    const total = hours * 60 + mins;
+    if (total < 5 || total > 1440) {
+      Alert.alert('Invalid target', 'Set a daily study target between 5 minutes and 24 hours.');
       return;
     }
     void workspaceSync.updatePreferences((p) => {
-      p.studyTargetMins = value;
+      p.studyTargetMins = total;
     });
+    useLifeOSStore.getState().showToast('Daily study target saved.');
   };
   const writeAndShareBackup = async (
     snapshot: ReturnType<typeof currentSnapshot>,
@@ -587,12 +604,24 @@ export default function SettingsScreen() {
           keyboardType="numeric"
         />
         <ActionButton label="Save budget reset day" onPress={saveBudgetReset} />
-        <Field
-          label="Daily study target (minutes)"
-          value={target}
-          onChangeText={setTarget}
-          keyboardType="numeric"
-        />
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Daily study target (hours)"
+              value={targetHours}
+              onChangeText={setTargetHours}
+              keyboardType="numeric"
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Field
+              label="Daily study target (minutes)"
+              value={targetMinutes}
+              onChangeText={setTargetMinutes}
+              keyboardType="numeric"
+            />
+          </View>
+        </View>
         <ActionButton label="Save study target" onPress={saveTarget} />
       </Panel>
       <Panel title="Dashboard summaries">
