@@ -347,7 +347,7 @@ export default function StudyScreen() {
       }
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Metric label="Today" value={formatMinutes(todayMinutes)} />
+        <Metric tinted label="Today" value={formatMinutes(todayMinutes)} />
         <Metric label="This week" value={formatMinutes(weekMinutes)} />
         <Metric label="Topics completed" value={`${completedTopics}/${topicProgress.total}`} />
         <Metric label="All sessions" value={String(workspace.sessions.length)} />

@@ -44,12 +44,22 @@ export function BodyText({
 export function Panel({
   title,
   right,
+  tinted = false,
   children,
-}: PropsWithChildren<{ title?: string; right?: ReactNode }>) {
+}: PropsWithChildren<{ title?: string; right?: ReactNode; tinted?: boolean }>) {
   const t = useThemeTokens();
   const pad = t.density === 'compact' ? 12 : t.density === 'spacious' ? 20 : 16;
   return (
-    <View style={[s.panel, { backgroundColor: t.surface, borderColor: t.border, padding: pad }]}>
+    <View
+      style={[
+        s.panel,
+        {
+          backgroundColor: tinted ? t.accentTint : t.surface,
+          borderColor: tinted ? t.accentBorder : t.border,
+          padding: pad,
+        },
+      ]}
+    >
       {title || right ? (
         <View style={s.header}>
           {title ? (
@@ -100,13 +110,13 @@ export function ActionButton({
           borderColor: t.border,
           opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
           minHeight: t.density === 'spacious' ? 48 : 44,
-          paddingHorizontal: t.density === 'compact' ? 10 : 13,
+          paddingHorizontal: t.density === 'compact' ? 14 : 18,
         },
       ]}
     >
       <Text
         allowFontScaling
-        style={[s.buttonText, { color, fontSize: 12 * scale, fontFamily: TYPOGRAPHY.bodySemibold }]}
+        style={[s.buttonText, { color, fontSize: 13 * scale, fontFamily: TYPOGRAPHY.bodySemibold }]}
       >
         {label}
       </Text>
@@ -195,7 +205,7 @@ export function Field({
             borderColor: t.border,
             fontSize: 14 * scale,
             fontFamily: TYPOGRAPHY.body,
-            minHeight: multiline ? 94 : t.density === 'spacious' ? 50 : 44,
+            minHeight: multiline ? 96 : t.density === 'spacious' ? 50 : 46,
           },
         ]}
       />
@@ -251,7 +261,7 @@ export function ChoiceField({
                   minHeight: 44,
                   justifyContent: 'center',
                   paddingVertical: t.density === 'compact' ? 6 : 8,
-                  paddingHorizontal: t.density === 'compact' ? 8 : 11,
+                  paddingHorizontal: t.density === 'compact' ? 12 : 14,
                 },
               ]}
             >
@@ -500,8 +510,8 @@ export function SwitchRow({
         s.switchRow,
         {
           borderBottomColor: t.border,
-          minHeight: 44,
-          paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 16 : 11,
+          minHeight: 48,
+          paddingVertical: t.density === 'compact' ? 8 : t.density === 'spacious' ? 16 : 12,
         },
       ]}
     >
@@ -534,10 +544,12 @@ export function Metric({
   label,
   value,
   detail,
+  tinted = false,
 }: {
   label: string;
   value: string;
   detail?: string;
+  tinted?: boolean;
 }) {
   const t = useThemeTokens();
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
@@ -549,9 +561,9 @@ export function Metric({
       style={[
         s.metric,
         {
-          backgroundColor: t.surfaceRaised,
-          borderColor: t.border,
-          padding: t.density === 'compact' ? 9 : t.density === 'spacious' ? 15 : 12,
+          backgroundColor: tinted ? t.accentTint : t.surfaceRaised,
+          borderColor: tinted ? t.accentBorder : t.border,
+          padding: t.density === 'compact' ? 11 : t.density === 'spacious' ? 16 : 14,
         },
       ]}
     >
@@ -559,7 +571,12 @@ export function Metric({
         allowFontScaling
         style={[
           s.metricValue,
-          { color: t.text, fontSize: 20 * scale, fontFamily: TYPOGRAPHY.displayExtraBold },
+          {
+            color: tinted ? t.accent : t.text,
+            fontSize: 20 * scale,
+            fontFamily: TYPOGRAPHY.display,
+            fontVariant: ['tabular-nums'],
+          },
         ]}
       >
         {value}
@@ -628,8 +645,8 @@ export function RecordRow({
           style={{
             color: t.text,
             fontSize: 14,
-            fontWeight: '700',
-            fontFamily: TYPOGRAPHY.bodyBold,
+            fontWeight: '600',
+            fontFamily: TYPOGRAPHY.bodySemibold,
           }}
         >
           {title}
@@ -651,8 +668,8 @@ export function RecordRow({
     s.record,
     {
       borderBottomColor: t.border,
-      minHeight: 44,
-      paddingVertical: t.density === 'compact' ? 7 : t.density === 'spacious' ? 15 : 10,
+      minHeight: 48,
+      paddingVertical: t.density === 'compact' ? 9 : t.density === 'spacious' ? 16 : 12,
     },
   ];
   return onPress ? (
@@ -703,6 +720,7 @@ export function Sheet({
           accessibilityLabel={title}
           style={[s.sheet, { backgroundColor: t.surface, borderColor: t.border }]}
         >
+          <View style={[s.sheetHandle, { backgroundColor: t.borderStrong }]} />
           <View style={[s.sheetHeader, { borderBottomColor: t.border }]}>
             <Text
               accessibilityRole="header"
@@ -728,28 +746,38 @@ export function Sheet({
   );
 }
 const s = StyleSheet.create({
-  panel: { borderWidth: 1, borderRadius: 18, padding: 16, gap: 12 },
+  panel: {
+    borderWidth: 1,
+    borderRadius: 20,
+    padding: 16,
+    gap: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
-  title: { fontSize: 15, fontWeight: '800', flex: 1 },
+  title: { fontSize: 16, fontWeight: '600', letterSpacing: -0.2, flex: 1 },
   button: {
     borderWidth: 1,
     minHeight: 44,
-    paddingHorizontal: 13,
-    borderRadius: 11,
+    paddingHorizontal: 16,
+    borderRadius: 999,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'flex-start',
   },
-  buttonText: { fontSize: 12, fontWeight: '700' },
+  buttonText: { fontSize: 13, fontWeight: '600' },
   textButton: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-  field: { gap: 7, width: '100%' },
-  label: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  field: { gap: 6, width: '100%' },
+  label: { fontSize: 11.5, fontWeight: '600', letterSpacing: 0.1 },
   input: {
     borderWidth: 1,
-    borderRadius: 11,
-    minHeight: 44,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    borderRadius: 14,
+    minHeight: 46,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
     fontSize: 14,
   },
   multiline: { minHeight: 94, textAlignVertical: 'top' },
@@ -769,29 +797,37 @@ const s = StyleSheet.create({
     paddingVertical: 11,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  track: { width: 44, height: 25, borderRadius: 14, padding: 3, justifyContent: 'center' },
-  knob: { width: 19, height: 19, borderRadius: 10, backgroundColor: '#fff' },
-  metric: { minWidth: 95, flexGrow: 1, borderWidth: 1, borderRadius: 13, padding: 12, gap: 4 },
-  metricValue: { fontSize: 20, fontWeight: '800' },
-  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 12, padding: 22 },
-  record: { minHeight: 44, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },
+  track: { width: 46, height: 26, borderRadius: 999, padding: 3, justifyContent: 'center' },
+  knob: { width: 20, height: 20, borderRadius: 999, backgroundColor: '#fff' },
+  metric: { minWidth: 95, flexGrow: 1, borderWidth: 1, borderRadius: 18, padding: 14, gap: 4 },
+  metricValue: { fontSize: 20, fontWeight: '700' },
+  empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, padding: 22 },
+  record: { minHeight: 48, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   recordInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '93%',
     minHeight: '55%',
     borderWidth: 1,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+  },
+  sheetHandle: {
+    width: 38,
+    height: 4,
+    borderRadius: 999,
+    alignSelf: 'center',
+    marginTop: 10,
   },
   sheetHeader: {
-    padding: 17,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
   },
-  sheetTitle: { fontSize: 18, fontWeight: '800', flex: 1 },
+  sheetTitle: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2, flex: 1 },
   sheetBody: { padding: 17, gap: 14 },
   footer: {
     padding: 14,

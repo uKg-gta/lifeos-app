@@ -275,6 +275,7 @@ export default function HomeScreen() {
         </Panel>
       ) : null}
       <Panel
+        tinted
         title="Focus timer"
         right={<TextButton label="Open focus" onPress={() => router.push('/focus')} />}
       >

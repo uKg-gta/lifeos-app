@@ -1,7 +1,7 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemeTokens } from '../theme/use-theme';
-import { TYPOGRAPHY } from '../theme/tokens';
+import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
 
 interface ScreenSurfaceProps extends PropsWithChildren {
   title: string;
@@ -18,7 +18,10 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
       style={[styles.scroll, { backgroundColor: theme.background }]}
       contentContainerStyle={[
         styles.content,
-        { padding: compact ? 15 : spacious ? 28 : 22, gap: compact ? 12 : spacious ? 24 : 18 },
+        {
+          padding: compact ? 14 : spacious ? SPACING.xxl : SPACING.lg,
+          gap: compact ? SPACING.md : spacious ? SPACING.xl : 14,
+        },
       ]}
       keyboardShouldPersistTaps="handled"
     >
@@ -27,14 +30,14 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
           <Text
             accessibilityRole="header"
             allowFontScaling
-            style={[styles.title, { color: theme.text, fontSize: 30 * fontScale }]}
+            style={[styles.title, { color: theme.text, fontSize: 24 * fontScale }]}
           >
             {title}
           </Text>
           {subtitle ? (
             <Text
               allowFontScaling
-              style={[styles.subtitle, { color: theme.muted, fontSize: 14 * fontScale }]}
+              style={[styles.subtitle, { color: theme.muted, fontSize: 13 * fontScale }]}
             >
               {subtitle}
             </Text>
@@ -65,23 +68,33 @@ export function InfoCard({ title, description }: { title: string; description: s
 }
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: 22, paddingBottom: 38, gap: 18 },
+  content: { padding: SPACING.lg, paddingBottom: 34, gap: 14 },
   headingRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 4,
+    gap: SPACING.md,
+    marginBottom: SPACING.xs,
   },
-  headingCopy: { flex: 1, gap: 5 },
+  headingCopy: { flex: 1, gap: 4 },
   title: {
-    fontSize: 30,
-    fontWeight: '800',
-    letterSpacing: -0.8,
-    fontFamily: TYPOGRAPHY.displayExtraBold,
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: -0.4,
+    fontFamily: TYPOGRAPHY.display,
   },
-  subtitle: { fontSize: 14, lineHeight: 21, fontFamily: TYPOGRAPHY.body },
-  card: { borderWidth: 1, borderRadius: 18, padding: 18, gap: 8 },
-  cardTitle: { fontSize: 15, fontWeight: '700', fontFamily: 'PlusJakartaSans_700Bold' },
-  cardDescription: { fontSize: 13, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+  subtitle: { fontSize: 13, lineHeight: 19, fontFamily: TYPOGRAPHY.body },
+  card: {
+    borderWidth: 1,
+    borderRadius: RADII.large,
+    padding: SPACING.lg,
+    gap: SPACING.sm,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  cardTitle: { fontSize: 15, fontWeight: '600', fontFamily: TYPOGRAPHY.heading },
+  cardDescription: { fontSize: 13, lineHeight: 20, fontFamily: TYPOGRAPHY.body },
 });

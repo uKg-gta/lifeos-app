@@ -269,8 +269,17 @@ export function AppShell() {
             onPress={() => setMoreOpen(true)}
             style={styles.phoneItem}
           >
-            <Feather name="grid" size={20} color={theme.muted} />
-            <Text style={[styles.phoneLabel, { color: theme.muted }]}>More</Text>
+            <View
+              style={[
+                styles.phonePill,
+                { backgroundColor: moreOpen ? theme.accentSoft : 'transparent' },
+              ]}
+            >
+              <Feather name="grid" size={19} color={moreOpen ? theme.accent : theme.muted} />
+            </View>
+            <Text style={[styles.phoneLabel, { color: moreOpen ? theme.text : theme.muted }]}>
+              More
+            </Text>
           </Pressable>
         </View>
       ) : null}
@@ -577,8 +586,20 @@ function PhoneNavItem({
       onPress={onPress}
       style={styles.phoneItem}
     >
-      <Feather name={item.icon} size={20} color={selected ? theme.accent : theme.muted} />
-      <Text style={[styles.phoneLabel, { color: selected ? theme.accent : theme.muted }]}>
+      <View
+        style={[styles.phonePill, { backgroundColor: selected ? theme.accentSoft : 'transparent' }]}
+      >
+        <Feather name={item.icon} size={19} color={selected ? theme.accent : theme.muted} />
+      </View>
+      <Text
+        style={[
+          styles.phoneLabel,
+          {
+            color: selected ? theme.text : theme.muted,
+            fontFamily: selected ? TYPOGRAPHY.bodySemibold : TYPOGRAPHY.bodyMedium,
+          },
+        ]}
+      >
         {item.label}
       </Text>
     </Pressable>
@@ -602,12 +623,12 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logo: { height: 36, width: 36, borderRadius: 11, justifyContent: 'center', alignItems: 'center' },
-  logoLetter: { color: '#fff', fontSize: 20, fontWeight: '800', fontFamily: TYPOGRAPHY.heading },
+  logo: { height: 36, width: 36, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  logoLetter: { color: '#fff', fontSize: 18, fontWeight: '700', fontFamily: TYPOGRAPHY.display },
   brandName: { fontSize: 16, lineHeight: 20, fontFamily: 'PlusJakartaSans_700Bold' },
   brandSub: { fontSize: 9, letterSpacing: 1.1, fontFamily: TYPOGRAPHY.bodySemibold },
   body: { flex: 1, flexDirection: 'row', minHeight: 0 },
@@ -632,15 +653,23 @@ const styles = StyleSheet.create({
   navLabel: { fontSize: 13 },
   content: { flex: 1, minWidth: 0 },
   bottomBar: {
-    height: 64,
+    height: 70,
     borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingBottom: 4,
+    paddingTop: 4,
+    paddingBottom: 6,
   },
-  phoneItem: { flex: 1, minHeight: 54, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  phoneLabel: { fontSize: 10, fontFamily: TYPOGRAPHY.bodyMedium },
+  phoneItem: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 4 },
+  phonePill: {
+    width: 52,
+    height: 28,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  phoneLabel: { fontSize: 11, fontFamily: TYPOGRAPHY.bodyMedium },
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.52)', justifyContent: 'flex-end' },
   searchBackdrop: {
     flex: 1,
@@ -678,7 +707,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 10,
     paddingHorizontal: 14,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1,
     zIndex: 100,
   },
@@ -689,8 +718,8 @@ const styles = StyleSheet.create({
   },
   toastUndoBtn: {
     minHeight: 36,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 999,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -706,9 +735,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   quickAddItem: {
-    minHeight: 48,
+    minHeight: 50,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 16,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',

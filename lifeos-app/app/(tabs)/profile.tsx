@@ -162,7 +162,7 @@ export default function ProfileScreen() {
 
   return (
     <ScreenSurface title="Profile" subtitle="Your identity and personal workspace details.">
-      <Panel title="Profile preview">
+      <Panel tinted title="Profile preview">
         <View style={{ alignItems: 'center', paddingVertical: 12, gap: 9 }}>
           {preferences.picture ? (
             <Image
@@ -180,10 +180,10 @@ export default function ProfileScreen() {
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ color: '#fff', fontSize: 24, fontWeight: '800' }}>{avatar}</Text>
+              <Text style={{ color: '#fff', fontSize: 22, fontWeight: '700' }}>{avatar}</Text>
             </View>
           )}
-          <Text style={{ color: theme.text, fontSize: 20, fontWeight: '800' }}>
+          <Text style={{ color: theme.text, fontSize: 20, fontWeight: '700' }}>
             {name.trim() || 'Your workspace'}
           </Text>
           <BodyText text={motto || 'Personal workspace'} muted />

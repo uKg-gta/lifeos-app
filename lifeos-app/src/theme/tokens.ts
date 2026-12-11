@@ -45,6 +45,8 @@ export interface ThemeTokens {
   muted: string;
   accent: string;
   accentSoft: string;
+  accentTint: string;
+  accentBorder: string;
   mint: string;
   danger: string;
   warning: string;
@@ -60,16 +62,18 @@ export function resolveTheme(
   if (mode === 'light') {
     return {
       mode,
-      background: '#f8fafc',
+      background: '#f3f5f9',
       surface: '#ffffff',
-      surfaceRaised: '#eef2f7',
+      surfaceRaised: '#edf1f7',
       surfaceHighest: '#e2e8f0',
-      border: 'rgba(15, 23, 42, 0.16)',
-      borderStrong: 'rgba(15, 23, 42, 0.28)',
+      border: 'rgba(15, 23, 42, 0.08)',
+      borderStrong: 'rgba(15, 23, 42, 0.18)',
       text: '#0f172a',
-      muted: '#475569',
+      muted: '#5b6778',
       accent: accentColor,
-      accentSoft: `${accentColor}1f`,
+      accentSoft: `${accentColor}20`,
+      accentTint: `${accentColor}14`,
+      accentBorder: `${accentColor}38`,
       mint: '#047857',
       danger: '#b91c1c',
       warning: '#92400e',
@@ -77,16 +81,18 @@ export function resolveTheme(
   }
   return {
     mode,
-    background: '#111315',
-    surface: '#14171f',
-    surfaceRaised: '#1b1f2a',
-    surfaceHighest: '#222836',
-    border: 'rgba(255, 255, 255, 0.08)',
-    borderStrong: 'rgba(255, 255, 255, 0.16)',
-    text: '#f6f8fb',
-    muted: '#8b95a5',
+    background: '#101216',
+    surface: '#171b22',
+    surfaceRaised: '#1f2530',
+    surfaceHighest: '#28303e',
+    border: 'rgba(255, 255, 255, 0.07)',
+    borderStrong: 'rgba(255, 255, 255, 0.15)',
+    text: '#f5f7fb',
+    muted: '#8c96a8',
     accent: accentColor,
-    accentSoft: `${accentColor}1f`,
+    accentSoft: `${accentColor}26`,
+    accentTint: `${accentColor}1a`,
+    accentBorder: `${accentColor}48`,
     mint: '#10b981',
     danger: '#f87171',
     warning: '#f59e0b',
@@ -94,13 +100,28 @@ export function resolveTheme(
 }
 
 export const TYPOGRAPHY = {
-  display: 'PlusJakartaSans_800ExtraBold',
-  heading: 'PlusJakartaSans_800ExtraBold',
+  display: 'PlusJakartaSans_700Bold',
+  heading: 'PlusJakartaSans_600SemiBold',
   body: 'Inter_400Regular',
   bodyMedium: 'Inter_500Medium',
   bodySemibold: 'Inter_600SemiBold',
   bodyBold: 'Inter_700Bold',
-  displayExtraBold: 'PlusJakartaSans_800ExtraBold',
+  displayExtraBold: 'PlusJakartaSans_700Bold',
 };
 
-export const RADII = { small: 10, medium: 14, large: 18, pill: 999 } as const;
+export const SPACING = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+} as const;
+
+export const RADII = {
+  small: 12,
+  medium: 16,
+  large: 20,
+  xlarge: 24,
+  pill: 999,
+} as const;
