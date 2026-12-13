@@ -1,51 +1,48 @@
 import { useEffect, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
   BodyText,
-  ChoiceField,
   DatePickerField,
   EmptyState,
   Field,
   Metric,
   Panel,
   RecordRow,
+  SelectField,
   Sheet,
   TextButton,
 } from '../../src/components/NativeUI';
-import { dayKey, examDaysLeft } from '../../src/core/date-utils';
+import { examCountdownLabel } from '../../src/core/date-utils';
 import { formatMinutes } from '../../src/core/format-utils';
 import { studyTotals, syllabusProgress } from '../../src/core/study-utils';
-import { validateStudySessionInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
-import type { Exam, StudySession, SyllabusItem } from '../../src/core/types';
+import type { StudySession, SyllabusItem } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
+import { RADII, TYPOGRAPHY } from '../../src/theme/tokens';
+import { useThemeTokens } from '../../src/theme/use-theme';
 
 const TOPIC_STATUSES: SyllabusItem['status'][] = ['Not started', 'In progress', 'Completed'];
-const SESSION_TYPES = ['Reading', 'Lecture', 'Practice/Test', 'Revision', 'Other'];
 
 export default function StudyScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
-  const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
+  const theme = useThemeTokens();
+  const params = useLocalSearchParams<{ q?: string }>();
   const router = useRouter();
   const searchQuery = typeof params.q === 'string' ? params.q : '';
   const [examName, setExamName] = useState('');
   const [subjectName, setSubjectName] = useState('');
-  const [sheet, setSheet] = useState<'exam' | 'subject' | 'topic' | 'session' | null>(null);
-  const [editingExam, setEditingExam] = useState<Exam | null>(null);
+  const [sheet, setSheet] = useState<'exam' | 'subject' | 'topic' | null>(null);
   const [examTitle, setExamTitle] = useState('');
   const [examDate, setExamDate] = useState('');
   const [newSubject, setNewSubject] = useState('');
+  const [topicSubject, setTopicSubject] = useState('');
   const [topicTitle, setTopicTitle] = useState('');
-  const [sessionSubject, setSessionSubject] = useState('');
-  const [sessionTopic, setSessionTopic] = useState('');
-  const [customActivity, setCustomActivity] = useState('');
-  const [sessionMinutes, setSessionMinutes] = useState('45');
-  const [sessionType, setSessionType] = useState('Reading');
-  const [sessionDate, setSessionDate] = useState(dayKey());
+
   useEffect(() => {
     if (examName !== 'Semester 5') return;
     const existingForExam = new Set(
@@ -74,13 +71,13 @@ export default function StudyScreen() {
             .filter((item) => item.exam === examName && item.subject)
             .map((item) => item.subject),
         );
-        const assignedElsewhere = new Set(
+        const assigned = new Set(
           w.syllabus
             .filter((item) => item.exam && item.exam !== examName && item.subject)
             .map((item) => item.subject),
         );
         legacySubjects
-          .filter((subject) => !existing.has(subject) && !assignedElsewhere.has(subject))
+          .filter((subject) => !existing.has(subject) && !assigned.has(subject))
           .forEach((subject) =>
             w.syllabus.push({
               id: createRecordId(),
@@ -105,29 +102,23 @@ export default function StudyScreen() {
     name: subject,
     topics: topics.filter((item) => item.subject === subject),
   }));
-  const sessions = workspace.sessions
-    .filter((item) => (examName ? item.exam === examName : true))
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const today = dayKey();
   const totals = studyTotals(workspace.sessions);
-  const todayMinutes = totals.today;
-  const weekMinutes = totals.week;
   const topicProgress = syllabusProgress(examItems);
-  const completedTopics = topicProgress.completed;
-  const topicPercent = topicProgress.percent;
   const selectedSubjectTopics = topics.filter((item) => item.subject === subjectName);
-  const allSyllabusMatches = workspace.syllabus.filter((item) =>
-    (item.subject + ' ' + item.topic + ' ' + (item.exam ?? ''))
-      .toLowerCase()
-      .includes(searchQuery.trim().toLowerCase()),
-  );
+  const allSyllabusMatches = searchQuery.trim()
+    ? workspace.syllabus.filter((item) =>
+        `${item.subject} ${item.topic} ${item.exam ?? ''}`
+          .toLowerCase()
+          .includes(searchQuery.trim().toLowerCase()),
+      )
+    : [];
 
-  const openExamForm = (item?: Exam) => {
-    setEditingExam(item ?? null);
-    setExamTitle(item?.name ?? '');
-    setExamDate(item?.date ?? '');
+  const openExamForm = () => {
+    setExamTitle('');
+    setExamDate('');
     setSheet('exam');
   };
+
   const saveExam = () => {
     const name = examTitle.trim();
     if (!name) {
@@ -135,36 +126,22 @@ export default function StudyScreen() {
       return;
     }
     if (examDate && !/^\d{4}-\d{2}-\d{2}$/.test(examDate)) {
-      Alert.alert('Invalid date', 'Use YYYY-MM-DD for the exam date.');
+      Alert.alert('Invalid date', 'Select a valid exam date.');
       return;
     }
-    const oldName = editingExam?.name;
+    if (workspace.exams.some((x) => x.name.toLowerCase() === name.toLowerCase())) {
+      Alert.alert('Already exists', 'An exam with this name already exists.');
+      return;
+    }
     void workspaceSync.updateWorkspace((w) => {
-      if (editingExam) {
-        const item = w.exams.find((x) => x.name === oldName);
-        if (
-          !item ||
-          w.exams.some((x) => x.name.toLowerCase() === name.toLowerCase() && x.name !== oldName)
-        )
-          return;
-        item.name = name;
-        item.date = examDate;
-        if (oldName !== name) {
-          w.syllabus.forEach((row) => {
-            if (row.exam === oldName) row.exam = name;
-          });
-          w.sessions.forEach((row) => {
-            if (row.exam === oldName) row.exam = name;
-          });
-        }
-      } else {
-        if (w.exams.some((x) => x.name.toLowerCase() === name.toLowerCase())) return;
-        w.exams.push({ name, date: examDate });
-      }
+      if (w.exams.some((x) => x.name.toLowerCase() === name.toLowerCase())) return;
+      w.exams.push({ name, date: examDate });
     });
     setExamName(name);
+    setSubjectName('');
     setSheet(null);
   };
+
   const deleteExam = () => {
     if (!selectedExam) return;
     Alert.alert(
@@ -206,6 +183,7 @@ export default function StudyScreen() {
       ],
     );
   };
+
   const saveSubject = () => {
     const name = newSubject.trim();
     if (!examName) {
@@ -235,8 +213,21 @@ export default function StudyScreen() {
     setNewSubject('');
     setSheet(null);
   };
+
+  const openTopicForm = () => {
+    if (!examName) return;
+    if (!subjects.length) {
+      Alert.alert('Add a subject first', 'Create a subject before adding syllabus topics.');
+      return;
+    }
+    setTopicSubject(subjectName || subjects[0] || '');
+    setTopicTitle('');
+    setSheet('topic');
+  };
+
   const saveTopic = () => {
-    if (!examName || !subjectName) {
+    const chosenSubject = topicSubject || subjectName;
+    if (!examName || !chosenSubject) {
       Alert.alert('Select a subject', 'Choose a subject in the current exam.');
       return;
     }
@@ -247,26 +238,30 @@ export default function StudyScreen() {
     void workspaceSync.updateWorkspace((w) =>
       w.syllabus.push({
         id: createRecordId(),
-        subject: subjectName,
+        subject: chosenSubject,
         topic: topicTitle.trim(),
         status: 'Not started',
         revisions: 0,
         exam: examName,
       }),
     );
+    setSubjectName(chosenSubject);
     setTopicTitle('');
     setSheet(null);
   };
+
   const setTopicStatus = (topic: SyllabusItem, status: SyllabusItem['status']) =>
     void workspaceSync.updateWorkspace((w) => {
       const item = w.syllabus.find((x) => x.id === topic.id);
       if (item) item.status = status;
     });
+
   const reviseTopic = (topic: SyllabusItem) =>
     void workspaceSync.updateWorkspace((w) => {
       const item = w.syllabus.find((x) => x.id === topic.id);
       if (item) item.revisions += 1;
     });
+
   const deleteTopic = (topic: SyllabusItem) => {
     const snapshot = JSON.parse(JSON.stringify(topic)) as SyllabusItem;
     void workspaceSync.updateWorkspace((w) => {
@@ -278,122 +273,74 @@ export default function StudyScreen() {
       });
     });
   };
-  const saveSession = () => {
-    const result = validateStudySessionInput(sessionMinutes, sessionDate);
-    if (!result.ok) {
-      Alert.alert('Check study session', result.error);
-      return;
-    }
-    const { minutes, date } = result.value;
-    const custom = customActivity.trim();
-    void workspaceSync.updateWorkspace((w) =>
-      w.sessions.unshift({
-        id: createRecordId(),
-        subject: custom ? '' : sessionSubject,
-        topic: custom || sessionTopic.trim(),
-        minutes,
-        date,
-        type: sessionType,
-        exam: custom ? '' : examName || '',
-      }),
-    );
-    setSheet(null);
-    setSessionTopic('');
-    setCustomActivity('');
-  };
-  useEffect(() => {
-    if (params.quickAdd !== 'study') return;
-    const handle = setTimeout(() => {
-      setSessionSubject('');
-      setSessionTopic('');
-      setCustomActivity('');
-      setSessionMinutes('45');
-      setSessionType('Reading');
-      setSessionDate(dayKey());
-      setSheet('session');
-      router.setParams({ quickAdd: undefined });
-    }, 0);
-    return () => clearTimeout(handle);
-  }, [params.quickAdd, router]);
 
-  const deleteSession = (session: StudySession) => {
-    const snapshot = JSON.parse(JSON.stringify(session)) as StudySession;
-    void workspaceSync.updateWorkspace((w) => {
-      w.sessions = w.sessions.filter((x) => x.id !== snapshot.id);
-    });
-    useLifeOSStore.getState().showToast('Deleted study session.', () => {
-      void workspaceSync.updateWorkspace((w) => {
-        if (!w.sessions.some((x) => x.id === snapshot.id)) w.sessions.unshift(snapshot);
-      });
-    });
-  };
+  const countdownText = selectedExam?.date ? examCountdownLabel(selectedExam.date) : 'Exam in —';
+
   return (
     <ScreenSurface
-      title="Study"
-      subtitle="Exams, exam-scoped syllabus, revisions and study-session history."
-      right={
-        <ActionButton
-          label="+ Log session"
-          onPress={() => {
-            setSessionSubject('');
-            setSessionTopic('');
-            setCustomActivity('');
-            setSessionMinutes('45');
-            setSessionType('Reading');
-            setSessionDate(today);
-            setSheet('session');
-          }}
-        />
-      }
+      title="Exams"
+      titleSize={34}
+      subtitle="Create an exam workspace to organise its syllabus, revisions and study sessions."
+      right={<ActionButton label="+ Add exam" onPress={openExamForm} />}
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Metric tinted label="Today" value={formatMinutes(todayMinutes)} />
-        <Metric label="This week" value={formatMinutes(weekMinutes)} />
-        <Metric label="Topics completed" value={`${completedTopics}/${topicProgress.total}`} />
-        <Metric label="All sessions" value={String(workspace.sessions.length)} />
-      </View>
-      <Panel
-        title="Exams"
-        right={<ActionButton label="+ Add exam" onPress={() => openExamForm()} />}
-      >
-        {workspace.exams.length ? (
-          <ChoiceField
-            value={examName || 'None'}
-            options={['None', ...workspace.exams.map((x) => x.name)]}
-            onChange={(v) => {
-              setExamName(String(v) === 'None' ? '' : String(v));
-              setSubjectName('');
-            }}
-          />
-        ) : (
-          <EmptyState text="Create an exam before adding exam-specific subjects and topics." />
-        )}
-        {selectedExam ? (
-          <View style={{ gap: 8 }}>
-            <BodyText
-              text={
-                selectedExam.date
-                  ? `${examDaysLeft(selectedExam.date)} days remaining · ${selectedExam.date}`
-                  : 'No exam date set'
-              }
+      <View style={styles.toolbar}>
+        <View style={styles.examRow}>
+          <View style={styles.examSelectWrap}>
+            <SelectField
+              value={examName}
+              placeholder="Select an exam"
+              options={[
+                { value: '', label: 'Select an exam' },
+                ...workspace.exams.map((item) => ({ value: item.name, label: item.name })),
+              ]}
+              onChange={(value) => {
+                setExamName(value);
+                setSubjectName('');
+              }}
             />
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <TextButton label="Edit exam" onPress={() => openExamForm(selectedExam)} />
-              <TextButton label="Delete exam" danger onPress={deleteExam} />
-            </View>
           </View>
-        ) : null}
-      </Panel>
-      <Panel title="Find syllabus">
-        <Field
-          label="Search all exams"
-          value={searchQuery}
-          onChangeText={(value) => router.setParams({ q: value })}
-          placeholder="Search subjects and topics"
+          <ActionButton
+            label="Delete"
+            variant="danger"
+            disabled={!selectedExam}
+            onPress={deleteExam}
+          />
+        </View>
+        <View
+          style={[
+            styles.countdownPill,
+            { backgroundColor: theme.surfaceRaised, borderColor: theme.border },
+          ]}
+        >
+          <Text allowFontScaling style={[styles.countdownText, { color: theme.muted }]}>
+            {countdownText}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.metricsRow}>
+        <Metric
+          label="Study this week"
+          value={formatMinutes(totals.week)}
+          detail="Weekly target: 7 × your saved daily target"
         />
-      </Panel>
+        <Metric
+          label="Syllabus complete"
+          value={`${topicProgress.percent}%`}
+          detail="Completed topics count equally"
+        />
+        <Metric
+          label="Sessions logged"
+          value={String(workspace.sessions.length)}
+          detail="Manual logs and timer sessions"
+        />
+      </View>
+
       {searchQuery.trim() ? (
-        <Panel title="Syllabus search results">
+        <Panel
+          title={`Syllabus matches for “${searchQuery.trim()}”`}
+          right={<TextButton label="Clear" onPress={() => router.setParams({ q: '' })} />}
+        >
           {allSyllabusMatches.length ? (
             allSyllabusMatches.map((item) => (
               <RecordRow
@@ -411,112 +358,105 @@ export default function StudyScreen() {
             <EmptyState text="No syllabus entries match your search." />
           )}
         </Panel>
-      ) : examName ? (
-        <Panel
-          title="Syllabus"
-          right={
-            subjectName ? (
-              <TextButton label="← All subjects" onPress={() => setSubjectName('')} />
-            ) : (
-              <ActionButton
+      ) : null}
+
+      <Panel
+        title="Syllabus overview"
+        right={
+          examName ? (
+            <View style={styles.headerActions}>
+              <TextButton
                 label="+ Subject"
                 onPress={() => {
                   setNewSubject('');
                   setSheet('subject');
                 }}
               />
-            )
-          }
-        >
-          {subjectName ? (
-            <>
+              <TextButton label="+ Topic" onPress={openTopicForm} />
+            </View>
+          ) : null
+        }
+      >
+        {!examName ? (
+          <EmptyState text="Select or create an exam, then add subjects." />
+        ) : !subjects.length ? (
+          <EmptyState text="No subjects yet. Add the first subject for this exam." />
+        ) : subjectName ? (
+          <View style={styles.subjectDetail}>
+            <View style={styles.subjectDetailHead}>
+              <TextButton label="← All subjects" onPress={() => setSubjectName('')} />
               <BodyText text={subjectName} strong size={15} />
-              <ActionButton
-                label="+ Add topic"
-                onPress={() => {
-                  setTopicTitle('');
-                  setSheet('topic');
-                }}
-              />
-              {selectedSubjectTopics.length ? (
-                selectedSubjectTopics.map((topic) => (
-                  <RecordRow
-                    key={topic.id}
-                    title={topic.topic}
-                    subtitle={`${topic.status} · ${topic.revisions} revisions`}
-                    right={
-                      <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                        <ChoiceField
-                          value={topic.status}
-                          options={TOPIC_STATUSES}
-                          onChange={(v) => setTopicStatus(topic, v as SyllabusItem['status'])}
-                        />
-                        <View style={{ flexDirection: 'row', gap: 8 }}>
-                          <TextButton label="Revise ↻" onPress={() => reviseTopic(topic)} />
-                          <TextButton label="Delete" danger onPress={() => deleteTopic(topic)} />
-                        </View>
-                      </View>
-                    }
-                  />
-                ))
-              ) : (
-                <EmptyState text="No topics yet. Add a topic for this subject." />
-              )}
-            </>
-          ) : groupedSubjects.length ? (
-            groupedSubjects.map((group) => {
-              const completed = group.topics.filter((topic) => topic.status === 'Completed').length;
-              return (
-                <RecordRow
-                  key={group.name}
-                  title={group.name}
-                  subtitle={`${group.topics.length} topics · ${completed} completed`}
-                  right={<TextButton label="Open ›" onPress={() => setSubjectName(group.name)} />}
-                  onPress={() => setSubjectName(group.name)}
-                />
-              );
-            })
-          ) : (
-            <EmptyState text="No subjects yet for this exam. Add the first subject." />
-          )}
-          <BodyText
-            text={`${completedTopics} of ${topics.length} topics completed · ${topicPercent}%`}
-            muted
-          />
-        </Panel>
-      ) : (
-        <EmptyState text="Select or create an exam, then add subjects." />
-      )}
-      <Panel title={examName ? `Sessions · ${examName}` : 'Study sessions'}>
-        {sessions.length ? (
-          sessions.slice(0, 30).map((session) => (
-            <RecordRow
-              key={session.id}
-              title={
-                session.subject
-                  ? `${session.subject}${session.topic ? ` · ${session.topic}` : ''}`
-                  : session.topic || 'No subject'
-              }
-              subtitle={`${session.date} · ${session.type || 'Study'}${session.topic && !session.subject ? ' · Custom activity' : ''}`}
-              right={
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                  <BodyText text={formatMinutes(session.minutes)} />
-                  <TextButton label="Delete" danger onPress={() => deleteSession(session)} />
+            </View>
+            {selectedSubjectTopics.length ? (
+              selectedSubjectTopics.map((topic, index) => (
+                <View
+                  key={topic.id}
+                  style={[
+                    styles.topicRow,
+                    index < selectedSubjectTopics.length - 1 && {
+                      borderBottomWidth: StyleSheet.hairlineWidth,
+                      borderBottomColor: theme.border,
+                    },
+                  ]}
+                >
+                  <View style={styles.topicInfo}>
+                    <Text allowFontScaling style={[styles.topicTitle, { color: theme.text }]}>
+                      {topic.topic}
+                    </Text>
+                    <Text allowFontScaling style={[styles.topicSub, { color: theme.muted }]}>
+                      {topic.subject} · {topic.revisions} revisions
+                    </Text>
+                  </View>
+                  <View style={styles.topicControls}>
+                    <View style={styles.statusSelect}>
+                      <SelectField
+                        value={topic.status}
+                        options={TOPIC_STATUSES}
+                        onChange={(value) => setTopicStatus(topic, value as SyllabusItem['status'])}
+                      />
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Record a revision"
+                      onPress={() => reviseTopic(topic)}
+                      style={styles.iconBtn}
+                    >
+                      <Feather name="rotate-cw" size={16} color={theme.accent} />
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Delete topic"
+                      onPress={() => deleteTopic(topic)}
+                      style={styles.iconBtn}
+                    >
+                      <Feather name="x" size={17} color={theme.danger} />
+                    </Pressable>
+                  </View>
                 </View>
-              }
-            />
-          ))
+              ))
+            ) : (
+              <EmptyState text="No topics yet. Add a topic for this subject." />
+            )}
+          </View>
         ) : (
-          <EmptyState
-            text={
-              examName ? 'No sessions logged for this exam yet.' : 'No study sessions recorded yet.'
-            }
-          />
+          groupedSubjects.map((group) => {
+            const completed = group.topics.filter((topic) => topic.status === 'Completed').length;
+            return (
+              <RecordRow
+                key={group.name}
+                title={group.name}
+                subtitle={`${group.topics.length} topics · ${completed} completed`}
+                right={<Feather name="chevron-right" size={18} color={theme.muted} />}
+                onPress={() => setSubjectName(group.name)}
+              />
+            );
+          })
         )}
       </Panel>
+
       <Sheet
         visible={sheet === 'exam'}
-        title={editingExam ? 'Edit exam' : 'New exam'}
+        title="Add exam"
         onClose={() => setSheet(null)}
         onSave={saveExam}
       >
@@ -533,13 +473,14 @@ export default function StudyScreen() {
           optional
         />
       </Sheet>
+
       <Sheet
         visible={sheet === 'subject'}
         title="Add subject"
         onClose={() => setSheet(null)}
         onSave={saveSubject}
       >
-        <BodyText text={`Adding a subject to ${examName}`} />
+        <BodyText text={`Adding a subject to ${examName}`} muted />
         <Field
           label="Subject name"
           value={newSubject}
@@ -547,12 +488,19 @@ export default function StudyScreen() {
           placeholder="Subject"
         />
       </Sheet>
+
       <Sheet
         visible={sheet === 'topic'}
-        title={`Add topic · ${subjectName}`}
+        title="Add topic"
         onClose={() => setSheet(null)}
         onSave={saveTopic}
       >
+        <SelectField
+          label="Subject"
+          value={topicSubject}
+          options={subjects}
+          onChange={setTopicSubject}
+        />
         <Field
           label="Topic name"
           value={topicTitle}
@@ -560,62 +508,81 @@ export default function StudyScreen() {
           placeholder="Topic"
         />
       </Sheet>
-      <Sheet
-        visible={sheet === 'session'}
-        title="Log study session"
-        onClose={() => setSheet(null)}
-        onSave={saveSession}
-      >
-        <BodyText
-          text={
-            examName
-              ? `Exam: ${examName}`
-              : 'No exam selected. Session can be logged without an exam.'
-          }
-          muted
-        />
-        <ChoiceField
-          label="Subject (optional)"
-          value={sessionSubject || 'None'}
-          options={['None', ...subjects]}
-          onChange={(v) => {
-            setSessionSubject(String(v) === 'None' ? '' : String(v));
-            setSessionTopic('');
-          }}
-        />
-        <ChoiceField
-          label="Topic (optional)"
-          value={sessionTopic || 'None'}
-          options={[
-            'None',
-            ...topics.filter((item) => item.subject === sessionSubject).map((item) => item.topic),
-          ]}
-          onChange={(v) => setSessionTopic(String(v) === 'None' ? '' : String(v))}
-        />
-        <Field
-          label="Custom activity (optional)"
-          value={customActivity}
-          onChangeText={setCustomActivity}
-          placeholder="e.g. Reading a personal development book"
-        />
-        <Field
-          label="Duration (minutes)"
-          value={sessionMinutes}
-          onChangeText={setSessionMinutes}
-          keyboardType="numeric"
-        />
-        <ChoiceField
-          label="Session type"
-          value={sessionType}
-          options={SESSION_TYPES}
-          onChange={(v) => setSessionType(String(v))}
-        />
-        <DatePickerField label="Session date" value={sessionDate} onChange={setSessionDate} />
-        <BodyText
-          text="A custom activity is recorded independently, without linking an exam or syllabus subject."
-          muted
-        />
-      </Sheet>
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  toolbar: {
+    gap: 10,
+  },
+  examRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  examSelectWrap: {
+    flex: 1,
+    minWidth: 0,
+  },
+  countdownPill: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: RADII.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  countdownText: {
+    fontSize: 12.5,
+    fontFamily: TYPOGRAPHY.bodySemibold,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  subjectDetail: {
+    gap: 6,
+  },
+  subjectDetailHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  topicRow: {
+    paddingVertical: 10,
+    gap: 8,
+  },
+  topicInfo: {
+    gap: 2,
+  },
+  topicTitle: {
+    fontSize: 14,
+    fontFamily: TYPOGRAPHY.bodySemibold,
+  },
+  topicSub: {
+    fontSize: 12,
+    fontFamily: TYPOGRAPHY.body,
+  },
+  topicControls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  statusSelect: {
+    flex: 1,
+    minWidth: 130,
+  },
+  iconBtn: {
+    width: 40,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

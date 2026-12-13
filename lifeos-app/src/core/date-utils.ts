@@ -27,6 +27,37 @@ export function examDaysLeft(value: string, now = new Date()): string {
   return difference < 0 ? '—' : String(difference);
 }
 
+function addCalendarMonths(base: Date, totalMonths: number): Date {
+  const year = base.getFullYear() + Math.floor((base.getMonth() + totalMonths) / 12);
+  const month = (((base.getMonth() + totalMonths) % 12) + 12) % 12;
+  const lastDay = new Date(year, month + 1, 0).getDate();
+  return new Date(year, month, Math.min(base.getDate(), lastDay));
+}
+
+export function examCountdownLabel(value: string, now = new Date()): string {
+  const target = new Date(`${value}T00:00:00`);
+  if (!value || Number.isNaN(target.getTime())) return 'Exam in —';
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  if (target < today) return 'Exam in —';
+  if (target.getTime() === today.getTime()) return 'Exam is today';
+
+  let totalMonths =
+    (target.getFullYear() - today.getFullYear()) * 12 + (target.getMonth() - today.getMonth());
+  if (addCalendarMonths(today, totalMonths) > target) totalMonths -= 1;
+
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
+  const anchor = addCalendarMonths(today, totalMonths);
+  const days = Math.round((target.getTime() - anchor.getTime()) / 86400000);
+
+  const parts: string[] = [];
+  if (years > 0) parts.push(`${years} ${years === 1 ? 'year' : 'years'}`);
+  if (months > 0) parts.push(`${months} ${months === 1 ? 'month' : 'months'}`);
+  if (days > 0) parts.push(`${days} ${days === 1 ? 'day' : 'days'}`);
+  return parts.length ? `Exam in ${parts.join(' ')}` : 'Exam is today';
+}
+
 export function formatTime(date = new Date(), clock: '12' | '24' = '12'): string {
   const use24 = clock === '24';
   return date.toLocaleTimeString(use24 ? 'en-GB' : 'en-US', {

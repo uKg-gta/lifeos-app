@@ -47,7 +47,7 @@ describe('AppShell WP1 controls', () => {
       { label: 'Task', route: '/tasks', type: 'task' },
       { label: 'Note', route: '/notes', type: 'note' },
       { label: 'Expense', route: '/finance', type: 'expense' },
-      { label: 'Study session', route: '/study', type: 'study' },
+      { label: 'Study session', route: '/focus', type: 'study' },
       { label: 'Habit entry', route: '/habits', type: 'habit' },
     ];
 

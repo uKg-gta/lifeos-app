@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
@@ -35,6 +36,8 @@ export default function FocusScreen() {
   const timer = useLifeOSStore((state) => state.workspace.timer);
   const workspace = useLifeOSStore((state) => state.workspace);
   const theme = useThemeTokens();
+  const params = useLocalSearchParams<{ quickAdd?: string }>();
+  const router = useRouter();
   const [now, setNow] = useState(0);
   const [exam, setExam] = useState('');
   const [subject, setSubject] = useState('');
@@ -49,6 +52,21 @@ export default function FocusScreen() {
   const [manualDate, setManualDate] = useState(dayKey());
   const [manualMinutes, setManualMinutes] = useState('45');
   const finishing = useRef(false);
+
+  useEffect(() => {
+    if (params.quickAdd !== 'study') return;
+    const handle = setTimeout(() => {
+      setManualExam('');
+      setManualSubject('');
+      setManualTopic('');
+      setManualActivity('');
+      setManualDate(dayKey());
+      setManualMinutes('45');
+      setManualOpen(true);
+      router.setParams({ quickAdd: undefined });
+    }, 0);
+    return () => clearTimeout(handle);
+  }, [params.quickAdd, router]);
   const manualSubjects = [
     ...new Set(
       workspace.syllabus

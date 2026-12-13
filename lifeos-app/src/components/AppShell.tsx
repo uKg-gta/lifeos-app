@@ -38,7 +38,7 @@ const QUICK_ADD_ITEMS = [
   { type: 'task', label: 'Task', route: '/tasks' },
   { type: 'note', label: 'Note', route: '/notes' },
   { type: 'expense', label: 'Expense', route: '/finance' },
-  { type: 'study', label: 'Study session', route: '/study' },
+  { type: 'study', label: 'Study session', route: '/focus' },
   { type: 'habit', label: 'Habit entry', route: '/habits' },
 ] as const;
 
