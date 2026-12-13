@@ -467,7 +467,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Reset' }));
     expect(useLifeOSStore.getState().workspace.timer.running).toBe(false);
     await fireEvent.press(screen.getByRole('button', { name: 'Start focus' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Finish & save' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Finish' }));
     expect(useLifeOSStore.getState().workspace.sessions.length).toBe(2);
   });
 
