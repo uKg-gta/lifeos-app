@@ -1,19 +1,15 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
   BodyText,
-  ChoiceField,
-  DatePickerField,
   EmptyState,
   Field,
   Metric,
   Panel,
-  RecordRow,
+  SelectField,
   Sheet,
-  SwitchRow,
-  TextButton,
 } from '../../src/components/NativeUI';
 import { createRecordId } from '../../src/core/sync-core';
 import type { Goal } from '../../src/core/types';
@@ -21,12 +17,22 @@ import { goalCounts, goalProgress } from '../../src/core/goal-utils';
 import { validateGoalInput } from '../../src/core/entry-validation';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
+import { TYPOGRAPHY } from '../../src/theme/tokens';
+import { useThemeTokens } from '../../src/theme/use-theme';
 
 const STATUSES = ['Not started', 'Active', 'Ongoing', 'Completed'];
 const AREAS = ['Studies', 'Health', 'Finance', 'Career', 'Personal Growth'];
 
+function goalIcon(area: string): string {
+  if (area === 'Studies') return '▤';
+  if (area === 'Health') return '◉';
+  return '◇';
+}
+
 export default function GoalsScreen() {
   const goals = useLifeOSStore((state) => state.workspace.goals);
+  const t = useThemeTokens();
+  const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
   const [editing, setEditing] = useState<Goal | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -37,10 +43,12 @@ export default function GoalsScreen() {
   const [status, setStatus] = useState('Not started');
   const [desc, setDesc] = useState('');
   const [subgoalsText, setSubgoalsText] = useState('');
+
   const goal = goals.find((item) => item.id === selectedId) ?? null;
   const counts = goalCounts(goals);
   const activeCount = counts.active;
-  const completedCount = counts.completed;
+  const detailProgress = goal ? goalProgress(goal) : null;
+
   const openForm = (item?: Goal) => {
     setEditing(item ?? null);
     setTitle(item?.title ?? '');
@@ -51,6 +59,7 @@ export default function GoalsScreen() {
     setSubgoalsText((item?.subgoals ?? []).map((step) => step.text).join('\n'));
     setFormOpen(true);
   };
+
   const saveGoal = () => {
     const result = validateGoalInput(title);
     if (!result.ok) {
@@ -92,6 +101,7 @@ export default function GoalsScreen() {
     });
     setFormOpen(false);
   };
+
   const changeStatus = (value: string) => {
     if (!goal || goal.status === value) return;
     void workspaceSync.updateWorkspace((w) => {
@@ -104,6 +114,7 @@ export default function GoalsScreen() {
       });
     });
   };
+
   const toggleSubgoal = (stepId: number, done: boolean) => {
     if (!goal) return;
     void workspaceSync.updateWorkspace((w) => {
@@ -117,82 +128,153 @@ export default function GoalsScreen() {
       });
     });
   };
+
   const deleteGoal = (item: Goal) =>
-    Alert.alert('Delete goal', `Delete “${item.title}”, including its sub-goals and timeline?`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          const snapshot = JSON.parse(JSON.stringify(item)) as Goal;
-          void workspaceSync.updateWorkspace((w) => {
-            w.goals = w.goals.filter((x) => x.id !== item.id);
-          });
-          setDetailOpen(false);
-          useLifeOSStore.getState().showToast(`Deleted goal “${snapshot.title}”.`, () => {
+    Alert.alert(
+      'Delete goal',
+      `Delete goal “${item.title}”? Its sub-goals and timeline will also be removed.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            const snapshot = JSON.parse(JSON.stringify(item)) as Goal;
             void workspaceSync.updateWorkspace((w) => {
-              if (!w.goals.some((x) => x.id === snapshot.id)) w.goals.push(snapshot);
+              w.goals = w.goals.filter((x) => x.id !== item.id);
             });
-          });
+            setDetailOpen(false);
+            useLifeOSStore.getState().showToast(`Deleted goal “${snapshot.title}”.`, () => {
+              void workspaceSync.updateWorkspace((w) => {
+                if (!w.goals.some((x) => x.id === snapshot.id)) w.goals.push(snapshot);
+              });
+            });
+          },
         },
-      },
-    ]);
+      ],
+    );
 
   return (
     <ScreenSurface
       title="Goals"
-      subtitle="Long-term goals, milestones and progress."
+      titleSize={34}
+      subtitle="Set long-term goals, break them into sub-goals and track progress."
       right={<ActionButton label="+ New goal" onPress={() => openForm()} />}
     >
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Metric label="All goals" value={String(goals.length)} />
-        <Metric label="Active" value={String(activeCount)} />
-        <Metric label="Completed" value={String(completedCount)} />
+        <Metric label="Total goals" value={String(goals.length)} detail="All goals created" />
+        <Metric label="Active goals" value={String(activeCount)} detail="Not marked complete" />
       </View>
-      <Panel title="Your goals">
+
+      <Panel title="Goals">
         {goals.length ? (
-          goals.map((item) => {
-            const progress = goalProgress(item);
-            const { total: count, completed: done, percent } = progress;
-            return (
-              <RecordRow
-                key={item.id}
-                title={item.title}
-                subtitle={`${item.area} · ${item.status} · ${item.date || 'No target date'} · ${count ? `${done}/${count} sub-goals · ${percent}%` : 'No sub-goals'}`}
-                right={
-                  <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                    <TextButton
-                      label="Open"
-                      onPress={() => {
-                        setSelectedId(item.id);
-                        setDetailOpen(true);
-                      }}
-                    />
-                    <TextButton label="Edit" onPress={() => openForm(item)} />
-                    <TextButton label="Delete" danger onPress={() => deleteGoal(item)} />
+          <View style={styles.grid}>
+            {goals.map((item) => {
+              const { total: count, completed: done, percent } = goalProgress(item);
+              return (
+                <Pressable
+                  key={item.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open goal ${item.title}`}
+                  onPress={() => {
+                    setSelectedId(item.id);
+                    setDetailOpen(true);
+                  }}
+                  style={({ pressed }) => [
+                    styles.goalCard,
+                    {
+                      backgroundColor: t.surfaceRaised,
+                      borderColor: pressed ? t.accent : t.border,
+                      opacity: pressed ? 0.9 : 1,
+                    },
+                  ]}
+                >
+                  <View style={[styles.moduleIcon, { backgroundColor: t.surface }]}>
+                    <Text allowFontScaling style={{ color: t.accent, fontSize: 19 * scale }}>
+                      {goalIcon(item.area)}
+                    </Text>
                   </View>
-                }
-              >
-                {count ? (
-                  <View
+
+                  <Text
+                    allowFontScaling
                     style={{
-                      height: 5,
-                      backgroundColor: 'rgba(128,128,128,0.2)',
-                      borderRadius: 6,
-                      overflow: 'hidden',
-                      marginTop: 8,
+                      color: t.text,
+                      fontSize: 14 * scale,
+                      fontFamily: TYPOGRAPHY.bodyBold,
+                      fontWeight: '700',
                     }}
                   >
-                    <View style={{ width: `${percent}%`, height: 5, backgroundColor: '#10b981' }} />
+                    {item.title}
+                  </Text>
+
+                  {count ? (
+                    <View style={{ gap: 6 }}>
+                      <View style={[styles.barTrack, { backgroundColor: t.border }]}>
+                        <View
+                          style={[
+                            styles.barFill,
+                            { width: `${percent}%`, backgroundColor: t.accent },
+                          ]}
+                        />
+                      </View>
+                      <Text
+                        allowFontScaling
+                        style={{
+                          color: t.muted,
+                          fontSize: 11 * scale,
+                          fontFamily: TYPOGRAPHY.body,
+                        }}
+                      >
+                        {`${done} of ${count} sub-goals · ${percent}%`}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text
+                      allowFontScaling
+                      style={{
+                        color: t.muted,
+                        fontSize: 11 * scale,
+                        fontFamily: TYPOGRAPHY.body,
+                      }}
+                    >
+                      No sub-goals added
+                    </Text>
+                  )}
+
+                  <View style={[styles.moduleFoot, { borderTopColor: t.border }]}>
+                    <Text
+                      allowFontScaling
+                      numberOfLines={1}
+                      style={{
+                        color: t.muted,
+                        fontSize: 11 * scale,
+                        fontFamily: TYPOGRAPHY.body,
+                        flex: 1,
+                      }}
+                    >
+                      {`${item.area}${item.date ? ` · ${item.date}` : ' · No target date'}`}
+                    </Text>
+                    <Text
+                      allowFontScaling
+                      style={{
+                        color: t.muted,
+                        fontSize: 11 * scale,
+                        fontFamily: TYPOGRAPHY.bodySemibold,
+                        fontWeight: '600',
+                      }}
+                    >
+                      {item.status}
+                    </Text>
                   </View>
-                ) : null}
-              </RecordRow>
-            );
-          })
+                </Pressable>
+              );
+            })}
+          </View>
         ) : (
           <EmptyState text="Your long-term goals will appear here. Create your first goal when you are ready." />
         )}
       </Panel>
+
       <Sheet
         visible={formOpen}
         title={editing ? 'Edit goal' : 'New goal'}
@@ -205,19 +287,14 @@ export default function GoalsScreen() {
           onChangeText={setTitle}
           placeholder="What do you want to work towards?"
         />
-        <ChoiceField
-          label="Life area"
-          value={area}
-          options={AREAS}
-          onChange={(v) => setArea(String(v))}
+        <SelectField label="Life area" value={area} options={AREAS} onChange={setArea} />
+        <SelectField label="Status" value={status} options={STATUSES} onChange={setStatus} />
+        <Field
+          label="Target date (optional)"
+          value={date}
+          onChangeText={setDate}
+          placeholder="e.g. 2028"
         />
-        <ChoiceField
-          label="Status"
-          value={status}
-          options={STATUSES}
-          onChange={(v) => setStatus(String(v))}
-        />
-        <DatePickerField label="Target date (optional)" value={date} onChange={setDate} optional />
         <Field
           label="Description"
           value={desc}
@@ -225,69 +302,232 @@ export default function GoalsScreen() {
           multiline
           placeholder="Why does this goal matter?"
         />
-        <Field
-          label="Sub-goals (one per line)"
-          value={subgoalsText}
-          onChangeText={setSubgoalsText}
-          multiline
-          placeholder={'Complete the first milestone\nFinish the course'}
-        />
+        <View style={{ gap: 4 }}>
+          <Field
+            label="Sub-goals (one per line)"
+            value={subgoalsText}
+            onChangeText={setSubgoalsText}
+            multiline
+            placeholder={'Finish a course\nComplete a project'}
+          />
+          <BodyText
+            text="Existing completed sub-goals are preserved when their text stays the same."
+            muted
+            size={11}
+          />
+        </View>
       </Sheet>
+
       <Sheet
         visible={detailOpen && Boolean(goal)}
         title={goal?.title ?? 'Goal details'}
         onClose={() => setDetailOpen(false)}
       >
-        {goal ? (
-          <>
-            <BodyText text={`${goal.area} · ${goal.status}`} strong />
+        {goal && detailProgress ? (
+          <View style={{ gap: 14 }}>
+            <View
+              style={[styles.pill, { backgroundColor: t.surfaceRaised, borderColor: t.border }]}
+            >
+              <Text
+                allowFontScaling
+                style={{
+                  color: t.text,
+                  fontSize: 12 * scale,
+                  fontFamily: TYPOGRAPHY.bodySemibold,
+                  fontWeight: '600',
+                }}
+              >
+                {`${goal.area} · ${goal.status}`}
+              </Text>
+            </View>
+
             <BodyText text={goal.desc || 'No description added.'} />
-            <BodyText text={`Target: ${goal.date || 'No target date'}`} muted />
-            <ChoiceField
+            <BodyText text={`Target: ${goal.date || 'No target date'}`} muted size={12} />
+
+            <View style={{ gap: 6 }}>
+              <View style={[styles.barTrack, { backgroundColor: t.border }]}>
+                <View
+                  style={[
+                    styles.barFill,
+                    { width: `${detailProgress.percent}%`, backgroundColor: t.accent },
+                  ]}
+                />
+              </View>
+              <BodyText text={`${detailProgress.percent}% progress`} strong />
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text
+                allowFontScaling
+                style={[
+                  styles.sectionLabel,
+                  { color: t.muted, fontSize: 11 * scale, fontFamily: TYPOGRAPHY.bodyBold },
+                ]}
+              >
+                Sub-goals
+              </Text>
+              {goal.subgoals.length ? (
+                <View style={{ gap: 6 }}>
+                  {goal.subgoals.map((step) => (
+                    <Pressable
+                      key={step.id}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={step.text}
+                      accessibilityState={{ checked: step.done }}
+                      onPress={() => toggleSubgoal(step.id, !step.done)}
+                      style={({ pressed }) => [styles.checkLine, { opacity: pressed ? 0.7 : 1 }]}
+                    >
+                      <View
+                        style={[
+                          styles.checkbox,
+                          {
+                            borderColor: step.done ? '#10b981' : t.border,
+                            backgroundColor: step.done ? '#10b981' : t.surfaceRaised,
+                          },
+                        ]}
+                      >
+                        {step.done ? (
+                          <Text
+                            allowFontScaling
+                            style={{ color: '#0b2319', fontSize: 12, fontWeight: '800' }}
+                          >
+                            ✓
+                          </Text>
+                        ) : null}
+                      </View>
+                      <Text
+                        allowFontScaling
+                        style={{
+                          color: step.done ? t.muted : t.text,
+                          fontSize: 13 * scale,
+                          fontFamily: TYPOGRAPHY.body,
+                          textDecorationLine: step.done ? 'line-through' : 'none',
+                          flex: 1,
+                        }}
+                      >
+                        {step.text}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : (
+                <BodyText text="No sub-goals for this goal." muted size={12} />
+              )}
+            </View>
+
+            <View style={{ gap: 6 }}>
+              <Text
+                allowFontScaling
+                style={[
+                  styles.sectionLabel,
+                  { color: t.muted, fontSize: 11 * scale, fontFamily: TYPOGRAPHY.bodyBold },
+                ]}
+              >
+                Timeline
+              </Text>
+              {goal.timeline.length ? (
+                goal.timeline.map((item, index) => (
+                  <BodyText
+                    key={`${item.date}-${index}`}
+                    text={`${new Date(item.date).toLocaleDateString()} · ${item.text}`}
+                    muted
+                    size={12}
+                  />
+                ))
+              ) : (
+                <BodyText text="Goal created" muted size={12} />
+              )}
+            </View>
+
+            <SelectField
               label="Goal status"
               value={goal.status}
               options={STATUSES}
-              onChange={(v) => changeStatus(String(v))}
+              onChange={changeStatus}
             />
-            <Panel title="Sub-goals">
-              {goal.subgoals.length ? (
-                goal.subgoals.map((step) => (
-                  <SwitchRow
-                    key={step.id}
-                    label={step.text}
-                    value={step.done}
-                    onChange={(v) => toggleSubgoal(step.id, v)}
-                  />
-                ))
-              ) : (
-                <EmptyState text="No sub-goals added yet. Edit this goal to add them." />
-              )}
-            </Panel>
-            <Panel title="Timeline">
-              {goal.timeline.length ? (
-                goal.timeline.map((item, index) => (
-                  <RecordRow
-                    key={`${item.date}-${index}`}
-                    title={item.text}
-                    subtitle={new Date(item.date).toLocaleString()}
-                  />
-                ))
-              ) : (
-                <EmptyState text="Goal activity will appear here." />
-              )}
-            </Panel>
-            <ActionButton
-              label="Edit goal details"
-              variant="secondary"
-              onPress={() => {
-                setDetailOpen(false);
-                openForm(goal);
-              }}
-            />
-            <ActionButton label="Delete goal" variant="danger" onPress={() => deleteGoal(goal)} />
-          </>
+
+            <View style={styles.goalActions}>
+              <ActionButton
+                label="Edit goal details"
+                variant="secondary"
+                onPress={() => {
+                  setDetailOpen(false);
+                  openForm(goal);
+                }}
+              />
+              <ActionButton label="Delete goal" variant="danger" onPress={() => deleteGoal(goal)} />
+            </View>
+          </View>
         ) : null}
       </Sheet>
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  grid: {
+    gap: 12,
+  },
+  goalCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 16,
+    gap: 10,
+  },
+  moduleIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  barTrack: {
+    height: 6,
+    borderRadius: 6,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: 6,
+    borderRadius: 6,
+  },
+  moduleFoot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  pill: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  sectionLabel: {
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    fontWeight: '700',
+  },
+  checkLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 4,
+  },
+  checkbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  goalActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+});

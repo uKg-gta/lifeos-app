@@ -300,20 +300,20 @@ describe('WP5 screen interactions', () => {
     expect(
       useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Created goal'),
     ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Open' })[0]!);
-    await fireEvent.press(screen.getByRole('switch', { name: 'First milestone' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Open goal Fixture goal' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'First milestone' }));
     expect(useLifeOSStore.getState().workspace.goals[0]?.subgoals[0]?.done).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Close' })[1]!);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit goal details' }));
     await fireEvent.changeText(screen.getByLabelText('Goal name'), 'Edited goal');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(
       useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal'),
     ).toBe(true);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open goal Edited goal' }));
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'Delete goal' }));
     expect(
       useLifeOSStore.getState().workspace.goals.some((goal) => goal.title === 'Edited goal'),
     ).toBe(false);
