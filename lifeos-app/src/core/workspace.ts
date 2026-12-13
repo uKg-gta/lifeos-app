@@ -143,7 +143,7 @@ export function defaultPreferences(): Preferences {
     font: 'default',
     name: '',
     motto: '',
-    avatar: 'UG',
+    avatar: '',
     picture: '',
     hiddenModules: [],
     summaries: { tasks: true, study: true, habits: true, expenses: true },
