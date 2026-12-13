@@ -269,15 +269,15 @@ describe('WP5 screen interactions', () => {
 
   it('creates, checks in, edits and deletes a habit', async () => {
     await render(<HabitsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Check in +' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Check in Fixture habit' }));
     expect(useLifeOSStore.getState().workspace.habits[0]?.history.length).toBe(1);
-    await fireEvent.press(screen.getByRole('button', { name: '+ Add habit' }));
+    await fireEvent.press(screen.getByRole('button', { name: '+ New habit' }));
     await fireEvent.changeText(screen.getByLabelText('Habit name'), 'Created habit');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(
       useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Created habit'),
     ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit habit' })[1]!);
     await fireEvent.changeText(screen.getByLabelText('Habit name'), 'Edited habit');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(
@@ -286,7 +286,7 @@ describe('WP5 screen interactions', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete habit' })[1]!);
     expect(
       useLifeOSStore.getState().workspace.habits.some((habit) => habit.name === 'Edited habit'),
     ).toBe(false);
