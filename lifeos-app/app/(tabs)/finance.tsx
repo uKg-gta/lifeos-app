@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
   BodyText,
-  ChoiceField,
   DatePickerField,
   EmptyState,
   Field,
   Metric,
   Panel,
   RecordRow,
+  SelectField,
   Sheet,
   TextButton,
 } from '../../src/components/NativeUI';
@@ -35,30 +35,48 @@ import { createRecordId } from '../../src/core/sync-core';
 import type { Asset, Budget, Investment, Liability, Transaction } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
+import { TYPOGRAPHY } from '../../src/theme/tokens';
 import { useThemeTokens } from '../../src/theme/use-theme';
 
 type EntryKind = 'transaction' | 'budget' | 'asset' | 'investment' | 'liability';
 type EditableEntry = Transaction | Budget | Asset | Investment | Liability;
-const CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Income', 'Investment', 'Other'];
+
+const TXN_CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Income', 'Investment', 'Other'];
+const BUDGET_CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Other'];
 const ASSET_TYPES = ['Cash', 'Bank account', 'Savings', 'Property', 'Other'];
 const INVESTMENT_TYPES = ['Mutual fund', 'SIP', 'Stock', 'ETF', 'Fixed deposit', 'Other'];
+
+function sheetTitle(kind: EntryKind, editing: EditableEntry | null): string {
+  const verb = editing ? 'Edit' : 'Add';
+  if (kind === 'transaction') return `${verb} transaction`;
+  if (kind === 'budget') return `${verb} monthly budget`;
+  if (kind === 'asset') return `${verb} asset or account`;
+  if (kind === 'investment') return `${verb} investment record`;
+  return `${verb} liability`;
+}
+
 export default function FinanceScreen() {
   const params = useLocalSearchParams<{ quickAdd?: string }>();
   const router = useRouter();
   const workspace = useLifeOSStore((state) => state.workspace);
   const preferences = useLifeOSStore((state) => state.preferences);
-  const theme = useThemeTokens();
+  const t = useThemeTokens();
+  const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
   const resetDay = Math.min(28, Math.max(1, preferences.budgetResetDay || 1));
   const today = dayKey();
   const currentCycle = cycleStart(today, resetDay);
+
   const transactionCategories = [
     ...new Set([
-      ...CATEGORIES,
+      ...TXN_CATEGORIES,
       ...workspace.transactions.map((item) => item.category).filter(Boolean),
     ]),
   ];
   const budgetCategories = [
-    ...new Set([...CATEGORIES, ...workspace.budgets.map((item) => item.name).filter(Boolean)]),
+    ...new Set([
+      ...BUDGET_CATEGORIES,
+      ...workspace.budgets.map((item) => item.name).filter(Boolean),
+    ]),
   ];
   const assetTypes = [
     ...new Set([...ASSET_TYPES, ...workspace.assets.map((item) => item.type).filter(Boolean)]),
@@ -73,6 +91,7 @@ export default function FinanceScreen() {
     () => financeCycles(workspace.transactions, today, resetDay),
     [workspace.transactions, today, resetDay],
   );
+
   const [selectedCycle, setSelectedCycle] = useState(currentCycle);
   const [showAllTransactions, setShowAllTransactions] = useState(false);
   const [showAllInvestments, setShowAllInvestments] = useState(false);
@@ -126,7 +145,7 @@ export default function FinanceScreen() {
         setUnits(row?.units ?? '');
         setInvested(row ? String(row.invested) : '');
         setCurrentValue(row ? String(row.currentValue) : '');
-        setDate(row?.date ?? today);
+        setDate(row?.date ?? '');
       } else {
         const row = item as Liability | undefined;
         setName(row?.name ?? '');
@@ -153,6 +172,7 @@ export default function FinanceScreen() {
       setOpen,
     ],
   );
+
   useEffect(() => {
     if (params.quickAdd !== 'expense') return;
     const handle = setTimeout(() => {
@@ -223,8 +243,8 @@ export default function FinanceScreen() {
         Alert.alert('Invalid investment', 'Enter a name and non-negative invested/current values.');
         return;
       }
-      const investedAmount = investedResult.value.amount,
-        currentAmount = currentResult.value.amount;
+      const investedAmount = investedResult.value.amount;
+      const currentAmount = currentResult.value.amount;
       const investmentName = investedResult.value.name;
       void workspaceSync.updateWorkspace((w) => {
         const row = editing ? w.investments.find((x) => x.id === (editing as Investment).id) : null;
@@ -255,6 +275,7 @@ export default function FinanceScreen() {
     }
     setOpen(false);
   };
+
   const deleteEntry = (entryKind: EntryKind, item: EditableEntry) => {
     const snapshot = JSON.parse(JSON.stringify(item)) as EditableEntry;
     void workspaceSync.updateWorkspace((w) => {
@@ -268,7 +289,14 @@ export default function FinanceScreen() {
         w.investments = w.investments.filter((x) => x.id !== (snapshot as Investment).id);
       else w.liabilities = w.liabilities.filter((x) => x.id !== (snapshot as Liability).id);
     });
-    useLifeOSStore.getState().showToast(`Removed ${entryKind} entry.`, () => {
+    const labelMap: Record<EntryKind, string> = {
+      transaction: 'Transaction',
+      budget: 'Budget',
+      asset: 'Asset',
+      investment: 'Investment',
+      liability: 'Liability',
+    };
+    useLifeOSStore.getState().showToast(`${labelMap[entryKind]} deleted.`, () => {
       void workspaceSync.updateWorkspace((w) => {
         if (entryKind === 'transaction') {
           const rec = snapshot as Transaction;
@@ -289,34 +317,81 @@ export default function FinanceScreen() {
       });
     });
   };
+
   const budgetSpent = (budget: Budget) =>
     budgetUsage(workspace.transactions, budget, today, resetDay);
 
+  const cycleOptions = useMemo(
+    () =>
+      cycles.map((key) => ({
+        value: key,
+        label: key === 'undated' ? 'Undated' : cycleLabel(key, resetDay),
+      })),
+    [cycles, resetDay],
+  );
+
   return (
     <ScreenSurface
-      title="Finance"
-      subtitle="Transactions, budgets, assets, investments and liabilities."
+      title="Know where it goes."
+      titleSize={34}
+      subtitle="Your financial overview, based only on records you enter."
       right={<ActionButton label="+ Add transaction" onPress={() => openForm('transaction')} />}
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Metric label="Income · current cycle" value={formatRupees(income)} />
-        <Metric label="Expenses · current cycle" value={formatRupees(expenses)} />
-        <Metric label="Savings" value={formatRupees(income - expenses)} />
-      </View>
-      <Panel title="Transactions">
-        <ChoiceField
-          label="Budget cycle"
-          value={activeCycle === 'undated' ? 'Undated' : cycleLabel(activeCycle, resetDay)}
-          options={cycles.map((key) => (key === 'undated' ? 'Undated' : cycleLabel(key, resetDay)))}
-          onChange={(value) => {
-            const label = String(value);
-            setSelectedCycle(
-              label === 'Undated'
-                ? 'undated'
-                : (cycles.find((key) => key !== 'undated' && cycleLabel(key, resetDay) === label) ??
-                    currentCycle),
-            );
+      <View style={[styles.notice, { backgroundColor: t.surface, borderColor: t.border }]}>
+        <Text
+          allowFontScaling
+          style={{
+            color: t.muted,
+            fontSize: 12 * scale,
+            lineHeight: 18 * scale,
+            fontFamily: TYPOGRAPHY.body,
           }}
+        >
+          Manual finance records synced to your private cloud workspace. No bank, broker or live
+          market connection.
+        </Text>
+      </View>
+
+      <View style={styles.metricsRow}>
+        <Metric label="Income this month" value={formatRupees(income)} detail="Manual entries" />
+        <Metric
+          label="Expenses this month"
+          value={formatRupees(expenses)}
+          detail="Manual entries"
+        />
+        <Metric
+          label="Savings"
+          value={formatRupees(income - expenses)}
+          detail="Income minus expenses"
+        />
+      </View>
+
+      <View style={styles.metricsRow}>
+        <Metric
+          label="Total assets"
+          value={formatRupees(assetsTotal)}
+          detail="Cash, accounts and investments"
+        />
+        <Metric
+          label="Total liabilities"
+          value={formatRupees(liabilitiesTotal)}
+          detail="Outstanding debts"
+        />
+        <Metric
+          label="Net worth"
+          value={formatRupees(assetsTotal - liabilitiesTotal)}
+          detail="Assets minus liabilities"
+        />
+      </View>
+
+      <Panel
+        title="Transactions"
+        right={<TextButton label="+ Add" onPress={() => openForm('transaction')} />}
+      >
+        <SelectField
+          value={activeCycle}
+          options={cycleOptions}
+          onChange={(val) => setSelectedCycle(val)}
         />
         {periodTransactions.length ? (
           [...periodTransactions]
@@ -329,95 +404,133 @@ export default function FinanceScreen() {
                 subtitle={`${item.category} · ${item.date}`}
                 onPress={() => openForm('transaction', item)}
                 right={
-                  <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                  <View style={styles.rowRight}>
                     <Text
+                      allowFontScaling
                       style={{
-                        color: item.type === 'income' ? theme.mint : theme.danger,
-                        fontSize: 13,
+                        color: item.type === 'income' ? t.mint : t.danger,
+                        fontSize: 13 * scale,
+                        fontFamily: TYPOGRAPHY.bodyBold,
                         fontWeight: '700',
                       }}
                     >
                       {item.type === 'income' ? '+' : '−'}
                       {formatRupees(item.amount)}
                     </Text>
-                    <TextButton
-                      label="Delete"
-                      danger
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete transaction ${item.title}`}
                       onPress={() => deleteEntry('transaction', item)}
-                    />
+                      hitSlop={8}
+                    >
+                      <Text allowFontScaling style={[styles.delBtn, { color: t.muted }]}>
+                        ×
+                      </Text>
+                    </Pressable>
                   </View>
                 }
               />
             ))
         ) : (
-          <EmptyState text="No transactions for this budget cycle." />
+          <EmptyState text="No transactions for this cycle." />
         )}
         {periodTransactions.length > 4 ? (
           <TextButton
             label={
               showAllTransactions
                 ? 'Show less'
-                : `Open full transaction list (${periodTransactions.length})`
+                : `Open full expense list (${periodTransactions.length})`
             }
             onPress={() => setShowAllTransactions((value) => !value)}
           />
         ) : null}
       </Panel>
+
       <Panel
-        title="Budgets"
-        right={<ActionButton label="+ Add budget" onPress={() => openForm('budget')} />}
+        title="Monthly budget"
+        right={<TextButton label="+ Budget" onPress={() => openForm('budget')} />}
       >
         {workspace.budgets.length ? (
           workspace.budgets.map((budget) => {
-            const used = budgetSpent(budget),
-              percent = budget.total ? Math.min(100, (used / budget.total) * 100) : 0;
+            const used = budgetSpent(budget);
+            const percent = budget.total ? Math.min(100, (used / budget.total) * 100) : 0;
+            const overThreshold = budget.total > 0 && used / budget.total > 0.9;
             return (
-              <View key={budget.name} style={{ gap: 7, paddingVertical: 7 }}>
-                <RecordRow
-                  title={budget.name}
-                  subtitle={`${formatRupees(used)} / ${formatRupees(budget.total)} · ${formatRupees(Math.max(0, budget.total - used))} remaining`}
-                  onPress={() => openForm('budget', budget)}
-                  right={
-                    <TextButton
-                      label="Delete"
-                      danger
-                      onPress={() => deleteEntry('budget', budget)}
-                    />
-                  }
-                />
-                <View
-                  style={{
-                    height: 7,
-                    backgroundColor: theme.surfaceHighest,
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <View
+              <Pressable
+                key={budget.name}
+                accessibilityRole="button"
+                accessibilityLabel={`Edit budget ${budget.name}`}
+                onPress={() => openForm('budget', budget)}
+                style={[styles.budgetRow, { borderBottomColor: t.border }]}
+              >
+                <View style={styles.budgetHead}>
+                  <Text
+                    allowFontScaling
                     style={{
-                      width: `${percent}%`,
-                      height: 7,
-                      backgroundColor: percent > 90 ? theme.danger : theme.mint,
+                      color: t.text,
+                      fontSize: 13 * scale,
+                      fontFamily: TYPOGRAPHY.bodySemibold,
                     }}
+                  >
+                    {budget.name}
+                  </Text>
+                  <View style={styles.rowRight}>
+                    <Text
+                      allowFontScaling
+                      style={{
+                        color: t.muted,
+                        fontSize: 12 * scale,
+                        fontFamily: TYPOGRAPHY.body,
+                      }}
+                    >
+                      {formatRupees(used)} / {formatRupees(budget.total || 0)}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete budget ${budget.name}`}
+                      onPress={() => deleteEntry('budget', budget)}
+                      hitSlop={8}
+                    >
+                      <Text allowFontScaling style={[styles.delBtn, { color: t.muted }]}>
+                        ×
+                      </Text>
+                    </Pressable>
+                  </View>
+                </View>
+                <View style={[styles.barTrack, { backgroundColor: t.surfaceHighest }]}>
+                  <View
+                    style={[
+                      styles.barFill,
+                      {
+                        width: `${percent}%`,
+                        backgroundColor: overThreshold ? t.danger : t.mint,
+                      },
+                    ]}
                   />
                 </View>
-              </View>
+                <Text
+                  allowFontScaling
+                  style={{
+                    color: t.muted,
+                    fontSize: 11 * scale,
+                    fontFamily: TYPOGRAPHY.body,
+                  }}
+                >
+                  {formatRupees(Math.max(0, (budget.total || 0) - used))} remaining
+                </Text>
+              </Pressable>
             );
           })
         ) : (
           <EmptyState text="No budgets yet. Add one to start tracking spending." />
         )}
       </Panel>
-      <Panel title="Net worth">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Metric label="Total assets" value={formatRupees(assetsTotal)} />
-          <Metric label="Liabilities" value={formatRupees(liabilitiesTotal)} />
-          <Metric label="Net worth" value={formatRupees(assetsTotal - liabilitiesTotal)} />
-        </View>
-      </Panel>
+
       <Panel
-        title="Assets"
-        right={<ActionButton label="+ Add asset" onPress={() => openForm('asset')} />}
+        title="Assets & accounts"
+        right={
+          <ActionButton label="+ Add asset" variant="secondary" onPress={() => openForm('asset')} />
+        }
       >
         {workspace.assets.length ? (
           workspace.assets.map((item) => (
@@ -427,9 +540,18 @@ export default function FinanceScreen() {
               subtitle={item.type || 'Asset'}
               onPress={() => openForm('asset', item)}
               right={
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <View style={styles.rowRight}>
                   <BodyText text={formatRupees(item.value)} strong />
-                  <TextButton label="Delete" danger onPress={() => deleteEntry('asset', item)} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete asset ${item.name}`}
+                    onPress={() => deleteEntry('asset', item)}
+                    hitSlop={8}
+                  >
+                    <Text allowFontScaling style={[styles.delBtn, { color: t.muted }]}>
+                      ×
+                    </Text>
+                  </Pressable>
                 </View>
               }
             />
@@ -438,33 +560,53 @@ export default function FinanceScreen() {
           <EmptyState text="Add cash, bank balances or other assets to calculate net worth." />
         )}
       </Panel>
+
       <Panel
-        title="Investments"
-        right={<ActionButton label="+ Add investment" onPress={() => openForm('investment')} />}
+        title="Investment records"
+        right={
+          <ActionButton
+            label="+ Add investment"
+            variant="secondary"
+            onPress={() => openForm('investment')}
+          />
+        }
       >
         {workspace.investments.length ? (
           workspace.investments.slice(0, showAllInvestments ? undefined : 4).map((item) => {
-            const difference = item.currentValue - item.invested,
-              percent = item.invested ? (difference / item.invested) * 100 : 0;
+            const difference = item.currentValue - item.invested;
+            const percent = item.invested ? (difference / item.invested) * 100 : 0;
+            const positive = item.currentValue >= item.invested;
             return (
               <RecordRow
                 key={item.id}
                 title={item.name}
-                subtitle={`${item.type} · Invested ${formatRupees(item.invested)}${item.units ? ` · ${item.units} units` : ''} · ${item.date || 'No date'}`}
+                subtitle={`${item.type} · Invested ${formatRupees(item.invested)} · ${item.units ? `${item.units} units · ` : ''}${item.date || 'No date'}`}
                 onPress={() => openForm('investment', item)}
                 right={
-                  <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                    <BodyText text={formatRupees(item.currentValue)} strong />
-                    <BodyText
-                      text={`${formatRupees(difference)} (${percent.toFixed(1)}%)`}
-                      muted
-                      size={11}
-                    />
-                    <TextButton
-                      label="Delete"
-                      danger
+                  <View style={styles.rowRight}>
+                    <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                      <BodyText text={formatRupees(item.currentValue)} strong />
+                      <Text
+                        allowFontScaling
+                        style={{
+                          color: positive ? t.mint : t.danger,
+                          fontSize: 11 * scale,
+                          fontFamily: TYPOGRAPHY.bodySemibold,
+                        }}
+                      >
+                        {`${formatRupees(difference)} (${percent.toFixed(1)}%)`}
+                      </Text>
+                    </View>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Delete investment ${item.name}`}
                       onPress={() => deleteEntry('investment', item)}
-                    />
+                      hitSlop={8}
+                    >
+                      <Text allowFontScaling style={[styles.delBtn, { color: t.muted }]}>
+                        ×
+                      </Text>
+                    </Pressable>
                   </View>
                 }
               />
@@ -484,9 +626,16 @@ export default function FinanceScreen() {
           />
         ) : null}
       </Panel>
+
       <Panel
         title="Liabilities"
-        right={<ActionButton label="+ Add liability" onPress={() => openForm('liability')} />}
+        right={
+          <ActionButton
+            label="+ Add liability"
+            variant="secondary"
+            onPress={() => openForm('liability')}
+          />
+        }
       >
         {workspace.liabilities.length ? (
           workspace.liabilities.map((item) => (
@@ -496,13 +645,18 @@ export default function FinanceScreen() {
               subtitle={item.type || 'Liability'}
               onPress={() => openForm('liability', item)}
               right={
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <View style={styles.rowRight}>
                   <BodyText text={formatRupees(item.amount)} strong />
-                  <TextButton
-                    label="Delete"
-                    danger
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete liability ${item.name}`}
                     onPress={() => deleteEntry('liability', item)}
-                  />
+                    hitSlop={8}
+                  >
+                    <Text allowFontScaling style={[styles.delBtn, { color: t.muted }]}>
+                      ×
+                    </Text>
+                  </Pressable>
                 </View>
               }
             />
@@ -511,18 +665,22 @@ export default function FinanceScreen() {
           <EmptyState text="No liabilities recorded." />
         )}
       </Panel>
+
       <Sheet
         visible={open}
-        title={`${editing ? 'Edit' : 'Add'} ${kind}`}
+        title={sheetTitle(kind, editing)}
         onClose={() => setOpen(false)}
         onSave={saveEntry}
       >
         {kind === 'transaction' ? (
           <>
-            <ChoiceField
+            <SelectField
               label="Type"
               value={txnType}
-              options={['expense', 'income']}
+              options={[
+                { value: 'expense', label: 'Expense' },
+                { value: 'income', label: 'Income' },
+              ]}
               onChange={(v) => setTxnType(v as 'expense' | 'income')}
             />
             <Field
@@ -535,24 +693,30 @@ export default function FinanceScreen() {
               label="Amount (₹)"
               value={amount}
               onChangeText={setAmount}
+              placeholder="0"
               keyboardType="decimal-pad"
             />
-            <ChoiceField
+            <SelectField
               label="Category"
               value={category}
               options={transactionCategories}
-              onChange={(v) => setCategory(String(v))}
+              onChange={setCategory}
             />
             <DatePickerField label="Date" value={date} onChange={setDate} />
           </>
         ) : null}
         {kind === 'budget' ? (
           <>
-            <ChoiceField
+            <SelectField
               label="Expense category"
               value={name}
               options={budgetCategories}
-              onChange={(v) => setName(String(v))}
+              onChange={setName}
+            />
+            <BodyText
+              text="Choose the same category you use when adding an expense."
+              muted
+              size={11}
             />
             <Field
               label="Monthly limit (₹)"
@@ -570,11 +734,11 @@ export default function FinanceScreen() {
               onChangeText={setName}
               placeholder="e.g. Savings account"
             />
-            <ChoiceField
+            <SelectField
               label="Type"
               value={entryType}
               options={assetTypes}
-              onChange={(v) => setEntryType(String(v))}
+              onChange={setEntryType}
             />
             <Field
               label="Current value (₹)"
@@ -590,15 +754,20 @@ export default function FinanceScreen() {
               label="Investment name"
               value={name}
               onChangeText={setName}
-              placeholder="e.g. Index fund"
+              placeholder="e.g. Nifty 50 index fund"
             />
-            <ChoiceField
+            <SelectField
               label="Type"
               value={entryType}
               options={investmentTypes}
-              onChange={(v) => setEntryType(String(v))}
+              onChange={setEntryType}
             />
-            <Field label="Units / quantity (optional)" value={units} onChangeText={setUnits} />
+            <Field
+              label="Units / quantity (optional)"
+              value={units}
+              onChangeText={setUnits}
+              placeholder="e.g. 12.5"
+            />
             <Field
               label="Amount invested (₹)"
               value={invested}
@@ -640,3 +809,46 @@ export default function FinanceScreen() {
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  notice: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+  },
+  metricsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  rowRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  delBtn: {
+    fontSize: 18,
+    fontWeight: '600',
+    paddingHorizontal: 2,
+  },
+  budgetRow: {
+    gap: 6,
+    paddingVertical: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  budgetHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  barTrack: {
+    height: 7,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  barFill: {
+    height: 7,
+  },
+});

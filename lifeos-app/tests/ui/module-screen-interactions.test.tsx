@@ -427,7 +427,7 @@ describe('WP5 screen interactions', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: /Delete transaction/ })[0]!);
     expect(
       useLifeOSStore
         .getState()
