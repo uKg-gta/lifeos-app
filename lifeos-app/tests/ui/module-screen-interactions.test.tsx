@@ -240,26 +240,26 @@ describe('WP5 screen interactions', () => {
   it('filters tasks, creates and edits a task, toggles completion and deletes it', async () => {
     await render(<TasksScreen />);
     expect(screen.getByText('Fixture task')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Low' }));
-    expect(screen.getByText('No tasks in this view. Add a task to get started.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'All' }));
-    await fireEvent.press(screen.getByRole('button', { name: '+ Add task' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Overdue' }));
+    expect(screen.getByText('No Overdue tasks right now.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
+    await fireEvent.press(screen.getByRole('button', { name: '+ New task' }));
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Created task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(screen.getByText('Created task')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[1]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Task'), 'Edited task');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(
       useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task'),
     ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Complete' })[1]!);
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Complete Edited task' }));
     expect(
       useLifeOSStore
         .getState()
         .workspace.tasks.some((task) => task.title === 'Edited task' && task.status === 'done'),
     ).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: /Completed/ }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
     expect(
       useLifeOSStore.getState().workspace.tasks.some((task) => task.title === 'Edited task'),

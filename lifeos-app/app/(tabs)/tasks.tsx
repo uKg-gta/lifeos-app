@@ -1,48 +1,63 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
-  ChoiceField,
   DatePickerField,
   EmptyState,
   Field,
-  Metric,
   Panel,
-  RecordRow,
+  SelectField,
   Sheet,
   TextButton,
 } from '../../src/components/NativeUI';
-import { dayKey, addDays } from '../../src/core/date-utils';
-import { filterTasks, taskBucketCounts, type TaskBucket } from '../../src/core/task-utils';
+import { addDays, dayKey } from '../../src/core/date-utils';
 import { validateTaskInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
-import type { Task, TaskDate, Priority } from '../../src/core/types';
+import { filterTasks, type TaskBucket } from '../../src/core/task-utils';
+import type { Priority, Task, TaskDate } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
+import { RADII, TYPOGRAPHY } from '../../src/theme/tokens';
+import { useThemeTokens } from '../../src/theme/use-theme';
 
-const VIEWS: TaskBucket[] = ['today', 'upcoming', 'overdue', 'completed', 'none'];
-const taskViewLabel = (view: TaskBucket, count: number) =>
-  `${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} · ${count}`;
+const VIEWS: { key: TaskBucket; label: string }[] = [
+  { key: 'today', label: 'Today' },
+  { key: 'upcoming', label: 'Upcoming' },
+  { key: 'overdue', label: 'Overdue' },
+  { key: 'completed', label: 'Completed' },
+  { key: 'none', label: 'No Date' },
+];
 
-function formatStoredDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string {
+const WHEN_OPTIONS = [
+  { value: 'today', label: 'Today' },
+  { value: 'tomorrow', label: 'Tomorrow' },
+  { value: 'later', label: 'Pick a date…' },
+  { value: 'none', label: 'No date' },
+];
+
+const CATEGORY_OPTIONS = ['Study', 'Personal', 'Health', 'Work', 'Projects'];
+const PRIORITY_OPTIONS: Priority[] = ['High', 'Medium', 'Low'];
+
+function formatDueDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string {
   if (format === 'iso') return value;
   const date = new Date(`${value}T12:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return format === 'mdy'
-    ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    ? date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    : date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
 export default function TasksScreen() {
   const tasks = useLifeOSStore((state) => state.workspace.tasks);
   const dateFormat = useLifeOSStore((state) => state.preferences.dateFormat);
+  const theme = useThemeTokens();
   const params = useLocalSearchParams<{ q?: string; quickAdd?: string }>();
   const router = useRouter();
   const [view, setView] = useState<TaskBucket>('today');
   const query = typeof params.q === 'string' ? params.q : '';
-  const [priority, setPriority] = useState('All');
   const [editing, setEditing] = useState<Task | null>(null);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -52,25 +67,23 @@ export default function TasksScreen() {
   const [category, setCategory] = useState('Study');
   const [estimate, setEstimate] = useState('');
   const today = dayKey();
-  const counts = useMemo(() => taskBucketCounts(tasks, today), [tasks, today]);
   const visible = useMemo(
-    () => filterTasks(tasks, today, view, query, priority),
-    [tasks, today, view, query, priority],
+    () => filterTasks(tasks, today, view, query, 'All'),
+    [tasks, today, view, query],
   );
+  const viewLabel = VIEWS.find((item) => item.key === view)?.label ?? '';
 
-  const openForm = useCallback(
-    (task?: Task) => {
-      setEditing(task ?? null);
-      setTitle(task?.title ?? '');
-      setDateMode(task?.date ?? 'today');
-      setDue(task?.due ?? '');
-      setTaskPriority(task?.priority ?? 'Medium');
-      setCategory(task?.category ?? 'Study');
-      setEstimate(task?.estimate ? String(task.estimate) : '');
-      setOpen(true);
-    },
-    [setEditing, setTitle, setDateMode, setDue, setTaskPriority, setCategory, setEstimate, setOpen],
-  );
+  const openForm = useCallback((task?: Task) => {
+    setEditing(task ?? null);
+    setTitle(task?.title ?? '');
+    setDateMode(task?.date ?? 'today');
+    setDue(task?.due ?? '');
+    setTaskPriority(task?.priority ?? 'Medium');
+    setCategory(task?.category ?? 'Study');
+    setEstimate(task?.estimate ? String(task.estimate) : '');
+    setOpen(true);
+  }, []);
+
   useEffect(() => {
     if (params.quickAdd !== 'task') return;
     const handle = setTimeout(() => {
@@ -111,11 +124,13 @@ export default function TasksScreen() {
     });
     setOpen(false);
   };
+
   const toggleTask = (task: Task) =>
     void workspaceSync.updateWorkspace((w) => {
       const item = w.tasks.find((row) => row.id === task.id);
       if (item) item.status = item.status === 'done' ? 'todo' : 'done';
     });
+
   const removeTask = (task: Task) => {
     const snapshot = JSON.parse(JSON.stringify(task)) as Task;
     void workspaceSync.updateWorkspace((w) => {
@@ -128,79 +143,147 @@ export default function TasksScreen() {
     });
   };
 
+  const emptyMessage = query.trim()
+    ? 'No tasks match this search.'
+    : view === 'overdue'
+      ? 'No Overdue tasks right now.'
+      : `No ${viewLabel} tasks.`;
+
   return (
     <ScreenSurface
       title="Tasks"
-      subtitle="Plan and review everything on your task list."
-      right={<ActionButton label="+ Add task" onPress={() => openForm()} />}
+      titleSize={34}
+      subtitle="A flexible list, not a rigid schedule."
+      right={<ActionButton label="+ New task" onPress={() => openForm()} />}
     >
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Metric label="Today" value={String(counts.today)} />
-        <Metric label="Upcoming" value={String(counts.upcoming)} />
-        <Metric label="Overdue" value={String(counts.overdue)} />
-        <Metric label="Completed" value={String(counts.completed)} />
-      </View>
-      <Panel title="Task views">
-        <ChoiceField
-          value={taskViewLabel(view, counts[view])}
-          options={VIEWS.map((key) => taskViewLabel(key, counts[key]))}
-          onChange={(value) =>
-            setView(
-              VIEWS.find((key) => taskViewLabel(key, counts[key]) === String(value)) ?? 'today',
-            )
-          }
-        />
-        <Field
-          label="Search tasks"
+      <View style={styles.toolbar}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={[
+            styles.segmented,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          {VIEWS.map((item) => {
+            const active = view === item.key;
+            return (
+              <Pressable
+                key={item.key}
+                accessibilityRole="button"
+                accessibilityLabel={item.label}
+                accessibilityState={{ selected: active }}
+                onPress={() => setView(item.key)}
+                style={[
+                  styles.segmentBtn,
+                  active && { backgroundColor: theme.accentSoft, borderColor: theme.accent },
+                ]}
+              >
+                <Text
+                  allowFontScaling
+                  style={[
+                    styles.segmentText,
+                    {
+                      color: active ? theme.accent : theme.muted,
+                      fontFamily: active ? TYPOGRAPHY.bodySemibold : TYPOGRAPHY.bodyMedium,
+                    },
+                  ]}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        <TextInput
+          allowFontScaling
+          accessibilityLabel="Search tasks"
+          placeholder="Search tasks…"
+          placeholderTextColor={theme.muted}
           value={query}
           onChangeText={(value) => router.setParams({ q: value })}
-          placeholder="Search title or category"
+          style={[
+            styles.searchInput,
+            {
+              color: theme.text,
+              backgroundColor: theme.surface,
+              borderColor: theme.border,
+            },
+          ]}
         />
-        <ChoiceField
-          label="Priority"
-          value={priority}
-          options={['All', 'High', 'Medium', 'Low']}
-          onChange={(value) => setPriority(String(value))}
-        />
-      </Panel>
-      <Panel
-        title={`${view === 'none' ? 'No Date' : `${view.charAt(0).toUpperCase()}${view.slice(1)}`} tasks`}
-      >
+      </View>
+
+      <Panel>
         {visible.length ? (
-          visible.map((task) => (
-            <RecordRow
-              key={task.id}
-              title={task.title}
-              subtitle={[
-                `${task.priority} priority`,
-                task.category,
-                task.due ? `Due ${formatStoredDate(task.due, dateFormat)}` : 'No due date',
-                task.estimate ? `${task.estimate} min` : '',
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              right={
-                <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                  <TextButton
-                    label={task.status === 'done' ? 'Reopen' : 'Complete'}
-                    onPress={() => toggleTask(task)}
-                  />
+          visible.map((task, index) => {
+            const done = task.status === 'done';
+            const meta = [
+              task.category,
+              task.due ? `Due ${formatDueDate(task.due, dateFormat)}` : '',
+              task.estimate ? `⏱ ${task.estimate}m` : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
+            return (
+              <View
+                key={task.id}
+                style={[
+                  styles.row,
+                  index < visible.length - 1 && {
+                    borderBottomWidth: StyleSheet.hairlineWidth,
+                    borderBottomColor: theme.border,
+                  },
+                ]}
+              >
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={`Complete ${task.title}`}
+                  accessibilityState={{ checked: done }}
+                  onPress={() => toggleTask(task)}
+                  style={styles.checkTouch}
+                >
+                  <View
+                    style={[
+                      styles.checkbox,
+                      {
+                        borderColor: done ? theme.accent : theme.borderStrong,
+                        backgroundColor: done ? theme.accent : 'transparent',
+                      },
+                    ]}
+                  >
+                    {done ? <Feather name="check" size={13} color="#fff" /> : null}
+                  </View>
+                </Pressable>
+                <View style={styles.rowMain}>
+                  <Text
+                    allowFontScaling
+                    style={[
+                      styles.rowTitle,
+                      { color: done ? theme.muted : theme.text },
+                      done && styles.rowTitleDone,
+                    ]}
+                  >
+                    {task.title}
+                  </Text>
+                  {meta ? (
+                    <Text allowFontScaling style={[styles.rowMeta, { color: theme.muted }]}>
+                      {meta}
+                    </Text>
+                  ) : null}
+                </View>
+                <View style={styles.rowActions}>
                   <TextButton label="Edit" onPress={() => openForm(task)} />
                   <TextButton label="Delete" danger onPress={() => removeTask(task)} />
                 </View>
-              }
-            />
-          ))
+              </View>
+            );
+          })
         ) : (
-          <EmptyState
-            text={
-              query
-                ? 'No tasks match this search and filter.'
-                : 'No tasks in this view. Add a task to get started.'
-            }
-          />
+          <EmptyState text={emptyMessage} />
         )}
       </Panel>
+
       <Sheet
         visible={open}
         title={editing ? 'Edit task' : 'New task'}
@@ -208,34 +291,114 @@ export default function TasksScreen() {
         onSave={saveTask}
       >
         <Field label="Task" value={title} onChangeText={setTitle} placeholder="What needs doing?" />
-        <ChoiceField
+        <SelectField
           label="When?"
           value={dateMode}
-          options={['today', 'tomorrow', 'later', 'none']}
+          options={WHEN_OPTIONS}
           onChange={(value) => setDateMode(value as TaskDate)}
         />
         {dateMode === 'later' ? (
           <DatePickerField label="Due date" value={due} onChange={setDue} />
         ) : null}
-        <ChoiceField
+        <SelectField
           label="Priority"
           value={taskPriority}
-          options={['High', 'Medium', 'Low']}
+          options={PRIORITY_OPTIONS}
           onChange={(value) => setTaskPriority(value as Priority)}
         />
-        <ChoiceField
+        <SelectField
           label="Category"
           value={category}
-          options={['Study', 'Personal', 'Health', 'Work', 'Projects']}
-          onChange={(value) => setCategory(String(value))}
+          options={CATEGORY_OPTIONS}
+          onChange={setCategory}
         />
         <Field
           label="Estimate in minutes (optional)"
           value={estimate}
           onChangeText={setEstimate}
+          placeholder="e.g. 30"
           keyboardType="numeric"
         />
       </Sheet>
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  toolbar: {
+    gap: 10,
+  },
+  segmented: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    padding: 4,
+    borderWidth: 1,
+    borderRadius: RADII.pill,
+  },
+  segmentBtn: {
+    minHeight: 36,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADII.pill,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentText: {
+    fontSize: 12.5,
+  },
+  searchInput: {
+    minHeight: 44,
+    borderWidth: 1,
+    borderRadius: RADII.medium,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    fontSize: 14,
+    fontFamily: TYPOGRAPHY.body,
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 10,
+    minHeight: 52,
+  },
+  checkTouch: {
+    width: 36,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkbox: {
+    width: 21,
+    height: 21,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  rowMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  rowTitle: {
+    fontSize: 14.5,
+    fontFamily: TYPOGRAPHY.bodySemibold,
+  },
+  rowTitleDone: {
+    textDecorationLine: 'line-through',
+    opacity: 0.72,
+  },
+  rowMeta: {
+    fontSize: 12,
+    fontFamily: TYPOGRAPHY.body,
+  },
+  rowActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+});

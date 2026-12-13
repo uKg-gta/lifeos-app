@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useThemeTokens } from '../theme/use-theme';
 import { TYPOGRAPHY } from '../theme/tokens';
 
@@ -283,6 +284,141 @@ export function ChoiceField({
     </View>
   );
 }
+export type SelectOption = string | { value: string; label: string };
+
+export function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Select…',
+}: {
+  label?: string;
+  value: string;
+  options: SelectOption[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  const t = useThemeTokens();
+  const [visible, setVisible] = useState(false);
+  const scale = t.font === 'large' ? 1.08 : t.font === 'small' ? 0.93 : 1;
+  const normalized = options.map((item) =>
+    typeof item === 'string' ? { value: item, label: item } : item,
+  );
+  const selected = normalized.find((item) => item.value === value);
+
+  return (
+    <View style={s.field}>
+      {label ? (
+        <Text
+          allowFontScaling
+          style={[
+            s.label,
+            { color: t.muted, fontSize: 11 * scale, fontFamily: TYPOGRAPHY.bodyBold },
+          ]}
+        >
+          {label}
+        </Text>
+      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={
+          label ? `${label}: ${selected?.label ?? placeholder}` : (selected?.label ?? placeholder)
+        }
+        accessibilityHint="Opens a list of options"
+        onPress={() => setVisible(true)}
+        style={[
+          s.input,
+          s.selectTrigger,
+          {
+            backgroundColor: t.surfaceRaised,
+            borderColor: t.border,
+            minHeight: t.density === 'spacious' ? 50 : 46,
+          },
+        ]}
+      >
+        <Text
+          allowFontScaling
+          numberOfLines={1}
+          style={{
+            flex: 1,
+            color: selected ? t.text : t.muted,
+            fontSize: 14 * scale,
+            fontFamily: TYPOGRAPHY.body,
+          }}
+        >
+          {selected?.label ?? placeholder}
+        </Text>
+        <Feather name="chevron-down" size={16} color={t.muted} />
+      </Pressable>
+      <Modal
+        visible={visible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setVisible(false)}
+      >
+        <Pressable style={s.selectBackdrop} onPress={() => setVisible(false)}>
+          <Pressable
+            accessibilityViewIsModal
+            accessibilityLabel={label ?? 'Choose option'}
+            onPress={(event) => event.stopPropagation()}
+            style={[s.selectCard, { backgroundColor: t.surface, borderColor: t.border }]}
+          >
+            {label ? (
+              <View style={[s.selectHeader, { borderBottomColor: t.border }]}>
+                <Text
+                  accessibilityRole="header"
+                  allowFontScaling
+                  style={{ color: t.text, fontSize: 15, fontFamily: TYPOGRAPHY.heading }}
+                >
+                  {label}
+                </Text>
+              </View>
+            ) : null}
+            <ScrollView style={s.selectList} keyboardShouldPersistTaps="handled">
+              {normalized.map((item) => {
+                const active = item.value === value;
+                return (
+                  <Pressable
+                    key={item.value || '__empty'}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => {
+                      onChange(item.value);
+                      setVisible(false);
+                    }}
+                    style={[
+                      s.selectOption,
+                      {
+                        borderBottomColor: t.border,
+                        backgroundColor: active ? t.accentSoft : 'transparent',
+                      },
+                    ]}
+                  >
+                    <Text
+                      allowFontScaling
+                      style={{
+                        flex: 1,
+                        color: active ? t.accent : t.text,
+                        fontSize: 14 * scale,
+                        fontFamily: active ? TYPOGRAPHY.bodySemibold : TYPOGRAPHY.body,
+                      }}
+                    >
+                      {item.label}
+                    </Text>
+                    {active ? <Feather name="check" size={16} color={t.accent} /> : null}
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </Pressable>
+        </Pressable>
+      </Modal>
+    </View>
+  );
+}
+
 export function DatePickerField({
   label,
   value,
@@ -804,6 +940,41 @@ const s = StyleSheet.create({
   empty: { borderWidth: 1, borderStyle: 'dashed', borderRadius: 16, padding: 22 },
   record: { minHeight: 48, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   recordInner: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  selectTrigger: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  selectBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.55)',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  selectCard: {
+    borderWidth: 1,
+    borderRadius: 18,
+    maxHeight: '70%',
+    overflow: 'hidden',
+  },
+  selectHeader: {
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  selectList: {
+    flexGrow: 0,
+  },
+  selectOption: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'flex-end' },
   sheet: {
     maxHeight: '93%',
