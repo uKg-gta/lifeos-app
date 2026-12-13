@@ -17,8 +17,6 @@ import { useLifeOSStore } from '../store/lifeos-store';
 import { useThemeTokens } from '../theme/use-theme';
 import { TYPOGRAPHY } from '../theme/tokens';
 import { searchWorkspace } from '../core/search';
-import { toggledTheme } from '../core/profile-utils';
-import { SyncIndicator } from './SyncIndicator';
 import { workspaceSync } from '../services/workspace-sync';
 
 const NAV_ITEMS = [
@@ -106,11 +104,6 @@ export function AppShell() {
     setQuickAddOpen(false);
     router.push({ pathname: route, params: { quickAdd: type } } as never);
   };
-  const toggleTheme = () => {
-    void workspaceSync.updatePreferences((prefs) => {
-      prefs.theme = toggledTheme(theme.mode);
-    });
-  };
   const toggleSidebar = () => {
     void workspaceSync.updatePreferences((prefs) => {
       prefs.sidebarCollapsed = !prefs.sidebarCollapsed;
@@ -160,19 +153,6 @@ export function AppShell() {
           >
             <Feather name="plus" size={19} color={theme.text} />
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              theme.mode === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-            }
-            onPress={toggleTheme}
-            style={[
-              styles.searchButton,
-              { borderColor: theme.border, backgroundColor: theme.surface },
-            ]}
-          >
-            <Feather name={theme.mode === 'dark' ? 'sun' : 'moon'} size={18} color={theme.text} />
-          </Pressable>
           {isWide ? (
             <Pressable
               accessibilityRole="button"
@@ -204,7 +184,6 @@ export function AppShell() {
           >
             <Feather name="search" size={19} color={theme.text} />
           </Pressable>
-          <SyncIndicator compact={width < 360} />
         </View>
       </View>
 

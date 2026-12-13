@@ -6,9 +6,18 @@ import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
 interface ScreenSurfaceProps extends PropsWithChildren {
   title: string;
   subtitle?: string;
+  titleSize?: number;
+  headerExtra?: ReactNode;
   right?: ReactNode;
 }
-export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfaceProps) {
+export function ScreenSurface({
+  title,
+  subtitle,
+  titleSize = 24,
+  headerExtra,
+  right,
+  children,
+}: ScreenSurfaceProps) {
   const theme = useThemeTokens();
   const compact = theme.density === 'compact';
   const spacious = theme.density === 'spacious';
@@ -30,7 +39,14 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
           <Text
             accessibilityRole="header"
             allowFontScaling
-            style={[styles.title, { color: theme.text, fontSize: 24 * fontScale }]}
+            style={[
+              styles.title,
+              {
+                color: theme.text,
+                fontSize: titleSize * fontScale,
+                lineHeight: Math.round(titleSize * fontScale * 1.15),
+              },
+            ]}
           >
             {title}
           </Text>
@@ -42,6 +58,7 @@ export function ScreenSurface({ title, subtitle, right, children }: ScreenSurfac
               {subtitle}
             </Text>
           ) : null}
+          {headerExtra ? <View style={styles.headerExtra}>{headerExtra}</View> : null}
         </View>
         {right}
       </View>
@@ -77,6 +94,7 @@ const styles = StyleSheet.create({
     marginBottom: SPACING.xs,
   },
   headingCopy: { flex: 1, gap: 4 },
+  headerExtra: { marginTop: 8, alignItems: 'flex-start' },
   title: {
     fontSize: 24,
     fontWeight: '700',

@@ -18,10 +18,6 @@ vi.mock('../../src/services/workspace-sync', () => ({
   workspaceSync: { updatePreferences: mocks.updatePreferences },
 }));
 
-vi.mock('../../src/components/SyncIndicator', () => ({
-  SyncIndicator: () => null,
-}));
-
 vi.mock('../../src/theme/use-theme', () => ({
   useThemeTokens: () => ({
     mode: 'dark',
@@ -83,16 +79,12 @@ describe('AppShell WP1 controls', () => {
     expect(more.minHeight ?? more.height).toBeGreaterThanOrEqual(44);
   });
 
-  it('persists a theme toggle through workspace preferences', async () => {
+  it('keeps only Quick add and Search actions in the mobile top bar', async () => {
     await render(<AppShell />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Switch to light theme' }));
 
-    expect(mocks.updatePreferences).toHaveBeenCalledWith(expect.any(Function));
-    const update = mocks.updatePreferences.mock.calls[0]?.[0] as (preferences: {
-      theme: string;
-    }) => void;
-    const preferences = { theme: 'system' };
-    update(preferences);
-    expect(preferences.theme).toBe('light');
+    expect(screen.getByRole('button', { name: 'Quick add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Search LifeOS' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Switch to light theme' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
   });
 });

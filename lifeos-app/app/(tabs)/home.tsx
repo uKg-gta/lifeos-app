@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
-  ActionButton,
   BodyText,
   EmptyState,
   Metric,
@@ -11,35 +10,27 @@ import {
   RecordRow,
   TextButton,
 } from '../../src/components/NativeUI';
-import { dayKey, weekdayKey, fullDateLabel } from '../../src/core/date-utils';
-import {
-  formatClockSeconds,
-  formatMinutes,
-  formatRupees,
-  priorityWeight,
-} from '../../src/core/format-utils';
-import {
-  buildFocusSession,
-  finishFocusTimer,
-  focusSessionSeconds,
-  focusTimerSeconds,
-  pauseFocusTimer,
-  startFocusTimer,
-} from '../../src/core/focus-utils';
-import { createRecordId } from '../../src/core/sync-core';
-import { formatDuration } from '../../src/core/study-utils';
+import { dayKey, formatTime, fullDateLabel, weekdayKey } from '../../src/core/date-utils';
+import { formatRupees, priorityWeight } from '../../src/core/format-utils';
 import { profileGreeting } from '../../src/core/profile-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { useThemeTokens } from '../../src/theme/use-theme';
+import { RADII, TYPOGRAPHY } from '../../src/theme/tokens';
 
 export default function HomeScreen() {
   const workspace = useLifeOSStore((state) => state.workspace);
-  const timer = useLifeOSStore((state) => state.workspace.timer);
   const preferences = useLifeOSStore((state) => state.preferences);
   const theme = useThemeTokens();
   const router = useRouter();
-  const today = dayKey();
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const handle = setInterval(() => setNow(new Date()), 30000);
+    return () => clearInterval(handle);
+  }, []);
+
+  const today = dayKey(now);
   const todaysTasks = workspace.tasks.filter(
     (task) => task.date === 'today' && (!task.due || task.due === today),
   );
@@ -51,13 +42,6 @@ export default function HomeScreen() {
   const scheduledHabits = workspace.habits.filter(
     (habit) => habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(today)),
   );
-  const habitsDone = scheduledHabits.filter((habit) =>
-    [...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])].includes(today),
-  ).length;
-  const todayMinutes = workspace.sessions
-    .filter((session) => session.date === today)
-    .reduce((sum, session) => sum + session.minutes, 0);
-  const target = preferences.studyTargetMins;
   const todayExpenses = workspace.transactions.filter(
     (transaction) => transaction.type === 'expense' && transaction.date === today,
   );
@@ -71,59 +55,9 @@ export default function HomeScreen() {
   )
     .map(([key, value]) => `${key}: ${formatRupees(value)}`)
     .join(' · ');
-  const greeting = profileGreeting(preferences.name);
-  const [timerNow, setTimerNow] = useState(0);
-  const finishingTimer = useRef(false);
+  const greeting = profileGreeting(preferences.name, now);
+  const liveDateLabel = `Today · ${fullDateLabel(now, preferences.dateFormat)} · ${formatTime(now, preferences.clock)}`;
 
-  useEffect(() => {
-    if (!timer.running) return undefined;
-    const handle = setInterval(() => setTimerNow(Date.now()), 500);
-    return () => clearInterval(handle);
-  }, [timer.running, timer.startedAt, timer.remaining]);
-
-  const timerSeconds = focusTimerSeconds(timer, timerNow || timer.startedAt || 0);
-  const startMiniTimer = () => {
-    const mins = Math.max(1, Math.round(timer.duration / 60) || 25);
-    void workspaceSync.updateWorkspace((w) => {
-      Object.assign(w.timer, startFocusTimer(w.timer, Date.now(), mins));
-    });
-  };
-  const pauseMiniTimer = () => {
-    void workspaceSync.updateWorkspace((w) => {
-      Object.assign(w.timer, pauseFocusTimer(w.timer, Date.now()));
-    });
-  };
-  const finishMiniTimer = useCallback(() => {
-    if (!(timer.running || timer.paused) || finishingTimer.current) return;
-    finishingTimer.current = true;
-    const actualSeconds = focusSessionSeconds(timer, Date.now(), false);
-    const session = buildFocusSession(createRecordId(), actualSeconds, dayKey(), {
-      subject: '',
-      topic: '',
-      exam: '',
-      customActivity: '',
-    });
-    void workspaceSync
-      .updateWorkspace((w) => {
-        w.sessions.unshift(session);
-        Object.assign(w.timer, finishFocusTimer(w.timer));
-      })
-      .then(() => {
-        finishingTimer.current = false;
-        useLifeOSStore
-          .getState()
-          .showToast(`Focus session logged (${formatMinutes(session.minutes)}).`);
-      })
-      .catch((error: unknown) => {
-        finishingTimer.current = false;
-        Alert.alert(
-          'Session could not be saved',
-          error instanceof Error
-            ? error.message
-            : 'Your session remains in the timer. Please retry.',
-        );
-      });
-  }, [timer]);
   const completeTask = (id: number) =>
     void workspaceSync.updateWorkspace((w) => {
       const task = w.tasks.find((item) => item.id === id);
@@ -145,8 +79,23 @@ export default function HomeScreen() {
   return (
     <ScreenSurface
       title={`${greeting}.`}
-      subtitle={
-        fullDateLabel(new Date(), preferences.dateFormat) + ' · A little progress, every day.'
+      titleSize={34}
+      subtitle="A little progress, every day."
+      headerExtra={
+        <View
+          style={[
+            styles.dateChip,
+            {
+              backgroundColor: theme.surfaceRaised,
+              borderColor: theme.border,
+            },
+          ]}
+        >
+          <View style={[styles.liveDot, { backgroundColor: theme.mint }]} />
+          <Text allowFontScaling style={[styles.dateChipText, { color: theme.muted }]}>
+            {liveDateLabel}
+          </Text>
+        </View>
       }
     >
       <Panel title="Today's progress">
@@ -271,77 +220,6 @@ export default function HomeScreen() {
           ) : (
             <EmptyState text="No habits scheduled for today." />
           )}
-          <Metric label="Habits complete" value={`${habitsDone} / ${scheduledHabits.length}`} />
-        </Panel>
-      ) : null}
-      <Panel
-        tinted
-        title="Focus timer"
-        right={<TextButton label="Open focus" onPress={() => router.push('/focus')} />}
-      >
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-          }}
-        >
-          <View style={{ gap: 2 }}>
-            <BodyText text={formatClockSeconds(timerSeconds)} size={24} strong />
-            <BodyText
-              text={
-                timer.running
-                  ? 'Session in progress'
-                  : timer.paused
-                    ? 'Session paused'
-                    : 'Ready when you are'
-              }
-              muted
-              size={11}
-            />
-          </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {!timer.running ? (
-              <ActionButton label={timer.paused ? 'Resume' : 'Start'} onPress={startMiniTimer} />
-            ) : (
-              <ActionButton label="Pause" variant="secondary" onPress={pauseMiniTimer} />
-            )}
-            {timer.running || timer.paused ? (
-              <ActionButton label="Finish" variant="secondary" onPress={finishMiniTimer} />
-            ) : null}
-          </View>
-        </View>
-      </Panel>
-      {preferences.summaries.study ? (
-        <Panel
-          title="Study today"
-          right={<TextButton label="Open study" onPress={() => router.push('/study')} />}
-        >
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Metric label="Studied" value={formatMinutes(todayMinutes)} />
-            <Metric label="Target" value={formatDuration(target)} />
-          </View>
-          <View
-            style={{
-              height: 8,
-              backgroundColor: theme.surfaceHighest,
-              borderRadius: 8,
-              overflow: 'hidden',
-            }}
-          >
-            <View
-              style={{
-                width: `${Math.min(100, target ? (todayMinutes / target) * 100 : 0)}%`,
-                height: 8,
-                backgroundColor: theme.mint,
-              }}
-            />
-          </View>
-          <BodyText
-            text={`${formatDuration(todayMinutes)} studied · ${formatDuration(target)} target · ${target ? Math.round((todayMinutes / target) * 100) : 0}%`}
-            muted
-          />
         </Panel>
       ) : null}
       <Panel
@@ -357,3 +235,25 @@ export default function HomeScreen() {
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  dateChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderRadius: RADII.pill,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+  },
+  liveDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  dateChipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    fontFamily: TYPOGRAPHY.body,
+  },
+});
