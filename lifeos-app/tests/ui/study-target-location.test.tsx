@@ -45,8 +45,8 @@ describe('study target placement', () => {
 
     await cleanup();
     await render(<SettingsScreen />);
-    expect(screen.getByLabelText('Daily study target (hours)')).toBeTruthy();
-    expect(screen.getByLabelText('Daily study target (minutes)')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Save study target' })).toBeTruthy();
+    expect(screen.getByLabelText('Hours')).toBeTruthy();
+    expect(screen.getByLabelText('Minutes')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Save target' })).toBeTruthy();
   });
 });

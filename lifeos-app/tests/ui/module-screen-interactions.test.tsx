@@ -355,7 +355,7 @@ describe('WP5 screen interactions', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'All statuses' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
     expect(screen.getByText('No resources match.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Completed' })[0]!);
     await fireEvent.press(screen.getByRole('button', { name: 'All statuses' }));
     await fireEvent.press(screen.getByRole('button', { name: '+ Add resource' }));
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created resource');
