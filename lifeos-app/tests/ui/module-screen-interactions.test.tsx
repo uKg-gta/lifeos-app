@@ -352,9 +352,11 @@ describe('WP5 screen interactions', () => {
 
   it('filters resources and covers create, edit, status toggle, pin and delete', async () => {
     await render(<LibraryScreen />);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Completed' })[0]!);
-    expect(screen.getByText('No resources match these filters.')).toBeTruthy();
-    await fireEvent.press(screen.getAllByRole('button', { name: 'All' })[0]!);
+    await fireEvent.press(screen.getByRole('button', { name: 'All statuses' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
+    expect(screen.getByText('No resources match.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Completed' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'All statuses' }));
     await fireEvent.press(screen.getByRole('button', { name: '+ Add resource' }));
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created resource');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
@@ -363,15 +365,10 @@ describe('WP5 screen interactions', () => {
         .getState()
         .workspace.resources.some((resource) => resource.title === 'Created resource'),
     ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit resource' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited resource');
+    await fireEvent.press(screen.getByRole('switch', { name: 'Pin this resource' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    expect(
-      useLifeOSStore
-        .getState()
-        .workspace.resources.some((resource) => resource.title === 'Edited resource'),
-    ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Pin' })[0]!);
     expect(
       useLifeOSStore
         .getState()
@@ -382,7 +379,7 @@ describe('WP5 screen interactions', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _message, buttons) => {
       buttons?.find((button) => button.text === 'Delete')?.onPress?.();
     });
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Delete resource' })[0]!);
     expect(
       useLifeOSStore
         .getState()

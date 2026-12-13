@@ -96,6 +96,10 @@ export interface Resource extends SyncRecord {
   status: 'Want to Read' | 'Not started' | 'Reading' | 'Completed';
   rating: number | null;
   pinned: boolean;
+  url?: string | undefined;
+  fileUri?: string | undefined;
+  fileName?: string | undefined;
+  fileMime?: string | undefined;
 }
 
 export type GoalStep = RoutineStep;

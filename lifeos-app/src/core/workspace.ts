@@ -350,6 +350,10 @@ export function normalizeWorkspace(value: unknown): Workspace {
         ? Number(row.rating)
         : null,
     pinned: row.pinned === true,
+    url: stringValue(row.url, '', 2000) || undefined,
+    fileUri: stringValue(row.fileUri, '', 2000) || undefined,
+    fileName: stringValue(row.fileName, '', 260) || undefined,
+    fileMime: stringValue(row.fileMime, '', 140) || undefined,
   }));
   const goals = withIds(objectRows(input.goals), (row, id): Goal => ({
     ...row,
