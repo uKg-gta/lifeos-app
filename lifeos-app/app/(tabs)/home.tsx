@@ -222,16 +222,18 @@ export default function HomeScreen() {
           )}
         </Panel>
       ) : null}
-      <Panel
-        title="Today's expenses"
-        right={<TextButton label="Open finance" onPress={() => router.push('/finance')} />}
-      >
-        <Metric label="Total expenses today" value={formatRupees(expenseTotal)} />
-        <BodyText
-          text={todayExpenses.length ? expenseBreakdown : 'No expenses recorded today.'}
-          muted
-        />
-      </Panel>
+      {preferences.summaries.expenses !== false ? (
+        <Panel
+          title="Today's expenses"
+          right={<TextButton label="Open finance" onPress={() => router.push('/finance')} />}
+        >
+          <Metric label="Total expenses today" value={formatRupees(expenseTotal)} />
+          <BodyText
+            text={todayExpenses.length ? expenseBreakdown : 'No expenses recorded today.'}
+            muted
+          />
+        </Panel>
+      ) : null}
     </ScreenSurface>
   );
 }

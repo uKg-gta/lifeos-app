@@ -1,35 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Alert, Linking, Platform, View } from 'react-native';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system/legacy';
-import * as Sharing from 'expo-sharing';
+import { Alert, Linking, Platform, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
 import {
   ActionButton,
   BodyText,
   ChoiceField,
-  EmptyState,
   Field,
   Panel,
+  SelectField,
   SwitchRow,
-  TextButton,
 } from '../../src/components/NativeUI';
-import {
-  defaultPreferences,
-  defaultWorkspace,
-  mergePreferences,
-  normalizePreferences,
-  normalizeWorkspace,
-} from '../../src/core/workspace';
-import type { Preferences, Workspace } from '../../src/core/types';
-import {
-  backupRecordCounts,
-  mergeBackupWorkspace,
-  parseBackupText,
-} from '../../src/core/backup-utils';
+import { defaultWorkspace } from '../../src/core/workspace';
+import type { Preferences } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { currentSnapshot, useLifeOSStore } from '../../src/store/lifeos-store';
-import { ACCENT_NAMES } from '../../src/theme/tokens';
+import { ACCENT_NAMES, TYPOGRAPHY } from '../../src/theme/tokens';
 import type { ReminderCategory } from '../../src/core/reminders';
 import { saveReminderSettings } from '../../src/services/reminder-settings';
 import {
@@ -51,19 +36,45 @@ const MODULES = [
   ['finance', 'Finance'],
   ['calendar', 'Calendar'],
 ] as const;
+
+function ordinalDay(n: number): string {
+  if (n >= 11 && n <= 13) return `${n}th of each month`;
+  const mod = n % 10;
+  const suffix = mod === 1 ? 'st' : mod === 2 ? 'nd' : mod === 3 ? 'rd' : 'th';
+  return `${n}${suffix} of each month`;
+}
+
+const RESET_DAY_OPTIONS = Array.from({ length: 28 }, (_, index) => {
+  const day = index + 1;
+  return { value: String(day), label: ordinalDay(day) };
+});
+
+function formatTargetLabel(totalMinutes: number): string {
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  return `${hours}h ${String(mins).padStart(2, '0')}m`;
+}
+
 export default function SettingsScreen() {
   const preferences = useLifeOSStore((state) => state.preferences);
   const workspace = useLifeOSStore((state) => state.workspace);
   const userId = useLifeOSStore((state) => state.user?.id ?? null);
   const reminderSettings = useLifeOSStore((state) => state.reminderSettings);
   const setReminderSettings = useLifeOSStore((state) => state.setReminderSettings);
-  const theme = useThemeTokens();
+  const t = useThemeTokens();
+  const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
+
   const [notificationPermission, setNotificationPermission] = useState<{
     granted: boolean;
     canAskAgain: boolean;
     status: string;
   } | null>(null);
   const [reminderBusy, setReminderBusy] = useState(false);
+  const [targetHours, setTargetHours] = useState(
+    String(Math.floor(preferences.studyTargetMins / 60)),
+  );
+  const [targetMinutes, setTargetMinutes] = useState(String(preferences.studyTargetMins % 60));
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -170,40 +181,19 @@ export default function SettingsScreen() {
     });
   };
 
-  const [resetDay, setResetDay] = useState(String(preferences.budgetResetDay));
-  const [targetHours, setTargetHours] = useState(
-    String(Math.floor(preferences.studyTargetMins / 60)),
-  );
-  const [targetMinutes, setTargetMinutes] = useState(String(preferences.studyTargetMins % 60));
-  const [busy, setBusy] = useState(false);
-  const [backupCounts, setBackupCounts] = useState<Record<string, number> | null>(null);
-  const [pendingBackup, setPendingBackup] = useState<{
-    workspace: Workspace;
-    preferences: Preferences;
-    fileName: string;
-  } | null>(null);
-
   const updatePreference = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     void workspaceSync.updatePreferences((p) => {
       p[key] = value;
     });
   };
+
   const toggleModule = (id: string, visible: boolean) =>
     void workspaceSync.updatePreferences((p) => {
       p.hiddenModules = visible
         ? p.hiddenModules.filter((value) => value !== id)
         : [...new Set([...p.hiddenModules, id])];
     });
-  const saveBudgetReset = () => {
-    const value = Math.floor(Number(resetDay));
-    if (!Number.isFinite(value) || value < 1 || value > 28) {
-      Alert.alert('Invalid reset day', 'Choose a day from 1 to 28.');
-      return;
-    }
-    void workspaceSync.updatePreferences((p) => {
-      p.budgetResetDay = value;
-    });
-  };
+
   const saveTarget = () => {
     const hours = Math.floor(Number(targetHours || '0'));
     const mins = Math.floor(Number(targetMinutes || '0'));
@@ -228,169 +218,11 @@ export default function SettingsScreen() {
     });
     useLifeOSStore.getState().showToast('Daily study target saved.');
   };
-  const writeAndShareBackup = async (
-    snapshot: ReturnType<typeof currentSnapshot>,
-    label: string,
-  ) => {
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    const fileName = `lifeos-${label}-${timestamp}.json`;
-    const payload = {
-      app: 'LifeOS',
-      backupVersion: 1,
-      exportedAt: new Date().toISOString(),
-      workspace: snapshot.workspace,
-      preferences: snapshot.preferences,
-    };
-    const json = JSON.stringify(payload, null, 2);
-    if (Platform.OS === 'web') {
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = fileName;
-      anchor.click();
-      URL.revokeObjectURL(url);
-      return;
-    }
-    const directory = FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
-    if (!directory) throw new Error('File storage is unavailable on this device.');
-    const uri = directory + fileName;
-    await FileSystem.writeAsStringAsync(uri, json, { encoding: FileSystem.EncodingType.UTF8 });
-    if (!(await Sharing.isAvailableAsync()))
-      throw new Error('File sharing is not available on this device.');
-    await Sharing.shareAsync(uri, {
-      mimeType: 'application/json',
-      dialogTitle: 'Save LifeOS backup',
-    });
-  };
-  const exportBackup = async () => {
-    setBusy(true);
-    try {
-      await writeAndShareBackup(currentSnapshot(), 'backup');
-    } catch (error) {
-      Alert.alert(
-        'Backup export failed',
-        error instanceof Error ? error.message : 'Could not export the workspace backup.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const importBackup = async () => {
-    setBusy(true);
-    try {
-      const picked = await DocumentPicker.getDocumentAsync({
-        type: ['application/json', 'text/json'],
-        copyToCacheDirectory: true,
-        multiple: false,
-      });
-      if (picked.canceled || !picked.assets[0]) return;
-      const raw = await FileSystem.readAsStringAsync(picked.assets[0].uri, {
-        encoding: FileSystem.EncodingType.UTF8,
-      });
-      const parsed = parseBackupText(raw);
-      if (!parsed) throw new Error('This does not look like a valid LifeOS backup.');
-      const incoming = normalizeWorkspace(parsed.workspace);
-      const incomingPreferences = normalizePreferences(parsed.preferences ?? {});
-      const counts = backupRecordCounts(parsed.workspace);
-      setBackupCounts(counts);
-      setPendingBackup({
-        workspace: incoming,
-        preferences: incomingPreferences,
-        fileName: picked.assets[0].name,
-      });
-    } catch (error) {
-      Alert.alert(
-        'Could not read backup',
-        error instanceof Error ? error.message : 'The selected file could not be imported.',
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-  const applyBackup = (mode: 'replace' | 'merge') => {
-    if (!pendingBackup || busy) return;
-    const selected = pendingBackup;
-    Alert.alert(
-      mode === 'replace' ? 'Replace workspace?' : 'Merge backup?',
-      mode === 'replace'
-        ? 'LifeOS will first export a safety copy, then replace workspace records. Preferences are merged with the imported preferences.'
-        : 'LifeOS will first export a safety copy. Matching records will be updated and new records added.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: mode === 'replace' ? 'Replace' : 'Merge',
-          style: mode === 'replace' ? 'destructive' : 'default',
-          onPress: () => {
-            setBusy(true);
-            const previous = currentSnapshot();
-            void (async () => {
-              try {
-                await writeAndShareBackup(previous, 'before-restore');
-                const nextSnapshot = {
-                  workspace:
-                    mode === 'replace'
-                      ? selected.workspace
-                      : mergeBackupWorkspace(previous.workspace, selected.workspace),
-                  preferences: mergePreferences(previous.preferences, selected.preferences),
-                };
-                useLifeOSStore.getState().setSnapshot(nextSnapshot);
-                await workspaceSync.markDirty();
-                const saved = await workspaceSync.flushCloud();
-                if (!saved) {
-                  useLifeOSStore.getState().setSnapshot(previous);
-                  await workspaceSync.markDirty();
-                  await workspaceSync.flushCloud();
-                  Alert.alert(
-                    'Restore not confirmed',
-                    'The previous workspace has been restored. The backup was not applied.',
-                  );
-                  return;
-                }
-                setPendingBackup(null);
-                setBackupCounts(null);
-                Alert.alert(
-                  'Backup restored',
-                  mode === 'replace'
-                    ? 'The workspace has been replaced from the selected backup.'
-                    : 'New records have been merged; matching records were updated.',
-                );
-              } catch (error) {
-                useLifeOSStore.getState().setSnapshot(previous);
-                await workspaceSync.markDirty();
-                Alert.alert(
-                  'Restore failed',
-                  error instanceof Error
-                    ? error.message
-                    : 'Your previous workspace has been restored.',
-                );
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
-        },
-      ],
-    );
-  };
-  const resetPreferences = () =>
-    Alert.alert(
-      'Reset preferences?',
-      'Appearance, profile and planning preferences will return to defaults. Workspace records will remain unchanged.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Reset preferences',
-          style: 'destructive',
-          onPress: () =>
-            void workspaceSync.updatePreferences((p) => Object.assign(p, defaultPreferences())),
-        },
-      ],
-    );
+
   const resetWorkspace = () =>
     Alert.alert(
       'Reset workspace?',
-      'This permanently clears all workspace records from the synced workspace. Preferences remain unchanged. Export a backup first if you may need these records.',
+      'Permanently clear records in your cloud workspace on all devices. Preferences remain unchanged.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -451,42 +283,193 @@ export default function SettingsScreen() {
       ],
     );
 
+  const pushBadgeText =
+    Platform.OS !== 'android'
+      ? 'Android only'
+      : reminderSettings.enabled && notificationPermission?.granted
+        ? 'Enabled'
+        : notificationPermission?.status === 'denied'
+          ? 'Permission denied'
+          : 'Not enabled';
+
   return (
     <ScreenSurface
       title="Settings"
-      subtitle="Appearance, workspace preferences, module visibility and backups."
+      titleSize={34}
+      subtitle="Make LifeOS fit your day. Your preferences and records sync to your private cloud workspace."
     >
+      <Panel title="Appearance">
+        <BodyText text="A consistent look across LifeOS" muted size={12} />
+        <ChoiceField
+          label="Theme"
+          value={preferences.theme}
+          options={['system', 'dark', 'light']}
+          onChange={(v) => updatePreference('theme', v as Preferences['theme'])}
+        />
+        <ChoiceField
+          label="Interface density"
+          value={preferences.density}
+          options={['compact', 'comfortable', 'spacious']}
+          onChange={(v) => updatePreference('density', v as Preferences['density'])}
+        />
+        <ChoiceField
+          label="Font size"
+          value={preferences.font}
+          options={['small', 'default', 'large']}
+          onChange={(v) => updatePreference('font', v as Preferences['font'])}
+        />
+        <ChoiceField
+          label="Accent colour"
+          value={preferences.accent}
+          options={ACCENT_NAMES}
+          onChange={(v) => updatePreference('accent', v as Preferences['accent'])}
+        />
+        <BodyText text="Changes highlights, active navigation and buttons." muted size={11} />
+      </Panel>
+
+      <Panel title="Workspace">
+        <BodyText text="Keep navigation relevant without deleting anything" muted size={12} />
+        <View style={{ gap: 2 }}>
+          <BodyText text="Sidebar modules" strong />
+          <BodyText
+            text="Dashboard and Settings always stay visible. Hiding a module never deletes its records."
+            muted
+            size={12}
+          />
+        </View>
+        {MODULES.map(([id, label]) => (
+          <SwitchRow
+            key={id}
+            label={label}
+            value={!preferences.hiddenModules.includes(id)}
+            onChange={(visible) => toggleModule(id, visible)}
+          />
+        ))}
+        <View style={[styles.subHead, { borderTopColor: t.border }]}>
+          <Text
+            allowFontScaling
+            style={{
+              color: t.text,
+              fontSize: 15 * scale,
+              fontFamily: TYPOGRAPHY.bodyBold,
+              fontWeight: '700',
+            }}
+          >
+            Dashboard summaries
+          </Text>
+        </View>
+        <SwitchRow
+          label="Today's tasks"
+          value={preferences.summaries.tasks}
+          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, tasks: v })}
+        />
+        <SwitchRow
+          label="Today's expenses"
+          value={preferences.summaries.expenses !== false}
+          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, expenses: v })}
+        />
+        <SwitchRow
+          label="Today's habits"
+          value={preferences.summaries.habits}
+          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, habits: v })}
+        />
+      </Panel>
+
+      <Panel title="Time & planning">
+        <BodyText text="Date and calendar preferences" muted size={12} />
+        <View style={{ gap: 4 }}>
+          <Text allowFontScaling style={[styles.label, { color: t.muted, fontSize: 11 * scale }]}>
+            Week starts
+          </Text>
+          <View
+            style={[
+              styles.readonlyBox,
+              { backgroundColor: t.surfaceRaised, borderColor: t.border },
+            ]}
+          >
+            <BodyText text="Monday" muted />
+          </View>
+          <BodyText text="Monday is used throughout LifeOS." muted size={11} />
+        </View>
+
+        <ChoiceField
+          label="Clock format"
+          value={preferences.clock}
+          options={['12', '24']}
+          onChange={(v) => updatePreference('clock', v as '12' | '24')}
+        />
+        <ChoiceField
+          label="Date format"
+          value={preferences.dateFormat}
+          options={['dmy', 'mdy', 'iso']}
+          onChange={(v) => updatePreference('dateFormat', v as Preferences['dateFormat'])}
+        />
+
+        <View style={{ gap: 8 }}>
+          <View style={styles.targetHeader}>
+            <Text allowFontScaling style={[styles.label, { color: t.muted, fontSize: 11 * scale }]}>
+              Daily study target
+            </Text>
+            <Text
+              allowFontScaling
+              style={{
+                color: t.text,
+                fontSize: 12 * scale,
+                fontFamily: TYPOGRAPHY.bodyBold,
+                fontWeight: '700',
+              }}
+            >
+              {formatTargetLabel(preferences.studyTargetMins)}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Hours"
+                value={targetHours}
+                onChangeText={setTargetHours}
+                keyboardType="numeric"
+              />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Field
+                label="Minutes"
+                value={targetMinutes}
+                onChangeText={setTargetMinutes}
+                keyboardType="numeric"
+              />
+            </View>
+          </View>
+          <ActionButton label="Save target" variant="secondary" onPress={saveTarget} />
+          <BodyText text="Customisable · drives your weekly study target" muted size={11} />
+        </View>
+
+        <SelectField
+          label="Monthly budget reset"
+          value={String(preferences.budgetResetDay)}
+          options={RESET_DAY_OPTIONS}
+          onChange={(val) => updatePreference('budgetResetDay', Number(val))}
+        />
+        <BodyText
+          text="Income and budget cycle run from this date through the day before the next reset."
+          muted
+          size={11}
+        />
+      </Panel>
+
       <Panel
         title="Push notifications"
         right={
-          <View
-            style={{
-              borderRadius: 20,
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              backgroundColor: theme.surfaceRaised,
-            }}
-          >
-            <BodyText
-              text={
-                Platform.OS !== 'android'
-                  ? 'Android only'
-                  : reminderSettings.enabled && notificationPermission?.granted
-                    ? 'Enabled'
-                    : notificationPermission?.status === 'denied'
-                      ? 'Permission denied'
-                      : 'Not enabled'
-              }
-              size={10}
-              strong
-            />
+          <View style={[styles.pill, { backgroundColor: t.surfaceRaised, borderColor: t.border }]}>
+            <BodyText text={pushBadgeText} size={10} strong />
           </View>
         }
       >
+        <BodyText text="Reminders from LifeOS, even when it is closed" muted size={12} />
         {Platform.OS === 'android' ? (
           <>
             <BodyText
-              text="Reminders are scheduled locally on this Android device using your latest synced workspace. They do not use browser push."
+              text="Choose which reminders LifeOS can send to this device. Reminders are scheduled locally using your synced workspace."
               muted
             />
             <SwitchRow
@@ -495,7 +478,7 @@ export default function SettingsScreen() {
               onChange={(value) => updateReminderCategory('tasks', value)}
             />
             <SwitchRow
-              label="Study · daily study target"
+              label="Study · daily study prompt"
               value={reminderSettings.categories.study}
               onChange={(value) => updateReminderCategory('study', value)}
             />
@@ -539,7 +522,7 @@ export default function SettingsScreen() {
               />
             ) : null}
             <BodyText
-              text="Reminder slots follow the original dispatcher: tasks and study at 8 AM, 3 PM and 10 PM; habits and exams at 8 AM. Exam reminders cover the next seven days."
+              text="Default reminder times: 8:00 AM for tasks, habits and exams; 7:00 PM for study. Notifications are available 24/7."
               muted
               size={11}
             />
@@ -555,166 +538,85 @@ export default function SettingsScreen() {
           />
         )}
       </Panel>
-      <Panel title="Appearance">
-        <ChoiceField
-          label="Theme"
-          value={preferences.theme}
-          options={['dark', 'light', 'system']}
-          onChange={(v) => updatePreference('theme', v as Preferences['theme'])}
-        />
-        <ChoiceField
-          label="Accent colour"
-          value={preferences.accent}
-          options={ACCENT_NAMES}
-          onChange={(v) => updatePreference('accent', v as Preferences['accent'])}
-        />
-        <ChoiceField
-          label="Density"
-          value={preferences.density}
-          options={['compact', 'comfortable', 'spacious']}
-          onChange={(v) => updatePreference('density', v as Preferences['density'])}
-        />
-        <ChoiceField
-          label="Font size"
-          value={preferences.font}
-          options={['small', 'default', 'large']}
-          onChange={(v) => updatePreference('font', v as Preferences['font'])}
-        />
-      </Panel>
-      <Panel title="Date and time">
-        <ChoiceField
-          label="Clock"
-          value={preferences.clock}
-          options={['12', '24']}
-          onChange={(v) => updatePreference('clock', v as '12' | '24')}
-        />
-        <ChoiceField
-          label="Date format"
-          value={preferences.dateFormat}
-          options={['dmy', 'mdy', 'iso']}
-          onChange={(v) => updatePreference('dateFormat', v as Preferences['dateFormat'])}
-        />
-        <BodyText text="Calendar weeks start on Monday." muted size={11} />
-      </Panel>
-      <Panel title="Finance and study">
-        <Field
-          label="Budget cycle reset day (1–28)"
-          value={resetDay}
-          onChangeText={setResetDay}
-          keyboardType="numeric"
-        />
-        <ActionButton label="Save budget reset day" onPress={saveBudgetReset} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Daily study target (hours)"
-              value={targetHours}
-              onChangeText={setTargetHours}
-              keyboardType="numeric"
-            />
+
+      <Panel
+        title="Cloud storage"
+        right={
+          <View style={[styles.pill, { backgroundColor: t.surfaceRaised, borderColor: t.border }]}>
+            <BodyText text="Cloud" size={10} strong />
           </View>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Daily study target (minutes)"
-              value={targetMinutes}
-              onChangeText={setTargetMinutes}
-              keyboardType="numeric"
-            />
-          </View>
-        </View>
-        <ActionButton label="Save study target" onPress={saveTarget} />
-      </Panel>
-      <Panel title="Dashboard summaries">
-        <SwitchRow
-          label="Today's tasks"
-          value={preferences.summaries.tasks}
-          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, tasks: v })}
-        />
-        <SwitchRow
-          label="Study progress"
-          value={preferences.summaries.study}
-          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, study: v })}
-        />
-        <SwitchRow
-          label="Habits"
-          value={preferences.summaries.habits}
-          onChange={(v) => updatePreference('summaries', { ...preferences.summaries, habits: v })}
-        />
-      </Panel>
-      <Panel title="Module visibility">
+        }
+      >
+        <BodyText text="Your workspace syncs to your signed-in account" muted size={12} />
         <BodyText
-          text="Hidden modules remain in your workspace. Their data is not deleted."
-          muted
-          size={11}
-        />
-        {MODULES.map(([id, label]) => (
-          <SwitchRow
-            key={id}
-            label={label}
-            value={!preferences.hiddenModules.includes(id)}
-            onChange={(visible) => toggleModule(id, visible)}
-          />
-        ))}
-      </Panel>
-      <Panel title="Backup and restore">
-        <BodyText
-          text="Export a JSON copy of the whole workspace. Import validates the file and shows its record counts before you merge or replace."
+          text="LifeOS keeps a copy on this device for offline use and syncs it to your cloud workspace when connected. Sign in with the same Google account on other devices to share entries."
           muted
         />
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <ActionButton
-            label={busy ? 'Working…' : 'Export backup'}
-            disabled={busy}
-            onPress={() => void exportBackup()}
-          />
-          <ActionButton
-            label={busy ? 'Working…' : 'Import backup'}
-            variant="secondary"
-            disabled={busy}
-            onPress={() => void importBackup()}
+        <View style={[styles.notice, { backgroundColor: t.surfaceRaised, borderColor: t.border }]}>
+          <BodyText
+            text="You can keep adding and changing entries offline. They sync when this device reconnects."
+            muted
+            size={12}
           />
         </View>
-        {pendingBackup ? (
-          <>
-            <BodyText text={`Validated backup: ${pendingBackup.fileName}`} strong />
+        <View style={[styles.resetRow, { borderTopColor: t.border }]}>
+          <View style={{ flex: 1, gap: 2 }}>
+            <BodyText text="Reset workspace" strong />
             <BodyText
-              text={`Imported ${Object.values(backupCounts ?? {}).reduce((a, b) => a + b, 0)} records across ${Object.keys(backupCounts ?? {}).length} categories. Current workspace: ${workspace.tasks.length} tasks, ${workspace.habits.length} habits.`}
+              text="Permanently clear records in your cloud workspace on all devices."
               muted
+              size={12}
             />
-            <ActionButton
-              label="Merge new records (keep existing)"
-              onPress={() => applyBackup('merge')}
-            />
-            <ActionButton
-              label="Replace entire workspace"
-              variant="danger"
-              onPress={() => applyBackup('replace')}
-            />
-            <TextButton
-              label="Cancel restore"
-              onPress={() => {
-                setPendingBackup(null);
-                setBackupCounts(null);
-              }}
-            />
-          </>
-        ) : (
-          <EmptyState text="No backup selected." />
-        )}
-      </Panel>
-      <Panel title="Reset options">
-        <BodyText
-          text="Resetting preferences leaves your records untouched. Resetting the workspace requires two confirmations and a confirmed cloud save; otherwise the previous local snapshot is restored."
-          muted
-        />
-        <ActionButton label="Reset preferences" variant="secondary" onPress={resetPreferences} />
-        <ActionButton
-          label="Reset workspace"
-          variant="danger"
-          disabled={busy}
-          onPress={resetWorkspace}
-        />
+          </View>
+          <ActionButton
+            label="Reset workspace"
+            variant="danger"
+            disabled={busy}
+            onPress={resetWorkspace}
+          />
+        </View>
       </Panel>
     </ScreenSurface>
   );
 }
+
+const styles = StyleSheet.create({
+  subHead: {
+    paddingTop: 14,
+    marginTop: 6,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  label: {
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    fontWeight: '700',
+  },
+  readonlyBox: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+  },
+  targetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  pill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  notice: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  resetRow: {
+    gap: 10,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

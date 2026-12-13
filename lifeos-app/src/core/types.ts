@@ -205,6 +205,7 @@ export interface DashboardSummaries {
   tasks: boolean;
   study: boolean;
   habits: boolean;
+  expenses?: boolean | undefined;
 }
 
 export type Preferences = {
