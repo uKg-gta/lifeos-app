@@ -13,7 +13,9 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "icons:sync": "node scripts/sync-app-icons.mjs",
+    "postinstall": "node scripts/sync-app-icons.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
