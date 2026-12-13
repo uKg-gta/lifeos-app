@@ -321,7 +321,7 @@ describe('WP5 screen interactions', () => {
 
   it('searches, creates, edits, pins and deletes notes', async () => {
     await render(<NotesScreen />);
-    await fireEvent.changeText(screen.getByLabelText('Search'), 'fixture');
+    await fireEvent.changeText(screen.getByLabelText('Search notes'), 'fixture');
     await fireEvent.press(screen.getByRole('button', { name: '+ New note' }));
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Created note');
     await fireEvent.changeText(screen.getByLabelText('Note'), 'New body');
@@ -329,7 +329,7 @@ describe('WP5 screen interactions', () => {
     expect(
       useLifeOSStore.getState().workspace.notes.some((note) => note.title === 'Created note'),
     ).toBe(true);
-    await fireEvent.press(screen.getAllByRole('button', { name: 'Open / edit' })[0]!);
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Edit' })[0]!);
     await fireEvent.changeText(screen.getByLabelText('Title'), 'Edited note');
     await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     expect(

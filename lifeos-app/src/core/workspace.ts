@@ -286,6 +286,10 @@ export function normalizeWorkspace(value: unknown): Workspace {
     body: stringValue(row.body, '', 20000),
     category: stringValue(row.category, 'Personal', 40),
     pinned: row.pinned === true,
+    url: stringValue(row.url, '', 2000) || undefined,
+    fileUri: stringValue(row.fileUri, '', 2000) || undefined,
+    fileName: stringValue(row.fileName, '', 260) || undefined,
+    fileMime: stringValue(row.fileMime, '', 140) || undefined,
   }));
   const sessions = withIds(objectRows(input.sessions), (row, id): StudySession => {
     const exam = optionalExam(row.exam);

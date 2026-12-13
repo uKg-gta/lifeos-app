@@ -52,6 +52,10 @@ export interface Note extends SyncRecord {
   body: string;
   category: string;
   pinned: boolean;
+  url?: string | undefined;
+  fileUri?: string | undefined;
+  fileName?: string | undefined;
+  fileMime?: string | undefined;
 }
 
 export interface StudySession extends SyncRecord {
