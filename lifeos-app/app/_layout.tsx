@@ -21,6 +21,7 @@ import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
+import { AppUpdateProvider } from '../src/components/AppUpdateProvider';
 import { supabase } from '../src/services/supabase';
 import { workspaceSync } from '../src/services/workspace-sync';
 import { useLifeOSStore } from '../src/store/lifeos-store';
@@ -350,16 +351,18 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.background },
-          }}
-        >
-          <Stack.Screen name="index" />
-          <Stack.Screen name="(tabs)" />
-        </Stack>
+        <AppUpdateProvider>
+          <StatusBar style={theme.mode === 'dark' ? 'light' : 'dark'} />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.background },
+            }}
+          >
+            <Stack.Screen name="index" />
+            <Stack.Screen name="(tabs)" />
+          </Stack>
+        </AppUpdateProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

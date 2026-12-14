@@ -24,6 +24,7 @@ import {
   refreshAndroidReminders,
   requestAndroidNotificationPermission,
 } from '../../src/services/reminder-scheduler';
+import { useAppUpdate } from '../../src/components/AppUpdateProvider';
 import { useThemeTokens } from '../../src/theme/use-theme';
 
 const MODULES = [
@@ -63,6 +64,7 @@ export default function SettingsScreen() {
   const reminderSettings = useLifeOSStore((state) => state.reminderSettings);
   const setReminderSettings = useLifeOSStore((state) => state.setReminderSettings);
   const t = useThemeTokens();
+  const appUpdate = useAppUpdate();
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
 
   const [notificationPermission, setNotificationPermission] = useState<{
@@ -557,6 +559,70 @@ export default function SettingsScreen() {
             }
             muted
           />
+        )}
+      </Panel>
+
+      <Panel
+        title="App updates"
+        right={
+          <View style={[styles.pill, { backgroundColor: t.surfaceRaised, borderColor: t.border }]}>
+            <BodyText
+              text={
+                appUpdate.currentVersionCode > 0
+                  ? `v${appUpdate.currentVersion} · Build ${appUpdate.currentVersionCode}`
+                  : `v${appUpdate.currentVersion}`
+              }
+              size={10}
+              strong
+            />
+          </View>
+        }
+      >
+        <BodyText
+          text="Check GitHub Releases for newer signed Android preview builds and install them directly inside LifeOS."
+          muted
+          size={12}
+        />
+        {Platform.OS === 'android' ? (
+          <>
+            {appUpdate.availableUpdate ? (
+              <BodyText
+                text={`Update available: ${appUpdate.availableUpdate.title} (Build ${appUpdate.availableUpdate.versionCode}).`}
+                strong
+                size={13}
+              />
+            ) : appUpdate.checkError ? (
+              <BodyText text={appUpdate.checkError} muted size={12} />
+            ) : appUpdate.lastCheckedAt ? (
+              <BodyText
+                text="You are on the latest available Android preview build."
+                muted
+                size={12}
+              />
+            ) : (
+              <BodyText
+                text="Automatic update checks run when LifeOS opens on Android."
+                muted
+                size={12}
+              />
+            )}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <ActionButton
+                label={appUpdate.checking ? 'Checking…' : 'Check for updates'}
+                variant="secondary"
+                disabled={appUpdate.checking}
+                onPress={() => void appUpdate.checkNow({ silent: false })}
+              />
+              {appUpdate.availableUpdate ? (
+                <ActionButton
+                  label={`Install Build ${appUpdate.availableUpdate.versionCode}`}
+                  onPress={appUpdate.openUpdateModal}
+                />
+              ) : null}
+            </View>
+          </>
+        ) : (
+          <BodyText text="In-app APK updates are available in the Android app." muted size={12} />
         )}
       </Panel>
 

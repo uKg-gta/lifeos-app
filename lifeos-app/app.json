@@ -16,7 +16,8 @@
         }
       ],
       "expo-notifications",
-      "expo-document-picker"
+      "expo-document-picker",
+      "./plugins/withApkUpdater.cjs"
     ],
     "experiments": {
       "typedRoutes": true
@@ -26,7 +27,8 @@
       "adaptiveIcon": {
         "backgroundColor": "#111315",
         "foregroundImage": "./assets/adaptive-icon.png"
-      }
+      },
+      "versionCode": 2
     },
     "ios": {
       "bundleIdentifier": "com.lifeos.personal"
