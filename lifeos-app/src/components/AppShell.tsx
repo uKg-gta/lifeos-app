@@ -2,6 +2,7 @@ import { Feather } from '@expo/vector-icons';
 import { usePathname, useRouter, Slot } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -18,6 +19,7 @@ import { useThemeTokens } from '../theme/use-theme';
 import { TYPOGRAPHY } from '../theme/tokens';
 import { searchWorkspace } from '../core/search';
 import { workspaceSync } from '../services/workspace-sync';
+import { SpringPressable, triggerHaptic } from './Motion';
 
 const NAV_ITEMS = [
   { path: '/home', label: 'Home', icon: 'home' as const },
@@ -142,17 +144,19 @@ export function AppShell() {
           </View>
         </View>
         <View style={[styles.topbarActions, width < 360 && styles.compactTopbarActions]}>
-          <Pressable
+          <SpringPressable
             accessibilityRole="button"
             accessibilityLabel="Quick add"
+            scaleTo={0.92}
+            haptic="light"
             onPress={() => setQuickAddOpen(true)}
-            style={[
+            contentStyle={[
               styles.searchButton,
               { borderColor: theme.border, backgroundColor: theme.surface },
             ]}
           >
             <Feather name="plus" size={19} color={theme.text} />
-          </Pressable>
+          </SpringPressable>
           {isWide ? (
             <Pressable
               accessibilityRole="button"
@@ -170,20 +174,22 @@ export function AppShell() {
               />
             </Pressable>
           ) : null}
-          <Pressable
+          <SpringPressable
             accessibilityRole="button"
             accessibilityLabel="Search LifeOS"
+            scaleTo={0.92}
+            haptic="light"
             onPress={() => {
               setSearchQuery('');
               setSearchOpen(true);
             }}
-            style={[
+            contentStyle={[
               styles.searchButton,
               { borderColor: theme.border, backgroundColor: theme.surface },
             ]}
           >
             <Feather name="search" size={19} color={theme.text} />
-          </Pressable>
+          </SpringPressable>
         </View>
       </View>
 
@@ -557,19 +563,37 @@ function PhoneNavItem({
   onPress: () => void;
 }) {
   const theme = useThemeTokens();
+  const [pillScale] = useState(() => new Animated.Value(selected ? 1.05 : 0.96));
+  useEffect(() => {
+    Animated.spring(pillScale, {
+      toValue: selected ? 1.05 : 0.96,
+      tension: 240,
+      friction: 16,
+      useNativeDriver: true,
+    }).start();
+  }, [selected, pillScale]);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={item.label}
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        triggerHaptic('selection');
+        onPress();
+      }}
       style={styles.phoneItem}
     >
-      <View
-        style={[styles.phonePill, { backgroundColor: selected ? theme.accentSoft : 'transparent' }]}
+      <Animated.View
+        style={[
+          styles.phonePill,
+          {
+            backgroundColor: selected ? theme.accentSoft : 'transparent',
+            transform: [{ scale: pillScale }],
+          },
+        ]}
       >
         <Feather name={item.icon} size={19} color={selected ? theme.accent : theme.muted} />
-      </View>
+      </Animated.View>
       <Text
         style={[
           styles.phoneLabel,

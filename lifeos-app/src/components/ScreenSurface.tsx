@@ -2,6 +2,7 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useThemeTokens } from '../theme/use-theme';
 import { RADII, SPACING, TYPOGRAPHY } from '../theme/tokens';
+import { FadeRise } from './Motion';
 
 interface ScreenSurfaceProps extends PropsWithChildren {
   title: string;
@@ -13,7 +14,7 @@ interface ScreenSurfaceProps extends PropsWithChildren {
 export function ScreenSurface({
   title,
   subtitle,
-  titleSize = 24,
+  titleSize = 32,
   headerExtra,
   right,
   children,
@@ -29,12 +30,12 @@ export function ScreenSurface({
         styles.content,
         {
           padding: compact ? 14 : spacious ? SPACING.xxl : SPACING.lg,
-          gap: compact ? SPACING.md : spacious ? SPACING.xl : 14,
+          gap: compact ? SPACING.md : spacious ? SPACING.xl : 16,
         },
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.headingRow}>
+      <FadeRise distance={10} style={styles.headingRow}>
         <View style={styles.headingCopy}>
           <Text
             accessibilityRole="header"
@@ -44,7 +45,7 @@ export function ScreenSurface({
               {
                 color: theme.text,
                 fontSize: titleSize * fontScale,
-                lineHeight: Math.round(titleSize * fontScale * 1.15),
+                lineHeight: Math.round(titleSize * fontScale * 1.12),
               },
             ]}
           >
@@ -53,7 +54,7 @@ export function ScreenSurface({
           {subtitle ? (
             <Text
               allowFontScaling
-              style={[styles.subtitle, { color: theme.muted, fontSize: 13 * fontScale }]}
+              style={[styles.subtitle, { color: theme.muted, fontSize: 14 * fontScale }]}
             >
               {subtitle}
             </Text>
@@ -61,8 +62,14 @@ export function ScreenSurface({
           {headerExtra ? <View style={styles.headerExtra}>{headerExtra}</View> : null}
         </View>
         {right}
-      </View>
-      {children}
+      </FadeRise>
+      <FadeRise
+        delay={45}
+        distance={12}
+        style={{ gap: compact ? SPACING.md : spacious ? SPACING.xl : 16 }}
+      >
+        {children}
+      </FadeRise>
     </ScrollView>
   );
 }
@@ -85,7 +92,7 @@ export function InfoCard({ title, description }: { title: string; description: s
 }
 const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { padding: SPACING.lg, paddingBottom: 34, gap: 14 },
+  content: { padding: SPACING.lg, paddingBottom: 38, gap: 16 },
   headingRow: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -93,26 +100,26 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     marginBottom: SPACING.xs,
   },
-  headingCopy: { flex: 1, gap: 4 },
-  headerExtra: { marginTop: 8, alignItems: 'flex-start' },
+  headingCopy: { flex: 1, gap: 5 },
+  headerExtra: { marginTop: 10, alignItems: 'flex-start' },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    fontFamily: TYPOGRAPHY.display,
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    fontFamily: TYPOGRAPHY.displayExtraBold,
   },
-  subtitle: { fontSize: 13, lineHeight: 19, fontFamily: TYPOGRAPHY.body },
+  subtitle: { fontSize: 14, lineHeight: 21, fontFamily: TYPOGRAPHY.body },
   card: {
     borderWidth: 1,
     borderRadius: RADII.large,
     padding: SPACING.lg,
     gap: SPACING.sm,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.1,
+    shadowRadius: 14,
     elevation: 2,
   },
-  cardTitle: { fontSize: 15, fontWeight: '600', fontFamily: TYPOGRAPHY.heading },
-  cardDescription: { fontSize: 13, lineHeight: 20, fontFamily: TYPOGRAPHY.body },
+  cardTitle: { fontSize: 16, fontWeight: '700', fontFamily: TYPOGRAPHY.display },
+  cardDescription: { fontSize: 14, lineHeight: 21, fontFamily: TYPOGRAPHY.body },
 });

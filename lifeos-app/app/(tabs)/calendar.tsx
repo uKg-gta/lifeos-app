@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Feather } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
+import { AnimatedBar, SpringPressable } from '../../src/components/Motion';
 import { BodyText, EmptyState, Panel } from '../../src/components/NativeUI';
 import { addDays, dateLabel, dayKey } from '../../src/core/date-utils';
 import { formatMinutes } from '../../src/core/format-utils';
@@ -227,17 +228,11 @@ export default function ProgressScreen() {
             </View>
           }
         >
-          <View style={[styles.barTrack, { backgroundColor: theme.surfaceHighest }]}>
-            <View
-              style={[
-                styles.barFill,
-                {
-                  width: `${studyPct}%`,
-                  backgroundColor: studyPct >= 100 ? theme.mint : theme.accent,
-                },
-              ]}
-            />
-          </View>
+          <AnimatedBar
+            percent={studyPct}
+            color={studyPct >= 100 ? theme.mint : theme.accent}
+            trackColor={theme.surfaceHighest}
+          />
           {daySnapshot.sessions.length ? (
             daySnapshot.sessions.map((session, idx) => (
               <View
@@ -462,14 +457,11 @@ export default function ProgressScreen() {
           </Text>
         </View>
 
-        <View style={[styles.barTrack, { backgroundColor: theme.surfaceHighest }]}>
-          <View
-            style={[
-              styles.barFill,
-              { width: `${yearSummary.consistencyPct}%`, backgroundColor: theme.accent },
-            ]}
-          />
-        </View>
+        <AnimatedBar
+          percent={yearSummary.consistencyPct}
+          color={theme.accent}
+          trackColor={theme.surfaceHighest}
+        />
 
         <View style={styles.barCaptionRow}>
           <BodyText
@@ -595,12 +587,14 @@ export default function ProgressScreen() {
         <View style={styles.calGrid}>
           {monthCells.map((cell) => (
             <View key={cell.key} style={styles.cellWrap}>
-              <Pressable
+              <SpringPressable
                 disabled={cell.isOutside}
                 accessibilityRole="button"
                 accessibilityLabel={`Inspect ${cell.key}`}
+                scaleTo={0.9}
+                haptic="light"
                 onPress={() => setSelectedDayKey(cell.key)}
-                style={[
+                contentStyle={[
                   styles.dayCell,
                   {
                     backgroundColor: cell.isOutside ? 'transparent' : heatBg(cell.studyLevel),
@@ -631,7 +625,7 @@ export default function ProgressScreen() {
                     <View style={[styles.dot, { backgroundColor: theme.mint }]} />
                   ) : null}
                 </View>
-              </Pressable>
+              </SpringPressable>
             </View>
           ))}
         </View>

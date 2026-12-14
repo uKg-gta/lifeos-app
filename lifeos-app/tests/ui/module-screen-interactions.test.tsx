@@ -62,6 +62,13 @@ vi.mock('expo-file-system/legacy', () => ({
   EncodingType: { Base64: 'base64' },
   readAsStringAsync: vi.fn(async () => ''),
 }));
+vi.mock('expo-haptics', () => ({
+  ImpactFeedbackStyle: { Light: 'light', Medium: 'medium', Heavy: 'heavy' },
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+  impactAsync: vi.fn(async () => undefined),
+  notificationAsync: vi.fn(async () => undefined),
+  selectionAsync: vi.fn(async () => undefined),
+}));
 vi.mock('expo-sharing', () => ({
   shareAsync: vi.fn(async () => undefined),
   isAvailableAsync: vi.fn(async () => true),

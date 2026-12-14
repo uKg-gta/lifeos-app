@@ -3,6 +3,7 @@ import { Feather } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
+import { BreathingAura, triggerHaptic } from '../../src/components/Motion';
 import {
   ActionButton,
   DatePickerField,
@@ -175,6 +176,7 @@ export default function FocusScreen() {
   };
 
   const start = () => {
+    triggerHaptic('medium');
     void updateTimer((t) =>
       Object.assign(
         t,
@@ -485,21 +487,24 @@ export default function FocusScreen() {
         ) : null}
 
         <View style={styles.ringWrap}>
-          <View
-            style={[
-              styles.timerRing,
-              {
-                borderColor: timer.running ? theme.accent : theme.borderStrong,
-                backgroundColor: theme.surfaceRaised,
-              },
-            ]}
-          >
-            <Text allowFontScaling style={[styles.clockText, { color: theme.text }]}>
-              {formatClockSeconds(seconds)}
-            </Text>
-            <Text allowFontScaling style={[styles.clockCaption, { color: theme.muted }]}>
-              {timer.mode === 'countdown' ? 'FOCUS SESSION' : 'STOPWATCH'}
-            </Text>
+          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+            <BreathingAura active={timer.running} color={theme.accent} size={234} />
+            <View
+              style={[
+                styles.timerRing,
+                {
+                  borderColor: timer.running ? theme.accent : theme.borderStrong,
+                  backgroundColor: theme.surfaceRaised,
+                },
+              ]}
+            >
+              <Text allowFontScaling style={[styles.clockText, { color: theme.text }]}>
+                {formatClockSeconds(seconds)}
+              </Text>
+              <Text allowFontScaling style={[styles.clockCaption, { color: theme.muted }]}>
+                {timer.mode === 'countdown' ? 'FOCUS SESSION' : 'STOPWATCH'}
+              </Text>
+            </View>
           </View>
 
           <Text allowFontScaling style={[styles.topicSummary, { color: theme.muted }]}>

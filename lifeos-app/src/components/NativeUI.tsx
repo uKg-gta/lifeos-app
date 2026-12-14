@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PropsWithChildren, ReactNode } from 'react';
 import {
+  Animated,
   Modal,
   Platform,
   Pressable,
@@ -12,12 +13,13 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useThemeTokens } from '../theme/use-theme';
-import { TYPOGRAPHY } from '../theme/tokens';
+import { RADII, TYPOGRAPHY } from '../theme/tokens';
+import { SpringPressable, triggerHaptic } from './Motion';
 
 export function BodyText({
   text,
   muted = false,
-  size = 13,
+  size = 14,
   strong = false,
 }: {
   text: string;
@@ -49,7 +51,7 @@ export function Panel({
   children,
 }: PropsWithChildren<{ title?: string; right?: ReactNode; tinted?: boolean }>) {
   const t = useThemeTokens();
-  const pad = t.density === 'compact' ? 12 : t.density === 'spacious' ? 20 : 16;
+  const pad = t.density === 'compact' ? 14 : t.density === 'spacious' ? 22 : 18;
   return (
     <View
       style={[
@@ -98,18 +100,20 @@ export function ActionButton({
   const color = variant === 'primary' ? '#fff' : variant === 'danger' ? t.danger : t.text;
   const scale = t.font === 'large' ? 1.1 : t.font === 'small' ? 0.93 : 1;
   return (
-    <Pressable
+    <SpringPressable
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      scaleTo={0.96}
+      haptic="light"
+      contentStyle={[
         s.button,
         {
           backgroundColor: bg,
-          borderColor: t.border,
-          opacity: disabled ? 0.4 : pressed ? 0.7 : 1,
+          borderColor: variant === 'primary' ? t.accent : t.border,
+          opacity: disabled ? 0.42 : 1,
           minHeight: t.density === 'spacious' ? 48 : 44,
           paddingHorizontal: t.density === 'compact' ? 14 : 18,
         },
@@ -117,11 +121,14 @@ export function ActionButton({
     >
       <Text
         allowFontScaling
-        style={[s.buttonText, { color, fontSize: 13 * scale, fontFamily: TYPOGRAPHY.bodySemibold }]}
+        style={[
+          s.buttonText,
+          { color, fontSize: 13.5 * scale, fontFamily: TYPOGRAPHY.bodySemibold },
+        ]}
       >
         {label}
       </Text>
-    </Pressable>
+    </SpringPressable>
   );
 }
 export function TextButton({
@@ -244,17 +251,19 @@ export function ChoiceField({
         {options.map((item) => {
           const active = values.includes(item);
           return (
-            <Pressable
+            <SpringPressable
               key={item || '__empty'}
               accessibilityRole={multi ? 'checkbox' : 'button'}
               accessibilityLabel={item || 'None'}
               accessibilityState={multi ? { checked: active } : { selected: active }}
+              haptic="selection"
+              scaleTo={0.95}
               onPress={() =>
                 onChange(
                   multi ? (active ? values.filter((x) => x !== item) : [...values, item]) : item,
                 )
               }
-              style={[
+              contentStyle={[
                 s.chip,
                 {
                   backgroundColor: active ? t.accentSoft : t.surfaceRaised,
@@ -270,14 +279,14 @@ export function ChoiceField({
                 allowFontScaling
                 style={{
                   color: active ? t.accent : t.text,
-                  fontSize: 12 * scale,
+                  fontSize: 12.5 * scale,
                   fontWeight: '600',
                   fontFamily: TYPOGRAPHY.bodySemibold,
                 }}
               >
                 {item || 'None'}
               </Text>
-            </Pressable>
+            </SpringPressable>
           );
         })}
       </View>
@@ -635,9 +644,21 @@ export function SwitchRow({
   description?: string;
 }) {
   const t = useThemeTokens();
+  const [knobX] = useState(() => new Animated.Value(value ? 20 : 0));
+  useEffect(() => {
+    Animated.spring(knobX, {
+      toValue: value ? 20 : 0,
+      tension: 240,
+      friction: 18,
+      useNativeDriver: true,
+    }).start();
+  }, [value, knobX]);
   return (
     <Pressable
-      onPress={() => onChange(!value)}
+      onPress={() => {
+        triggerHaptic('selection');
+        onChange(!value);
+      }}
       accessibilityRole="switch"
       accessibilityLabel={label}
       accessibilityHint={description}
@@ -654,14 +675,19 @@ export function SwitchRow({
       <View style={{ flex: 1 }}>
         <Text
           allowFontScaling
-          style={{ color: t.text, fontWeight: '600', fontFamily: TYPOGRAPHY.bodySemibold }}
+          style={{
+            color: t.text,
+            fontSize: 14,
+            fontWeight: '600',
+            fontFamily: TYPOGRAPHY.bodySemibold,
+          }}
         >
           {label}
         </Text>
         {description ? (
           <Text
             allowFontScaling
-            style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 3 }}
+            style={{ color: t.muted, fontSize: 12, fontFamily: TYPOGRAPHY.body, marginTop: 3 }}
           >
             {description}
           </Text>
@@ -671,7 +697,7 @@ export function SwitchRow({
         accessible={false}
         style={[s.track, { backgroundColor: value ? t.accent : t.surfaceHighest }]}
       >
-        <View style={[s.knob, { alignSelf: value ? 'flex-end' : 'flex-start' }]} />
+        <Animated.View style={[s.knob, { transform: [{ translateX: knobX }] }]} />
       </View>
     </Pressable>
   );
@@ -709,8 +735,8 @@ export function Metric({
           s.metricValue,
           {
             color: tinted ? t.accent : t.text,
-            fontSize: 20 * scale,
-            fontFamily: TYPOGRAPHY.display,
+            fontSize: 22 * scale,
+            fontFamily: TYPOGRAPHY.displayExtraBold,
             fontVariant: ['tabular-nums'],
           },
         ]}
@@ -721,15 +747,15 @@ export function Metric({
         allowFontScaling
         style={{
           color: t.muted,
-          fontSize: 10 * scale,
-          fontWeight: '700',
-          fontFamily: TYPOGRAPHY.bodyBold,
+          fontSize: 11.5 * scale,
+          fontWeight: '600',
+          fontFamily: TYPOGRAPHY.bodySemibold,
         }}
       >
         {label}
       </Text>
       {detail ? (
-        <Text allowFontScaling style={{ color: t.muted, fontSize: 10 * scale }}>
+        <Text allowFontScaling style={{ color: t.muted, fontSize: 11 * scale }}>
           {detail}
         </Text>
       ) : null}
@@ -780,7 +806,7 @@ export function RecordRow({
           allowFontScaling
           style={{
             color: t.text,
-            fontSize: 14,
+            fontSize: 14.5,
             fontWeight: '600',
             fontFamily: TYPOGRAPHY.bodySemibold,
           }}
@@ -790,7 +816,7 @@ export function RecordRow({
         {subtitle ? (
           <Text
             allowFontScaling
-            style={{ color: t.muted, fontSize: 11, fontFamily: TYPOGRAPHY.body, marginTop: 4 }}
+            style={{ color: t.muted, fontSize: 12, fontFamily: TYPOGRAPHY.body, marginTop: 4 }}
           >
             {subtitle}
           </Text>
@@ -809,14 +835,16 @@ export function RecordRow({
     },
   ];
   return onPress ? (
-    <Pressable
+    <SpringPressable
       accessibilityRole="button"
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       onPress={onPress}
-      style={style}
+      scaleTo={0.98}
+      haptic="light"
+      contentStyle={style}
     >
       {inner}
-    </Pressable>
+    </SpringPressable>
   ) : (
     <View style={style}>{inner}</View>
   );
@@ -884,14 +912,14 @@ export function Sheet({
 const s = StyleSheet.create({
   panel: {
     borderWidth: 1,
-    borderRadius: 20,
-    padding: 16,
-    gap: 12,
+    borderRadius: RADII.large,
+    padding: 18,
+    gap: 13,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.12,
+    shadowRadius: 16,
+    elevation: 3,
   },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
   title: { fontSize: 16, fontWeight: '600', letterSpacing: -0.2, flex: 1 },

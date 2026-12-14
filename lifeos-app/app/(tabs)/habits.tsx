@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ScreenSurface } from '../../src/components/ScreenSurface';
+import { PopBadge, triggerHaptic } from '../../src/components/Motion';
 import {
   ActionButton,
   BodyText,
@@ -116,7 +117,9 @@ export default function HabitsScreen() {
     setOpen(false);
   };
 
-  const toggleDone = (habit: Habit) =>
+  const toggleDone = (habit: Habit) => {
+    const willComplete = !habitDoneOn(habit, today);
+    triggerHaptic(willComplete ? 'success' : 'light');
     void workspaceSync.updateWorkspace((w) => {
       const current = w.habits.find((item) => item.id === habit.id);
       if (!current) return;
@@ -126,6 +129,7 @@ export default function HabitsScreen() {
         : [...history, today].sort();
       current.doneDate = current.history.includes(today) ? today : '';
     });
+  };
 
   const deleteHabit = (habit: Habit) =>
     Alert.alert(
@@ -236,33 +240,35 @@ export default function HabitsScreen() {
                   </View>
 
                   <View style={styles.rowActions}>
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        checked ? `Undo check-in for ${habit.name}` : `Check in ${habit.name}`
-                      }
-                      accessibilityState={{ selected: checked }}
-                      onPress={() => toggleDone(habit)}
-                      style={({ pressed }) => [
-                        styles.checkBtn,
-                        {
-                          backgroundColor: checked ? '#10b981' : t.surfaceRaised,
-                          borderColor: checked ? '#10b981' : t.border,
-                          opacity: pressed ? 0.75 : 1,
-                        },
-                      ]}
-                    >
-                      <Text
-                        allowFontScaling
-                        style={{
-                          color: checked ? '#0b2319' : t.text,
-                          fontSize: 14 * scale,
-                          fontWeight: '700',
-                        }}
+                    <PopBadge triggerKey={checked}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          checked ? `Undo check-in for ${habit.name}` : `Check in ${habit.name}`
+                        }
+                        accessibilityState={{ selected: checked }}
+                        onPress={() => toggleDone(habit)}
+                        style={({ pressed }) => [
+                          styles.checkBtn,
+                          {
+                            backgroundColor: checked ? '#10b981' : t.surfaceRaised,
+                            borderColor: checked ? '#10b981' : t.border,
+                            opacity: pressed ? 0.75 : 1,
+                          },
+                        ]}
                       >
-                        {checked ? '✓' : '+'}
-                      </Text>
-                    </Pressable>
+                        <Text
+                          allowFontScaling
+                          style={{
+                            color: checked ? '#0b2319' : t.text,
+                            fontSize: 14 * scale,
+                            fontWeight: '700',
+                          }}
+                        >
+                          {checked ? '✓' : '+'}
+                        </Text>
+                      </Pressable>
+                    </PopBadge>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel="Edit habit"
