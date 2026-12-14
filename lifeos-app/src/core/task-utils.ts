@@ -1,5 +1,4 @@
 import type { Task } from './types';
-import { priorityWeight } from './format-utils';
 
 export type TaskBucket = 'today' | 'upcoming' | 'overdue' | 'completed' | 'none';
 
@@ -11,23 +10,12 @@ export function taskBucket(task: Pick<Task, 'status' | 'due' | 'date'>, today: s
   return 'none';
 }
 
-export function filterTasks(
-  tasks: Task[],
-  today: string,
-  bucket: TaskBucket,
-  query = '',
-  priority = 'All',
-): Task[] {
+export function filterTasks(tasks: Task[], today: string, bucket: TaskBucket, query = ''): Task[] {
   const search = query.trim().toLowerCase();
   return tasks
     .filter((task) => taskBucket(task, today) === bucket)
     .filter((task) => (task.title + ' ' + task.category).toLowerCase().includes(search))
-    .filter((task) => priority === 'All' || task.priority === priority)
-    .sort(
-      (left, right) =>
-        priorityWeight(right.priority) - priorityWeight(left.priority) ||
-        (left.due || '').localeCompare(right.due || ''),
-    );
+    .sort((left, right) => (left.due || '').localeCompare(right.due || ''));
 }
 
 export function taskBucketCounts(tasks: Task[], today: string): Record<TaskBucket, number> {

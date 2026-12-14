@@ -3,25 +3,25 @@ import { calendarWeek } from '../../src/core/calendar-utils';
 import { defaultWorkspace } from '../../src/core/workspace';
 
 describe('calendar week', () => {
-  it('builds a Monday-first week, includes completed dated tasks and sorts priority', () => {
+  it('builds a Monday-first week and includes completed dated tasks', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
       {
         id: 1,
-        title: 'Low',
+        title: 'First task',
         date: 'later',
         due: '2026-12-01',
-        priority: 'Low',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
       },
       {
         id: 2,
-        title: 'High',
+        title: 'Second task',
         date: 'later',
         due: '2026-12-01',
-        priority: 'High',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'done',
@@ -31,7 +31,7 @@ describe('calendar week', () => {
         title: 'Other week',
         date: 'later',
         due: '2026-12-16',
-        priority: 'High',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
@@ -42,6 +42,6 @@ describe('calendar week', () => {
     expect(week[6]?.key).toBe('2026-12-06');
     expect(calendarWeek(workspace.tasks, 1, new Date(2026, 11, 6, 12))[1]?.key).toBe('2026-12-08');
     const tuesday = week[1];
-    expect(tuesday?.tasks.map((task) => task.id)).toEqual([2, 1]);
+    expect(tuesday?.tasks.map((task) => task.id)).toEqual([1, 2]);
   });
 });

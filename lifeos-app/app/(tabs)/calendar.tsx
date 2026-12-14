@@ -84,7 +84,7 @@ function CalendarTask({ task }: { task: Task }) {
     >
       <BodyText text={task.title} strong />
       <BodyText
-        text={`${task.priority} priority · ${task.category} · ${task.status === 'done' ? 'Completed' : 'Planned'}`}
+        text={`${task.category} · ${task.status === 'done' ? 'Completed' : 'Planned'}`}
         muted
         size={11}
       />

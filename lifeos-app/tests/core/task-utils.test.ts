@@ -11,7 +11,7 @@ describe('task business rules', () => {
         title: 'Overdue',
         date: 'later',
         due: '2026-12-05',
-        priority: 'High',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
@@ -31,7 +31,7 @@ describe('task business rules', () => {
         title: 'Tomorrow',
         date: 'tomorrow',
         due: '2026-12-07',
-        priority: 'Low',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
@@ -41,7 +41,7 @@ describe('task business rules', () => {
         title: 'No date',
         date: 'none',
         due: '',
-        priority: 'Low',
+        priority: 'Medium',
         category: 'Personal',
         estimate: 0,
         status: 'todo',
@@ -51,7 +51,7 @@ describe('task business rules', () => {
         title: 'Done',
         date: 'today',
         due: '2026-12-06',
-        priority: 'High',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'done',
@@ -73,15 +73,15 @@ describe('task business rules', () => {
     });
   });
 
-  it('searches title/category, filters priority and sorts high priority first', () => {
+  it('searches title/category and sorts upcoming tasks by due date', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
       {
         id: 1,
-        title: 'Read',
-        date: 'today',
-        due: '2026-12-06',
-        priority: 'Low',
+        title: 'Later study',
+        date: 'later',
+        due: '2026-12-09',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
@@ -89,9 +89,9 @@ describe('task business rules', () => {
       {
         id: 2,
         title: 'Write essay',
-        date: 'today',
-        due: '2026-12-06',
-        priority: 'High',
+        date: 'tomorrow',
+        due: '2026-12-07',
+        priority: 'Medium',
         category: 'Study',
         estimate: 0,
         status: 'todo',
@@ -99,8 +99,8 @@ describe('task business rules', () => {
       {
         id: 3,
         title: 'Call',
-        date: 'today',
-        due: '2026-12-06',
+        date: 'tomorrow',
+        due: '2026-12-07',
         priority: 'Medium',
         category: 'Personal',
         estimate: 0,
@@ -108,10 +108,7 @@ describe('task business rules', () => {
       },
     ];
     expect(
-      filterTasks(workspace.tasks, '2026-12-06', 'today', ' study ', 'All').map((task) => task.id),
+      filterTasks(workspace.tasks, '2026-12-06', 'upcoming', ' study ').map((task) => task.id),
     ).toEqual([2, 1]);
-    expect(
-      filterTasks(workspace.tasks, '2026-12-06', 'today', '', 'High').map((task) => task.id),
-    ).toEqual([2]);
   });
 });

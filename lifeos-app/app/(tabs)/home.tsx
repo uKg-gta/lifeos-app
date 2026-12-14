@@ -11,7 +11,7 @@ import {
   TextButton,
 } from '../../src/components/NativeUI';
 import { dayKey, formatTime, fullDateLabel, weekdayKey } from '../../src/core/date-utils';
-import { formatRupees, priorityWeight } from '../../src/core/format-utils';
+import { formatRupees } from '../../src/core/format-utils';
 import { profileGreeting } from '../../src/core/profile-utils';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
@@ -34,11 +34,8 @@ export default function HomeScreen() {
   const todaysTasks = workspace.tasks.filter(
     (task) => task.date === 'today' && (!task.due || task.due === today),
   );
-  const totalWeight = todaysTasks.reduce((sum, task) => sum + priorityWeight(task.priority), 0);
-  const doneWeight = todaysTasks
-    .filter((task) => task.status === 'done')
-    .reduce((sum, task) => sum + priorityWeight(task.priority), 0);
-  const score = totalWeight ? Math.round((doneWeight / totalWeight) * 100) : null;
+  const doneTaskCount = todaysTasks.filter((task) => task.status === 'done').length;
+  const score = todaysTasks.length ? Math.round((doneTaskCount / todaysTasks.length) * 100) : null;
   const scheduledHabits = workspace.habits.filter(
     (habit) => habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(today)),
   );
@@ -149,12 +146,12 @@ export default function HomeScreen() {
               text={
                 score === null
                   ? 'Add planned tasks to start tracking your day.'
-                  : 'Completed tasks weighted by priority.'
+                  : 'Completed tasks for today.'
               }
               muted
             />
             <BodyText
-              text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} tasks complete`}
+              text={`${doneTaskCount} of ${todaysTasks.length} tasks complete`}
               muted
               size={11}
             />
@@ -173,7 +170,9 @@ export default function HomeScreen() {
                 <RecordRow
                   key={task.id}
                   title={task.title}
-                  subtitle={`${task.priority} priority · ${task.category}`}
+                  subtitle={[task.category, task.estimate ? `${task.estimate}m` : '']
+                    .filter(Boolean)
+                    .join(' · ')}
                   right={
                     <TextButton
                       label={task.status === 'done' ? 'Undo' : 'Complete'}
@@ -185,11 +184,7 @@ export default function HomeScreen() {
           ) : (
             <EmptyState text="Nothing planned for today. Add a task when you are ready." />
           )}
-          <BodyText
-            text={`${todaysTasks.filter((task) => task.status === 'done').length} of ${todaysTasks.length} complete`}
-            muted
-            size={11}
-          />
+          <BodyText text={`${doneTaskCount} of ${todaysTasks.length} complete`} muted size={11} />
         </Panel>
       ) : null}
       {preferences.summaries.habits ? (

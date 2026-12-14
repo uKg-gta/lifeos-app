@@ -17,7 +17,7 @@ import { addDays, dayKey } from '../../src/core/date-utils';
 import { validateTaskInput } from '../../src/core/entry-validation';
 import { createRecordId } from '../../src/core/sync-core';
 import { filterTasks, type TaskBucket } from '../../src/core/task-utils';
-import type { Priority, Task, TaskDate } from '../../src/core/types';
+import type { Task, TaskDate } from '../../src/core/types';
 import { workspaceSync } from '../../src/services/workspace-sync';
 import { useLifeOSStore } from '../../src/store/lifeos-store';
 import { RADII, TYPOGRAPHY } from '../../src/theme/tokens';
@@ -39,7 +39,6 @@ const WHEN_OPTIONS = [
 ];
 
 const CATEGORY_OPTIONS = ['Study', 'Personal', 'Health', 'Work', 'Projects'];
-const PRIORITY_OPTIONS: Priority[] = ['High', 'Medium', 'Low'];
 
 function formatDueDate(value: string, format: 'dmy' | 'mdy' | 'iso'): string {
   if (format === 'iso') return value;
@@ -63,12 +62,11 @@ export default function TasksScreen() {
   const [title, setTitle] = useState('');
   const [dateMode, setDateMode] = useState<TaskDate>('today');
   const [due, setDue] = useState('');
-  const [taskPriority, setTaskPriority] = useState<Priority>('Medium');
   const [category, setCategory] = useState('Study');
   const [estimate, setEstimate] = useState('');
   const today = dayKey();
   const visible = useMemo(
-    () => filterTasks(tasks, today, view, query, 'All'),
+    () => filterTasks(tasks, today, view, query),
     [tasks, today, view, query],
   );
   const viewLabel = VIEWS.find((item) => item.key === view)?.label ?? '';
@@ -78,7 +76,6 @@ export default function TasksScreen() {
     setTitle(task?.title ?? '');
     setDateMode(task?.date ?? 'today');
     setDue(task?.due ?? '');
-    setTaskPriority(task?.priority ?? 'Medium');
     setCategory(task?.category ?? 'Study');
     setEstimate(task?.estimate ? String(task.estimate) : '');
     setOpen(true);
@@ -113,7 +110,7 @@ export default function TasksScreen() {
         title: name,
         date: finalDate,
         due: finalDue,
-        priority: taskPriority,
+        priority: editing?.priority ?? ('Medium' as const),
         category,
         estimate: minutes,
       };
@@ -300,12 +297,6 @@ export default function TasksScreen() {
         {dateMode === 'later' ? (
           <DatePickerField label="Due date" value={due} onChange={setDue} />
         ) : null}
-        <SelectField
-          label="Priority"
-          value={taskPriority}
-          options={PRIORITY_OPTIONS}
-          onChange={(value) => setTaskPriority(value as Priority)}
-        />
         <SelectField
           label="Category"
           value={category}

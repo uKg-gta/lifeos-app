@@ -1,6 +1,5 @@
 import type { Task } from './types';
 import { addDays, dayKey } from './date-utils';
-import { priorityWeight } from './format-utils';
 
 export interface CalendarDay {
   key: string;
@@ -15,9 +14,7 @@ export function calendarWeek(tasks: Task[], weekOffset = 0, now = new Date()): C
   return Array.from({ length: 7 }, (_, index) => {
     const date = addDays(index, start);
     const key = dayKey(date);
-    const dayTasks = tasks
-      .filter((task) => task.due === key)
-      .sort((left, right) => priorityWeight(right.priority) - priorityWeight(left.priority));
+    const dayTasks = tasks.filter((task) => task.due === key);
     return { key, date, tasks: dayTasks };
   });
 }
