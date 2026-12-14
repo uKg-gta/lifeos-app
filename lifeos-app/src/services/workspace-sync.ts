@@ -25,6 +25,7 @@ interface RemoteWorkspaceRow {
   revision: number;
 }
 
+const RETRY_DELAYS_MS = [2000, 5000, 15000, 30000, 60000] as const;
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 const timestampOf = (value: string | null | undefined): number => {
   if (!value) return 0;
@@ -48,6 +49,8 @@ export class WorkspaceSyncService {
   private baseUpdatedAt: string | null = null;
   private lastLocalSnapshot: WorkspaceSnapshot | null = null;
   private debounceHandle: ReturnType<typeof setTimeout> | null = null;
+  private retryHandle: ReturnType<typeof setTimeout> | null = null;
+  private retryAttempt = 0;
   private channel: RealtimeChannel | null = null;
   private online = true;
   private dirty = false;
@@ -244,17 +247,40 @@ export class WorkspaceSyncService {
   async setOnline(online: boolean): Promise<void> {
     this.online = online;
     if (!online) {
+      this.clearRetryTimer();
       useLifeOSStore.getState().setSync('offline', 'Offline — changes are saved on this device.');
       return;
     }
+    this.clearRetryTimer();
+    this.retryAttempt = 0;
     if (this.dirty) await this.pushCloud();
     else if (this.user) await this.syncNow();
+  }
+
+  async handleAppBackground(): Promise<void> {
+    this.clearRetryTimer();
+    if (!this.user || this.disposed) return;
+    if (this.dirty && this.online) {
+      await this.flushCloud();
+    }
+  }
+
+  async handleAppResume(): Promise<void> {
+    if (!this.user || this.disposed) return;
+    this.subscribe(this.user.id);
+    if (this.online) {
+      await this.syncNow();
+    }
   }
 
   async syncNow(): Promise<void> {
     if (!this.user || !this.online || this.disposed) return;
     const userId = this.user.id;
     const activationEpoch = this.activationEpoch;
+    if (this.dirty) {
+      await this.flushCloud();
+      if (!this.isCurrentActivation(userId, activationEpoch)) return;
+    }
     try {
       const remote = await this.fetchRemote(userId);
       if (!this.isCurrentActivation(userId, activationEpoch)) return;
@@ -273,7 +299,13 @@ export class WorkspaceSyncService {
           );
         return;
       }
-      this.applyRemoteRow(remote, userId, activationEpoch);
+      if (remote.revision > this.baseRevision) {
+        this.applyRemoteRow(remote, userId, activationEpoch);
+      } else if (!this.dirty) {
+        useLifeOSStore
+          .getState()
+          .setSync('synced', 'Up to date with your LifeOS workspace.', Date.now());
+      }
     } catch (error) {
       if (!this.isCurrentActivation(userId, activationEpoch)) return;
       useLifeOSStore
@@ -286,6 +318,8 @@ export class WorkspaceSyncService {
     if (!this.user || !this.online || this.disposed) return false;
     const userId = this.user.id;
     const activationEpoch = this.activationEpoch;
+    this.clearRetryTimer();
+    this.retryAttempt = 0;
     if (this.debounceHandle) {
       clearTimeout(this.debounceHandle);
       this.debounceHandle = null;
@@ -313,6 +347,7 @@ export class WorkspaceSyncService {
   }
 
   async flushCloud(): Promise<boolean> {
+    this.clearRetryTimer();
     if (this.debounceHandle) {
       clearTimeout(this.debounceHandle);
       this.debounceHandle = null;
@@ -325,6 +360,8 @@ export class WorkspaceSyncService {
   async deactivate(): Promise<void> {
     this.activationEpoch += 1;
     this.disposed = true;
+    this.clearRetryTimer();
+    this.retryAttempt = 0;
     if (this.debounceHandle) clearTimeout(this.debounceHandle);
     this.debounceHandle = null;
     const activeChannel = this.channel;
@@ -499,6 +536,8 @@ export class WorkspaceSyncService {
           this.dirty = false;
           await this.persistCache(false);
           if (!this.isCurrentActivation(userId, activationEpoch)) return false;
+          this.clearRetryTimer();
+          this.retryAttempt = 0;
           useLifeOSStore.getState().setSync('synced', 'All changes are saved.', Date.now());
           return true;
         }
@@ -563,13 +602,16 @@ export class WorkspaceSyncService {
         await this.persistCache(this.dirty);
         if (!this.isCurrentActivation(userId, activationEpoch)) return false;
         if (!this.dirty) {
+          this.clearRetryTimer();
+          this.retryAttempt = 0;
           useLifeOSStore.getState().setSync('synced', 'All changes are saved.', Date.now());
           return true;
         }
       }
       useLifeOSStore
         .getState()
-        .setSync('error', 'Cloud changes remain pending. Retry when connected.');
+        .setSync('error', 'Cloud changes remain pending. Retrying automatically…');
+      this.scheduleRetry(userId, activationEpoch);
       return false;
     } catch (error) {
       if (!this.isCurrentActivation(userId, activationEpoch)) return false;
@@ -584,6 +626,7 @@ export class WorkspaceSyncService {
             ? `Could not save: ${error.message}`
             : 'Could not save to the cloud.',
         );
+      this.scheduleRetry(userId, activationEpoch);
       return false;
     }
   }
@@ -606,6 +649,25 @@ export class WorkspaceSyncService {
       cachedAt: Date.now(),
     };
     await this.cache.save(user.id, record);
+  }
+
+  private clearRetryTimer(): void {
+    if (this.retryHandle) {
+      clearTimeout(this.retryHandle);
+      this.retryHandle = null;
+    }
+  }
+
+  private scheduleRetry(userId: string, activationEpoch: number): void {
+    if (!this.online || !this.dirty || !this.isCurrentActivation(userId, activationEpoch)) return;
+    this.clearRetryTimer();
+    const delay = RETRY_DELAYS_MS[Math.min(this.retryAttempt, RETRY_DELAYS_MS.length - 1)]!;
+    this.retryAttempt += 1;
+    this.retryHandle = setTimeout(() => {
+      this.retryHandle = null;
+      if (!this.online || !this.dirty || !this.isCurrentActivation(userId, activationEpoch)) return;
+      void this.pushCloud();
+    }, delay);
   }
 
   private isCurrentActivation(userId: string, activationEpoch: number): boolean {

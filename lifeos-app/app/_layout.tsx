@@ -104,8 +104,14 @@ export default function RootLayout() {
       Platform.OS === 'web'
         ? null
         : AppState.addEventListener('change', (state) => {
-            if (state === 'active') void supabase.auth.startAutoRefresh();
-            else void supabase.auth.stopAutoRefresh();
+            if (state === 'active') {
+              void supabase.auth.startAutoRefresh();
+              void workspaceSync.handleAppResume();
+            } else {
+              void workspaceSync.handleAppBackground().finally(() => {
+                void supabase.auth.stopAutoRefresh();
+              });
+            }
           });
     if (Platform.OS !== 'web' && AppState.currentState === 'active') {
       void supabase.auth.startAutoRefresh();
@@ -213,8 +219,11 @@ export default function RootLayout() {
             }
           });
     const onVisibilityChange = () => {
-      if (!document.hidden) {
+      if (document.hidden) {
+        void workspaceSync.handleAppBackground();
+      } else {
         checkDay();
+        void workspaceSync.handleAppResume();
         const current = useLifeOSStore.getState();
         if (current.user && Platform.OS === 'android')
           void refreshAndroidReminders(

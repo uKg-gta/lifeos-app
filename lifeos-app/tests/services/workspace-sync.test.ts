@@ -47,6 +47,7 @@ function createHarness(initialRow: TestRow | null) {
   let row = initialRow ? structuredClone(initialRow) : null;
   const realtimeHandlers: ((payload: { new: unknown }) => void)[] = [];
   const calls: RpcArgs[] = [];
+  let channelCount = 0;
   let rpcOverride: ((args: RpcArgs) => Promise<unknown>) | null = null;
   interface TestChannel {
     on: (
@@ -82,7 +83,10 @@ function createHarness(initialRow: TestRow | null) {
       };
       return { data: [{ saved: true, new_revision: nextRevision }], error: null };
     },
-    channel: () => channel,
+    channel: () => {
+      channelCount += 1;
+      return channel;
+    },
     removeChannel: async () => 'ok',
   } as unknown as SupabaseClient<Database>;
   return {
@@ -94,6 +98,9 @@ function createHarness(initialRow: TestRow | null) {
     },
     getRow() {
       return row;
+    },
+    getChannelCount() {
+      return channelCount;
     },
     emitRealtime(next: TestRow) {
       realtimeHandlers.at(-1)?.({ new: structuredClone(next) });
@@ -323,6 +330,98 @@ describe('WorkspaceSyncService', () => {
         .sort(),
     ).toEqual([1, 2]);
     expect((await harness.cache.load(testUser.id))?.pending).toBe(false);
+    await service.deactivate();
+  });
+
+  it('refreshes lastSyncedAt on manual syncNow even when remote revision is unchanged', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Synced task')], 4));
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    useLifeOSStore.getState().setSync('synced', 'Old timestamp', 1000);
+
+    await service.syncNow();
+    expect(useLifeOSStore.getState().syncStatus).toBe('synced');
+    expect(useLifeOSStore.getState().lastSyncedAt).toBeGreaterThan(1000);
+    await service.deactivate();
+  });
+
+  it('flushes debounced edits immediately when the app moves to the background', async () => {
+    vi.useFakeTimers();
+    const harness = createHarness(remoteRow([task(1, 'Base')], 2));
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+
+    await service.updateWorkspace((workspace) => {
+      workspace.tasks.push(task(2, 'Added right before background'));
+    });
+    expect(harness.calls).toHaveLength(0);
+
+    await service.handleAppBackground();
+    expect(harness.calls).toHaveLength(1);
+    expect(
+      harness
+        .getRow()
+        ?.data.workspace.tasks.map((item) => item.id)
+        .sort(),
+    ).toEqual([1, 2]);
+    await service.deactivate();
+  });
+
+  it('resubscribes Realtime and pulls remote updates on app resume', async () => {
+    const harness = createHarness(remoteRow([task(1, 'Initial')], 3));
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    const channelsBefore = harness.getChannelCount();
+
+    harness.setRow(remoteRow([task(1, 'Initial'), task(9, 'Added on web while sleeping')], 4));
+    await service.handleAppResume();
+
+    expect(harness.getChannelCount()).toBe(channelsBefore + 1);
+    expect(
+      useLifeOSStore
+        .getState()
+        .workspace.tasks.map((item) => item.id)
+        .sort(),
+    ).toEqual([1, 9]);
+    await service.deactivate();
+  });
+
+  it('automatically retries a transient cloud save failure with backoff', async () => {
+    vi.useFakeTimers();
+    const harness = createHarness(remoteRow([task(1, 'Base')], 2));
+    let shouldFail = true;
+    harness.setRpcOverride(async (args) => {
+      if (shouldFail) {
+        return { data: null, error: new Error('flaky mobile data') };
+      }
+      const nextRevision = (harness.getRow()?.revision ?? 0) + 1;
+      harness.setRow({
+        data: args.p_data as TestRow['data'],
+        updated_at: new Date().toISOString(),
+        revision: nextRevision,
+      });
+      return { data: [{ saved: true, new_revision: nextRevision }], error: null };
+    });
+
+    const service = new WorkspaceSyncService(harness.client, harness.cache);
+    await service.activate(testUser);
+    await service.updateWorkspace((workspace) => {
+      workspace.tasks.push(task(5, 'Retry me'));
+    });
+    await service.flushCloud();
+    expect(useLifeOSStore.getState().syncStatus).toBe('error');
+    expect(harness.calls).toHaveLength(1);
+
+    shouldFail = false;
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(harness.calls).toHaveLength(2);
+    expect(useLifeOSStore.getState().syncStatus).toBe('synced');
+    expect(
+      harness
+        .getRow()
+        ?.data.workspace.tasks.map((item) => item.id)
+        .sort(),
+    ).toEqual([1, 5]);
     await service.deactivate();
   });
 });
