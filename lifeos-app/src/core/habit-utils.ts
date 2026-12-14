@@ -27,19 +27,19 @@ export function habitStreak(habit: Habit, now = new Date()): number {
   const cursor = new Date(now);
   if (!history.has(dayKey(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
-    while (
-      !habitScheduledOn(habit, dayKey(cursor)) &&
-      !history.has(dayKey(cursor)) &&
-      cursor.getTime() > now.getTime() - 40 * 86400000
-    )
-      cursor.setDate(cursor.getDate() - 1);
   }
   let streak = 0;
+  let consecutiveMisses = 0;
   for (let index = 0; index < 400; index += 1) {
     const key = dayKey(cursor);
     if (habitScheduledOn(habit, key)) {
-      if (history.has(key)) streak += 1;
-      else break;
+      if (history.has(key)) {
+        streak += 1;
+        consecutiveMisses = 0;
+      } else {
+        consecutiveMisses += 1;
+        if (consecutiveMisses >= 2) break;
+      }
     }
     cursor.setDate(cursor.getDate() - 1);
   }
