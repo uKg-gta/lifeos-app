@@ -130,6 +130,64 @@ export function buildFocusSession(
   };
 }
 
+export function formatFocusNotificationLabel(timer: FocusTimer): string {
+  const custom = (timer.customActivity ?? '').trim();
+  if (custom) return custom;
+  const parts = [timer.subject, timer.topic].map((part) => (part ?? '').trim()).filter(Boolean);
+  if (parts.length) return parts.join(' · ');
+  return (timer.exam ?? '').trim();
+}
+
+export type FocusTimerNotificationAction = {
+  readonly type: 'pause' | 'resume' | 'finish';
+  readonly timestamp: number;
+};
+
+export type FocusTimerNotificationActionResult = {
+  readonly changed: boolean;
+  readonly nextTimer: FocusTimer;
+  readonly session?: StudySession;
+};
+
+/**
+ * Applies a Pause, Resume, or Finish action triggered from the ongoing Android
+ * notification shade using the exact timestamp when the user tapped the button.
+ */
+export function applyFocusTimerNotificationAction(
+  timer: FocusTimer,
+  action: FocusTimerNotificationAction,
+  sessionId: number,
+): FocusTimerNotificationActionResult {
+  const at = Number.isFinite(action.timestamp) ? action.timestamp : Date.now();
+  if (action.type === 'pause') {
+    if (!timer.running || timer.startedAt === null) {
+      return { changed: false, nextTimer: timer };
+    }
+    return { changed: true, nextTimer: pauseFocusTimer(timer, at) };
+  }
+  if (action.type === 'resume') {
+    if (timer.running || !timer.paused) {
+      return { changed: false, nextTimer: timer };
+    }
+    const durationMinutes = Math.max(1, Math.round(timer.duration / 60) || 25);
+    return { changed: true, nextTimer: startFocusTimer(timer, at, durationMinutes) };
+  }
+  if (action.type === 'finish') {
+    if (!(timer.running || timer.paused)) {
+      return { changed: false, nextTimer: timer };
+    }
+    const seconds = focusSessionSeconds(timer, at, false);
+    const session = buildFocusSession(sessionId, seconds, dayKey(new Date(at)), {
+      exam: timer.exam ?? '',
+      subject: timer.subject ?? '',
+      topic: timer.topic ?? '',
+      customActivity: timer.customActivity ?? '',
+    });
+    return { changed: true, nextTimer: finishFocusTimer(timer), session };
+  }
+  return { changed: false, nextTimer: timer };
+}
+
 export type ExpiredFocusResolution =
   { completed: false } | { completed: true; session: StudySession; nextTimer: FocusTimer };
 

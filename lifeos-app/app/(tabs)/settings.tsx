@@ -545,7 +545,7 @@ export default function SettingsScreen() {
               />
             ) : null}
             <BodyText
-              text="Default reminder times: 8:00 AM for tasks, habits and exams; 7:00 PM for study. Notifications are available 24/7."
+              text="Reminder times: 1:00 PM & 5:00 PM for pending tasks and study; 10:00 AM & 2:00 PM for habits; 8:00 AM for exams. Active study timers stay live in your notification shade."
               muted
               size={11}
             />

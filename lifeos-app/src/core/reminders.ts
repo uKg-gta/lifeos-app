@@ -45,9 +45,19 @@ export function resolveNotificationRoute(
   }
 }
 
-const REMINDER_HOURS = [8, 15, 22] as const;
+const TASK_REMINDER_HOURS = [13, 17] as const;
+const HABIT_REMINDER_HOURS = [10, 14] as const;
+const STUDY_REMINDER_HOURS = [13, 17] as const;
+const EXAM_REMINDER_HOUR = 8;
+
 const localTime = (date: Date, hour: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, 0, 0, 0);
+
+function futureSlots(date: Date, hours: readonly number[], now: Date) {
+  return hours
+    .map((hour) => ({ hour, triggerAt: localTime(date, hour) }))
+    .filter((slot) => slot.triggerAt.getTime() > now.getTime());
+}
 
 function completedHabitDates(habit: Workspace['habits'][number]): Set<string> {
   return new Set([...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])]);
@@ -110,9 +120,11 @@ export function reminderScheduleFingerprint(
 }
 
 /**
- * Builds the same local-time reminder slots as the original push-dispatch
- * function. It returns only future reminders whose conditions are unfinished
- * in the supplied workspace snapshot.
+ * Builds local-time reminder slots for the next `daysAhead` days:
+ * - Tasks: 1:00 PM & 5:00 PM (summary count of pending tasks)
+ * - Habits: 10:00 AM & 2:00 PM (summary count of pending habits)
+ * - Study: 1:00 PM & 5:00 PM (recorded minutes vs daily target)
+ * - Exams: 8:00 AM (0–7 days away)
  */
 export function buildReminderSchedule(
   workspace: Workspace,
@@ -132,10 +144,6 @@ export function buildReminderSchedule(
   for (let offset = 0; offset <= Math.floor(daysAhead); offset += 1) {
     const date = addDays(offset, start);
     const dateKey = dayKey(date);
-    const reminderTimes = REMINDER_HOURS.map((hour) => ({
-      hour,
-      triggerAt: localTime(date, hour),
-    })).filter((slot) => slot.triggerAt.getTime() > now.getTime());
 
     if (settings.categories.tasks) {
       const dueTasks = workspace.tasks.filter((task) => {
@@ -143,13 +151,15 @@ export function buildReminderSchedule(
         const due = effectiveTaskDue(task, todayKey, tomorrowKey);
         return Boolean(due) && due <= dateKey;
       });
-      for (const task of dueTasks) {
-        for (const slot of reminderTimes) {
+      if (dueTasks.length > 0) {
+        const count = dueTasks.length;
+        const body = `You have ${count} pending ${count === 1 ? 'task' : 'tasks'} today.`;
+        for (const slot of futureSlots(date, TASK_REMINDER_HOURS, now)) {
           result.push({
-            id: `task:${dateKey}:${slot.hour}:${task.id}`,
+            id: `tasks:${dateKey}:${slot.hour}`,
             category: 'tasks',
-            title: 'Task reminder',
-            body: task.title || 'You have a task due.',
+            title: 'Pending tasks',
+            body,
             triggerAt: slot.triggerAt,
           });
         }
@@ -161,12 +171,12 @@ export function buildReminderSchedule(
         .filter((session) => session.date === dateKey)
         .reduce((sum, session) => sum + (Number(session.minutes) || 0), 0);
       if (studied < target) {
-        for (const slot of reminderTimes) {
+        for (const slot of futureSlots(date, STUDY_REMINDER_HOURS, now)) {
           result.push({
             id: `study:${dateKey}:${slot.hour}`,
             category: 'study',
             title: 'Study target reminder',
-            body: `Study progress: ${studied} of ${target} minutes completed today.`,
+            body: `${studied} out of ${target} minutes of study completed today.`,
             triggerAt: slot.triggerAt,
           });
         }
@@ -179,15 +189,18 @@ export function buildReminderSchedule(
           habit.frequency !== 'selected' || (habit.days ?? []).includes(weekdayKey(dateKey));
         return scheduled && !completedHabitDates(habit).has(dateKey);
       });
-      const triggerAt = localTime(date, 8);
-      if (pending.length && triggerAt.getTime() > now.getTime()) {
-        result.push({
-          id: `habits:${dateKey}`,
-          category: 'habits',
-          title: 'Habit check-in',
-          body: `${pending.length} habit(s) still to complete today.`,
-          triggerAt,
-        });
+      if (pending.length > 0) {
+        const count = pending.length;
+        const body = `You have ${count} pending ${count === 1 ? 'habit' : 'habits'} today.`;
+        for (const slot of futureSlots(date, HABIT_REMINDER_HOURS, now)) {
+          result.push({
+            id: `habits:${dateKey}:${slot.hour}`,
+            category: 'habits',
+            title: 'Pending habits',
+            body,
+            triggerAt: slot.triggerAt,
+          });
+        }
       }
     }
 
@@ -197,7 +210,7 @@ export function buildReminderSchedule(
         const days = daysBetween(dateKey, exam.date);
         return days >= 0 && days <= 7;
       });
-      const triggerAt = localTime(date, 8);
+      const triggerAt = localTime(date, EXAM_REMINDER_HOUR);
       if (triggerAt.getTime() > now.getTime()) {
         for (const exam of upcoming) {
           const days = daysBetween(dateKey, exam.date);

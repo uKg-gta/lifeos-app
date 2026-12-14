@@ -17,7 +17,8 @@
       ],
       "expo-notifications",
       "expo-document-picker",
-      "./plugins/withApkUpdater.cjs"
+      "./plugins/withApkUpdater.cjs",
+      "./plugins/withFocusTimerNotification.cjs"
     ],
     "experiments": {
       "typedRoutes": true

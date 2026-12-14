@@ -14,7 +14,7 @@ const enabled = (): ReminderSettings => ({
 });
 
 describe('buildReminderSchedule', () => {
-  it('schedules unfinished due and overdue tasks at 08:00, 15:00 and 22:00', () => {
+  it('schedules a single pending-task count summary at 13:00 and 17:00', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
       {
@@ -29,6 +29,16 @@ describe('buildReminderSchedule', () => {
       },
       {
         id: 2,
+        title: 'Due today',
+        date: 'today',
+        due: '2026-12-06',
+        priority: 'Medium',
+        category: 'Study',
+        estimate: 0,
+        status: 'todo',
+      },
+      {
+        id: 3,
         title: 'Completed',
         date: 'today',
         due: '2026-12-06',
@@ -39,17 +49,15 @@ describe('buildReminderSchedule', () => {
       },
     ];
     const result = buildReminderSchedule(workspace, 180, enabled(), new Date(2026, 11, 6, 7), 0);
-    expect(
-      result.filter((item) => item.category === 'tasks').map((item) => item.triggerAt.getHours()),
-    ).toEqual([8, 15, 22]);
-    expect(result.filter((item) => item.category === 'tasks').map((item) => item.body)).toEqual([
-      'Overdue',
-      'Overdue',
-      'Overdue',
+    const tasks = result.filter((item) => item.category === 'tasks');
+    expect(tasks.map((item) => item.triggerAt.getHours())).toEqual([13, 17]);
+    expect(tasks.map((item) => item.body)).toEqual([
+      'You have 2 pending tasks today.',
+      'You have 2 pending tasks today.',
     ]);
   });
 
-  it('includes today and tomorrow tasks even when due date is blank', () => {
+  it('includes today and tomorrow tasks even when due date is blank and uses singular grammar', () => {
     const workspace = defaultWorkspace();
     workspace.tasks = [
       {
@@ -95,9 +103,8 @@ describe('buildReminderSchedule', () => {
       0,
     );
     expect(todayResult.map((item) => item.body)).toEqual([
-      'Revise Polity',
-      'Revise Polity',
-      'Revise Polity',
+      'You have 1 pending task today.',
+      'You have 1 pending task today.',
     ]);
     const twoDayResult = buildReminderSchedule(
       workspace,
@@ -106,26 +113,34 @@ describe('buildReminderSchedule', () => {
       new Date(2026, 11, 6, 7),
       1,
     );
-    expect(twoDayResult.filter((item) => item.body === 'Submit form')).toHaveLength(3);
-    expect(twoDayResult.some((item) => item.body === 'Someday backlog')).toBe(false);
+    const tomorrowItems = twoDayResult.filter((item) => item.id.startsWith('tasks:2026-12-07:'));
+    expect(tomorrowItems.map((item) => item.body)).toEqual([
+      'You have 2 pending tasks today.',
+      'You have 2 pending tasks today.',
+    ]);
   });
 
-  it('schedules study prompts only while the daily target remains unfinished', () => {
+  it('schedules study prompts at 13:00 and 17:00 with recorded minutes until daily target is met', () => {
     const workspace = defaultWorkspace();
     workspace.sessions = [
-      { id: 1, subject: '', topic: '', date: '2026-12-06', minutes: 59, type: 'Reading' },
+      { id: 1, subject: '', topic: '', date: '2026-12-06', minutes: 89, type: 'Reading' },
     ];
-    const result = buildReminderSchedule(workspace, 60, enabled(), new Date(2026, 11, 6, 7), 0);
-    expect(result.filter((item) => item.category === 'study')).toHaveLength(3);
-    workspace.sessions[0]!.minutes = 60;
+    const result = buildReminderSchedule(workspace, 360, enabled(), new Date(2026, 11, 6, 7), 0);
+    const study = result.filter((item) => item.category === 'study');
+    expect(study.map((item) => item.triggerAt.getHours())).toEqual([13, 17]);
+    expect(study.map((item) => item.body)).toEqual([
+      '89 out of 360 minutes of study completed today.',
+      '89 out of 360 minutes of study completed today.',
+    ]);
+    workspace.sessions[0]!.minutes = 360;
     expect(
-      buildReminderSchedule(workspace, 60, enabled(), new Date(2026, 11, 6, 7), 0).filter(
+      buildReminderSchedule(workspace, 360, enabled(), new Date(2026, 11, 6, 7), 0).filter(
         (item) => item.category === 'study',
       ),
     ).toHaveLength(0);
   });
 
-  it('uses selected habit days and both history and legacy doneDate to detect completion', () => {
+  it('schedules pending habits at 10:00 and 14:00 using selected days and history/doneDate', () => {
     const workspace = defaultWorkspace();
     workspace.habits = [
       {
@@ -169,12 +184,14 @@ describe('buildReminderSchedule', () => {
       new Date(2026, 11, 6, 7),
       0,
     );
-    expect(result).toHaveLength(1);
-    expect(result[0]?.category).toBe('habits');
-    expect(result[0]?.body).toContain('1 habit');
+    expect(result.map((item) => item.triggerAt.getHours())).toEqual([10, 14]);
+    expect(result.map((item) => item.body)).toEqual([
+      'You have 1 pending habit today.',
+      'You have 1 pending habit today.',
+    ]);
   });
 
-  it('includes exams through seven days ahead, but not beyond the window', () => {
+  it('includes exams at 08:00 through seven days ahead, but not beyond the window', () => {
     const workspace = defaultWorkspace();
     workspace.exams = [
       { name: 'Within window', date: '2026-12-13' },
@@ -190,6 +207,7 @@ describe('buildReminderSchedule', () => {
       new Date(2026, 11, 6, 7),
       0,
     );
+    expect(result.map((item) => item.triggerAt.getHours())).toEqual([8]);
     expect(result.map((item) => item.body)).toEqual(['Within window is in 7 days.']);
   });
 
@@ -217,8 +235,8 @@ describe('buildReminderSchedule', () => {
       buildReminderSchedule(workspace, 180, DEFAULT_REMINDER_SETTINGS, new Date(2026, 11, 6, 7), 0),
     ).toHaveLength(0);
     expect(
-      buildReminderSchedule(workspace, 180, categoriesOff, new Date(2026, 11, 6, 16), 0).every(
-        (item) => item.triggerAt.getHours() === 22,
+      buildReminderSchedule(workspace, 180, categoriesOff, new Date(2026, 11, 6, 15), 0).every(
+        (item) => item.triggerAt.getHours() === 17,
       ),
     ).toBe(true);
   });

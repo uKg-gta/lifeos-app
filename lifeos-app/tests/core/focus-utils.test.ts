@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyFocusTimerNotificationAction,
   buildFocusSession,
   finishFocusTimer,
   focusSessionMinutes,
   focusSessionSeconds,
   focusTimerSeconds,
+  formatFocusNotificationLabel,
   pauseFocusTimer,
   resetFocusTimer,
   resolveExpiredFocusTimer,
@@ -188,5 +190,65 @@ describe('focus timer state transitions', () => {
         customActivity: '',
       });
     }
+  });
+
+  it('applies Pause, Resume, and Finish actions from the Android notification shade', () => {
+    const startedAt = new Date(2026, 11, 14, 13, 0, 0).getTime();
+    const running = startFocusTimer(setFocusTimerPreset(initial(), 50), startedAt, 50, {
+      exam: 'UPSC',
+      subject: 'Economy',
+      topic: 'Inflation',
+      customActivity: '',
+    });
+    expect(formatFocusNotificationLabel(running)).toBe('Economy · Inflation');
+
+    const pausedAt = startedAt + 12 * 60 * 1000;
+    const pausedRes = applyFocusTimerNotificationAction(
+      running,
+      { type: 'pause', timestamp: pausedAt },
+      101,
+    );
+    expect(pausedRes.changed).toBe(true);
+    expect(pausedRes.nextTimer).toMatchObject({
+      running: false,
+      paused: true,
+      remaining: 38 * 60,
+    });
+
+    const resumedAt = pausedAt + 5 * 60 * 1000;
+    const resumedRes = applyFocusTimerNotificationAction(
+      pausedRes.nextTimer,
+      { type: 'resume', timestamp: resumedAt },
+      102,
+    );
+    expect(resumedRes.changed).toBe(true);
+    expect(resumedRes.nextTimer).toMatchObject({
+      running: true,
+      paused: false,
+      remaining: 38 * 60,
+      startedAt: resumedAt,
+    });
+
+    const finishedAt = resumedAt + 8 * 60 * 1000;
+    const finishedRes = applyFocusTimerNotificationAction(
+      resumedRes.nextTimer,
+      { type: 'finish', timestamp: finishedAt },
+      103,
+    );
+    expect(finishedRes.changed).toBe(true);
+    expect(finishedRes.session).toMatchObject({
+      id: 103,
+      exam: 'UPSC',
+      subject: 'Economy',
+      topic: 'Inflation',
+      minutes: 20,
+      date: '2026-12-14',
+      type: 'Study',
+    });
+    expect(finishedRes.nextTimer).toMatchObject({
+      running: false,
+      paused: false,
+      remaining: 3000,
+    });
   });
 });

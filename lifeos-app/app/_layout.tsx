@@ -15,7 +15,7 @@ import NetInfo from '@react-native-community/netinfo';
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -28,7 +28,11 @@ import { useLifeOSStore } from '../src/store/lifeos-store';
 import { useThemeTokens } from '../src/theme/use-theme';
 import { dayKey } from '../src/core/date-utils';
 import { createRecordId } from '../src/core/sync-core';
-import { focusTimerSeconds, resolveExpiredFocusTimer } from '../src/core/focus-utils';
+import {
+  applyFocusTimerNotificationAction,
+  focusTimerSeconds,
+  resolveExpiredFocusTimer,
+} from '../src/core/focus-utils';
 import { formatMinutes } from '../src/core/format-utils';
 import { rolloverWorkspace } from '../src/core/rollover';
 import {
@@ -42,6 +46,12 @@ import {
   refreshAndroidReminders,
   scheduleFocusCompletionNotification,
 } from '../src/services/reminder-scheduler';
+import {
+  consumePendingFocusTimerActions,
+  dismissFocusTimerNotification,
+  subscribeFocusTimerNotificationActions,
+  syncFocusTimerNotification,
+} from '../src/services/focus-timer-notification';
 
 void SplashScreen.preventAutoHideAsync();
 
@@ -61,6 +71,7 @@ export default function RootLayout() {
   const activationKey = useRef<string | null>(null);
   const lastReminderSignature = useRef<string | null>(null);
   const handledNotificationId = useRef<string | null>(null);
+  const actionDrainQueue = useRef<Promise<void>>(Promise.resolve());
   const theme = useThemeTokens();
   const userId = useLifeOSStore((state) => state.user?.id ?? null);
   const workspace = useLifeOSStore((state) => state.workspace);
@@ -69,6 +80,33 @@ export default function RootLayout() {
   const focusTimer = useLifeOSStore((state) => state.workspace.timer);
   const isReady = useLifeOSStore((state) => state.isReady);
   const [loadedReminderUserId, setLoadedReminderUserId] = useState<string | null>(null);
+
+  const drainFocusNotificationActions = useCallback((): Promise<void> => {
+    if (Platform.OS !== 'android') return Promise.resolve();
+    const run = actionDrainQueue.current.then(async () => {
+      if (!useLifeOSStore.getState().isReady) return;
+      const pending = await consumePendingFocusTimerActions();
+      if (!pending.length) return;
+      let loggedMinutes: number | null = null;
+      await workspaceSync.updateWorkspace((w) => {
+        for (const action of pending) {
+          const outcome = applyFocusTimerNotificationAction(w.timer, action, createRecordId());
+          if (!outcome.changed) continue;
+          Object.assign(w.timer, outcome.nextTimer);
+          if (outcome.session) {
+            w.sessions.unshift(outcome.session);
+            loggedMinutes = outcome.session.minutes;
+          }
+        }
+      });
+      if (loggedMinutes !== null) {
+        useLifeOSStore.getState().showToast(`Session saved · ${formatMinutes(loggedMinutes)}.`);
+        void workspaceSync.flushCloud();
+      }
+    });
+    actionDrainQueue.current = run.catch(() => undefined);
+    return run;
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -174,6 +212,23 @@ export default function RootLayout() {
   }, [userId, isReady, loadedReminderUserId, workspace, studyTargetMins, reminderSettings]);
 
   useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    if (!userId || !isReady) {
+      dismissFocusTimerNotification();
+      return;
+    }
+    syncFocusTimerNotification(focusTimer);
+  }, [userId, isReady, focusTimer]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !userId || !isReady) return;
+    const unsubscribe = subscribeFocusTimerNotificationActions(() => {
+      void drainFocusNotificationActions();
+    });
+    return unsubscribe;
+  }, [userId, isReady, drainFocusNotificationActions]);
+
+  useEffect(() => {
     if (
       Platform.OS !== 'android' ||
       !userId ||
@@ -227,26 +282,37 @@ export default function RootLayout() {
         });
     };
 
-    completeIfExpired();
+    const reconcileFocusState = () => {
+      void drainFocusNotificationActions().finally(completeIfExpired);
+    };
+
+    reconcileFocusState();
     let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
     const activeTimer = useLifeOSStore.getState().workspace.timer;
     if (activeTimer.running && activeTimer.mode === 'countdown' && activeTimer.startedAt !== null) {
       const remainingSeconds = focusTimerSeconds(activeTimer, Date.now());
       if (remainingSeconds > 0) {
-        timeoutHandle = setTimeout(completeIfExpired, remainingSeconds * 1000 + 250);
+        timeoutHandle = setTimeout(reconcileFocusState, remainingSeconds * 1000 + 250);
       }
     }
     const appStateSub =
       Platform.OS === 'web'
         ? null
         : AppState.addEventListener('change', (state) => {
-            if (state === 'active') completeIfExpired();
+            if (state === 'active') reconcileFocusState();
           });
     return () => {
       if (timeoutHandle) clearTimeout(timeoutHandle);
       appStateSub?.remove();
     };
-  }, [isReady, focusTimer.mode, focusTimer.running, focusTimer.startedAt, focusTimer.remaining]);
+  }, [
+    isReady,
+    focusTimer.mode,
+    focusTimer.running,
+    focusTimer.startedAt,
+    focusTimer.remaining,
+    drainFocusNotificationActions,
+  ]);
 
   useEffect(() => {
     if (Platform.OS === 'web' || !isReady || !userId) return;
