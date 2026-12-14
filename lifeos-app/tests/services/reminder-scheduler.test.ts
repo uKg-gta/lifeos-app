@@ -91,29 +91,28 @@ describe('Android notification scheduling', () => {
     expect(mocks.cancel).toHaveBeenCalledWith('old-reminder');
     expect(mocks.cancel).not.toHaveBeenCalledWith('focus');
     expect(mocks.cancel).not.toHaveBeenCalledWith('unrelated');
-    expect(mocks.schedule).toHaveBeenCalledTimes(24);
+    expect(mocks.schedule).toHaveBeenCalledTimes(16);
     expect(scheduledItems.filter((item) => item.content.data?.lifeosKind === 'focus')).toHaveLength(
       1,
     );
     expect(
       scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder'),
-    ).toHaveLength(24);
+    ).toHaveLength(16);
   });
 
   it('caps scheduled reminders to MAX_ANDROID_SCHEDULED_REMINDERS chronologically', async () => {
     const workspace = defaultWorkspace();
-    workspace.tasks = Array.from({ length: 5 }, (_, index) => ({
-      id: index + 1,
-      title: `Task ${index + 1}`,
-      date: 'today' as const,
-      due: '2026-12-06',
-      priority: 'High' as const,
-      category: 'Study',
-      estimate: 0,
-      status: 'todo' as const,
+    workspace.exams = Array.from({ length: 10 }, (_, index) => ({
+      name: `Exam ${index + 1}`,
+      date: '2026-12-13',
     }));
 
-    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7));
+    await refreshAndroidReminders(
+      workspace,
+      180,
+      { enabled: true, categories: { tasks: false, study: false, habits: false, exams: true } },
+      new Date(2026, 11, 6, 7),
+    );
 
     expect(mocks.schedule).toHaveBeenCalledTimes(MAX_ANDROID_SCHEDULED_REMINDERS);
   });
