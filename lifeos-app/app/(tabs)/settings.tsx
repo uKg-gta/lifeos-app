@@ -5,6 +5,7 @@ import {
   ActionButton,
   BodyText,
   ChoiceField,
+  DatePickerField,
   Field,
   Panel,
   SelectField,
@@ -34,7 +35,7 @@ const MODULES = [
   ['library', 'Library'],
   ['notes', 'Notes'],
   ['finance', 'Finance'],
-  ['calendar', 'Calendar'],
+  ['calendar', 'Progress'],
 ] as const;
 
 function ordinalDay(n: number): string {
@@ -376,7 +377,7 @@ export default function SettingsScreen() {
       </Panel>
 
       <Panel title="Time & planning">
-        <BodyText text="Date and calendar preferences" muted size={12} />
+        <BodyText text="Date, study target, and progress preferences" muted size={12} />
         <View style={{ gap: 4 }}>
           <Text allowFontScaling style={[styles.label, { color: t.muted, fontSize: 11 * scale }]}>
             Week starts
@@ -442,6 +443,26 @@ export default function SettingsScreen() {
           </View>
           <ActionButton label="Save target" variant="secondary" onPress={saveTarget} />
           <BodyText text="Customisable · drives your weekly study target" muted size={11} />
+        </View>
+
+        <View style={{ gap: 6 }}>
+          <DatePickerField
+            label="Progress year start date"
+            value={preferences.progressStartDate || `${new Date().getFullYear()}-01-01`}
+            onChange={(val) => updatePreference('progressStartDate', val)}
+          />
+          <BodyText
+            text="Sets the starting date of your 1-year Progress trend (defaults to 1 Jan)."
+            muted
+            size={11}
+          />
+          {preferences.progressStartDate ? (
+            <ActionButton
+              label="Reset to 1 Jan"
+              variant="secondary"
+              onPress={() => updatePreference('progressStartDate', '')}
+            />
+          ) : null}
         </View>
 
         <SelectField

@@ -229,6 +229,7 @@ export type Preferences = {
   dateFormat: 'dmy' | 'mdy' | 'iso';
   budgetResetDay: number;
   studyTargetMins: number;
+  progressStartDate?: string;
   sidebarCollapsed: boolean;
 };
 

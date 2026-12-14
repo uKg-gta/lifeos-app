@@ -24,7 +24,7 @@ const NAV_ITEMS = [
   { path: '/tasks', label: 'Tasks', icon: 'check-square' as const },
   { path: '/habits', label: 'Habits', icon: 'repeat' as const },
   { path: '/projects', label: 'Goals', icon: 'target' as const },
-  { path: '/calendar', label: 'Calendar', icon: 'calendar' as const },
+  { path: '/calendar', label: 'Progress', icon: 'trending-up' as const },
   { path: '/study', label: 'Study', icon: 'book-open' as const },
   { path: '/focus', label: 'Focus', icon: 'clock' as const },
   { path: '/notes', label: 'Notes', icon: 'file-text' as const },

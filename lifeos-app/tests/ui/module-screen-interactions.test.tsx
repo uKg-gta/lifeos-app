@@ -468,10 +468,10 @@ describe('WP5 screen interactions', () => {
     expect(useLifeOSStore.getState().workspace.sessions.length).toBe(2);
   });
 
-  it('navigates calendar weeks and toggles dashboard completion', async () => {
+  it('navigates progress months and toggles dashboard completion', async () => {
     await render(<CalendarScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Next →' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'This week' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Next month' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Today' }));
     await cleanup();
     await render(<HomeScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Complete' }));

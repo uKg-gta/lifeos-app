@@ -152,6 +152,7 @@ export function defaultPreferences(): Preferences {
     dateFormat: 'dmy',
     budgetResetDay: 1,
     studyTargetMins: 180,
+    progressStartDate: '',
     sidebarCollapsed: false,
   };
 }
@@ -213,6 +214,11 @@ export function normalizePreferences(value: unknown): Preferences {
       studyTargetCandidate <= 1440
         ? studyTargetCandidate
         : defaultPrefs.studyTargetMins,
+    progressStartDate:
+      typeof input.progressStartDate === 'string' &&
+      /^\d{4}-\d{2}-\d{2}$/.test(input.progressStartDate)
+        ? input.progressStartDate
+        : '',
     sidebarCollapsed: input.sidebarCollapsed === true,
   };
 }
