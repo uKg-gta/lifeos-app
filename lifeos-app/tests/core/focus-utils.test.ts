@@ -7,6 +7,7 @@ import {
   focusTimerSeconds,
   pauseFocusTimer,
   resetFocusTimer,
+  resolveExpiredFocusTimer,
   setFocusTimerMode,
   setFocusTimerPreset,
   startFocusTimer,
@@ -146,5 +147,46 @@ describe('focus timer state transitions', () => {
       started = startFocusTimer(timer, 1000, 25);
     expect(timer).toMatchObject({ running: false, startedAt: null });
     expect(started).not.toBe(timer);
+  });
+
+  it('auto-completes an expired background countdown with saved session metadata and completion date', () => {
+    const startedAt = new Date(2026, 11, 13, 23, 50, 0).getTime();
+    const timer = startFocusTimer(setFocusTimerPreset(initial(), 25), startedAt, 25, {
+      exam: 'UPSC',
+      subject: 'Polity',
+      topic: 'Parliament',
+      customActivity: '',
+    });
+
+    // Still running after 10 minutes
+    expect(resolveExpiredFocusTimer(timer, startedAt + 10 * 60 * 1000, 99)).toEqual({
+      completed: false,
+    });
+
+    // Reopened next morning after countdown ended at 00:15 on Dec 14
+    const reopenedAt = new Date(2026, 11, 14, 7, 0, 0).getTime();
+    const resolved = resolveExpiredFocusTimer(timer, reopenedAt, 99);
+    expect(resolved.completed).toBe(true);
+    if (resolved.completed) {
+      expect(resolved.session).toMatchObject({
+        id: 99,
+        exam: 'UPSC',
+        subject: 'Polity',
+        topic: 'Parliament',
+        minutes: 25,
+        date: '2026-12-14',
+        type: 'Study',
+      });
+      expect(resolved.nextTimer).toMatchObject({
+        running: false,
+        paused: false,
+        startedAt: null,
+        remaining: 1500,
+        exam: '',
+        subject: '',
+        topic: '',
+        customActivity: '',
+      });
+    }
   });
 });

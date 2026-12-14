@@ -169,6 +169,10 @@ export interface FocusTimer {
   running: boolean;
   startedAt: number | null;
   paused: boolean;
+  exam?: string;
+  subject?: string;
+  topic?: string;
+  customActivity?: string;
 }
 
 export interface SyncMeta {

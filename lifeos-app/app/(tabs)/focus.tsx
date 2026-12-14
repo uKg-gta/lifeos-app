@@ -175,7 +175,17 @@ export default function FocusScreen() {
   };
 
   const start = () => {
-    void updateTimer((t) => Object.assign(t, startFocusTimer(t, Date.now(), durationMinutes)));
+    void updateTimer((t) =>
+      Object.assign(
+        t,
+        startFocusTimer(t, Date.now(), durationMinutes, {
+          exam,
+          subject,
+          topic,
+          customActivity,
+        }),
+      ),
+    );
   };
 
   const pause = () => void updateTimer((t) => Object.assign(t, pauseFocusTimer(t, Date.now())));
@@ -192,15 +202,22 @@ export default function FocusScreen() {
         exam,
         customActivity,
       });
+      let saved = false;
       void workspaceSync
         .updateWorkspace((w) => {
+          if (!(w.timer.running || w.timer.paused)) return;
+          saved = true;
           w.sessions.unshift(session);
           Object.assign(w.timer, finishFocusTimer(w.timer));
         })
         .then(() => {
           finishing.current = false;
           setCustomActivity('');
-          useLifeOSStore.getState().showToast(`Session saved · ${formatMinutes(session.minutes)}.`);
+          if (saved) {
+            useLifeOSStore
+              .getState()
+              .showToast(`Session saved · ${formatMinutes(session.minutes)}.`);
+          }
         })
         .catch((error: unknown) => {
           finishing.current = false;

@@ -12,7 +12,8 @@ import {
   PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import NetInfo from '@react-native-community/netinfo';
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { Stack, useRouter } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
@@ -25,6 +26,9 @@ import { workspaceSync } from '../src/services/workspace-sync';
 import { useLifeOSStore } from '../src/store/lifeos-store';
 import { useThemeTokens } from '../src/theme/use-theme';
 import { dayKey } from '../src/core/date-utils';
+import { createRecordId } from '../src/core/sync-core';
+import { focusTimerSeconds, resolveExpiredFocusTimer } from '../src/core/focus-utils';
+import { formatMinutes } from '../src/core/format-utils';
 import { rolloverWorkspace } from '../src/core/rollover';
 import { DEFAULT_REMINDER_SETTINGS } from '../src/core/reminders';
 import { loadReminderSettings } from '../src/services/reminder-settings';
@@ -48,6 +52,7 @@ export default function RootLayout() {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
   });
+  const router = useRouter();
   const activationKey = useRef<string | null>(null);
   const theme = useThemeTokens();
   const userId = useLifeOSStore((state) => state.user?.id ?? null);
@@ -179,6 +184,81 @@ export default function RootLayout() {
     focusTimer.startedAt,
     focusTimer.remaining,
   ]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    const completeIfExpired = () => {
+      const current = useLifeOSStore.getState();
+      if (!current.isReady) return;
+      const resolution = resolveExpiredFocusTimer(
+        current.workspace.timer,
+        Date.now(),
+        createRecordId(),
+      );
+      if (!resolution.completed) return;
+      let logged = false;
+      void workspaceSync
+        .updateWorkspace((w) => {
+          const latest = resolveExpiredFocusTimer(w.timer, Date.now(), resolution.session.id);
+          if (!latest.completed) return;
+          logged = true;
+          w.sessions.unshift(latest.session);
+          Object.assign(w.timer, latest.nextTimer);
+        })
+        .then(() => {
+          if (logged) {
+            useLifeOSStore
+              .getState()
+              .showToast(`Focus session completed · ${formatMinutes(resolution.session.minutes)}.`);
+          }
+        });
+    };
+
+    completeIfExpired();
+    let timeoutHandle: ReturnType<typeof setTimeout> | null = null;
+    const activeTimer = useLifeOSStore.getState().workspace.timer;
+    if (activeTimer.running && activeTimer.mode === 'countdown' && activeTimer.startedAt !== null) {
+      const remainingSeconds = focusTimerSeconds(activeTimer, Date.now());
+      if (remainingSeconds > 0) {
+        timeoutHandle = setTimeout(completeIfExpired, remainingSeconds * 1000 + 250);
+      }
+    }
+    const appStateSub =
+      Platform.OS === 'web'
+        ? null
+        : AppState.addEventListener('change', (state) => {
+            if (state === 'active') completeIfExpired();
+          });
+    return () => {
+      if (timeoutHandle) clearTimeout(timeoutHandle);
+      appStateSub?.remove();
+    };
+  }, [isReady, focusTimer.mode, focusTimer.running, focusTimer.startedAt, focusTimer.remaining]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const routeFromData = (data: Record<string, unknown> | undefined) => {
+      if (!data) return;
+      if (data.lifeosKind === 'focus') {
+        router.push('/(tabs)/focus');
+      }
+    };
+    void Notifications.getLastNotificationResponseAsync()
+      .then((response) => {
+        const data = response?.notification.request.content.data as
+          Record<string, unknown> | undefined;
+        routeFromData(data);
+      })
+      .catch(() => undefined);
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as
+        Record<string, unknown> | undefined;
+      routeFromData(data);
+    });
+    return () => {
+      sub.remove();
+    };
+  }, [router]);
 
   useEffect(() => {
     let lastCheckedDay = '';
