@@ -23,12 +23,45 @@ export interface ReminderCandidate {
   triggerAt: Date;
 }
 
+export type NotificationRoute =
+  '/(tabs)/focus' | '/(tabs)/tasks' | '/(tabs)/study' | '/(tabs)/habits';
+
+export function resolveNotificationRoute(
+  data: Record<string, unknown> | undefined,
+): NotificationRoute | null {
+  if (!data) return null;
+  if (data.lifeosKind === 'focus') return '/(tabs)/focus';
+  if (data.lifeosKind !== 'reminder') return null;
+  switch (data.category) {
+    case 'tasks':
+      return '/(tabs)/tasks';
+    case 'study':
+    case 'exams':
+      return '/(tabs)/study';
+    case 'habits':
+      return '/(tabs)/habits';
+    default:
+      return null;
+  }
+}
+
 const REMINDER_HOURS = [8, 15, 22] as const;
 const localTime = (date: Date, hour: number): Date =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate(), hour, 0, 0, 0);
 
 function completedHabitDates(habit: Workspace['habits'][number]): Set<string> {
   return new Set([...(habit.history ?? []), ...(habit.doneDate ? [habit.doneDate] : [])]);
+}
+
+function effectiveTaskDue(
+  task: Workspace['tasks'][number],
+  todayKey: string,
+  tomorrowKey: string,
+): string {
+  if (task.due) return task.due;
+  if (task.date === 'today') return todayKey;
+  if (task.date === 'tomorrow') return tomorrowKey;
+  return '';
 }
 
 function daysBetween(from: string, to: string): number {
@@ -42,6 +75,38 @@ function daysBetween(from: string, to: string): number {
 function normalizedTarget(value: number): number {
   const target = Math.round(Number(value) || 180);
   return Math.max(5, Math.min(1440, target));
+}
+
+/**
+ * Lightweight fingerprint of only the workspace fields that affect reminder
+ * scheduling, so unrelated edits (notes, finance, library, timer ticks) don't
+ * cancel and reschedule Android alarms unnecessarily.
+ */
+export function reminderScheduleFingerprint(
+  workspace: Workspace,
+  studyTargetMins: number,
+  settings: ReminderSettings,
+  now = new Date(),
+): string {
+  const today = dayKey(now);
+  if (!settings.enabled) return `off:${today}`;
+  return JSON.stringify({
+    today,
+    target: normalizedTarget(studyTargetMins),
+    categories: settings.categories,
+    tasks: workspace.tasks
+      .filter((task) => task.status !== 'done')
+      .map((task) => [task.id, task.title, task.date, task.due]),
+    sessions: workspace.sessions.map((session) => [session.date, session.minutes]),
+    habits: workspace.habits.map((habit) => [
+      habit.id,
+      habit.frequency,
+      habit.days,
+      habit.doneDate,
+      habit.history,
+    ]),
+    exams: workspace.exams.map((exam) => [exam.name, exam.date]),
+  });
 }
 
 /**
@@ -60,6 +125,8 @@ export function buildReminderSchedule(
 
   const result: ReminderCandidate[] = [];
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayKey = dayKey(start);
+  const tomorrowKey = dayKey(addDays(1, start));
   const target = normalizedTarget(studyTargetMins);
 
   for (let offset = 0; offset <= Math.floor(daysAhead); offset += 1) {
@@ -71,9 +138,11 @@ export function buildReminderSchedule(
     })).filter((slot) => slot.triggerAt.getTime() > now.getTime());
 
     if (settings.categories.tasks) {
-      const dueTasks = workspace.tasks.filter(
-        (task) => task.status !== 'done' && Boolean(task.due) && task.due <= dateKey,
-      );
+      const dueTasks = workspace.tasks.filter((task) => {
+        if (task.status === 'done') return false;
+        const due = effectiveTaskDue(task, todayKey, tomorrowKey);
+        return Boolean(due) && due <= dateKey;
+      });
       for (const task of dueTasks) {
         for (const slot of reminderTimes) {
           result.push({

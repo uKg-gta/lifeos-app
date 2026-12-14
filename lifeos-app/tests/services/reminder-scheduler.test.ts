@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultWorkspace } from '../../src/core/workspace';
 import type { ReminderSettings } from '../../src/core/reminders';
 import {
+  MAX_ANDROID_SCHEDULED_REMINDERS,
   cancelFocusCompletionNotification,
   refreshAndroidReminders,
   scheduleFocusCompletionNotification,
@@ -97,6 +98,24 @@ describe('Android notification scheduling', () => {
     expect(
       scheduledItems.filter((item) => item.content.data?.lifeosKind === 'reminder'),
     ).toHaveLength(24);
+  });
+
+  it('caps scheduled reminders to MAX_ANDROID_SCHEDULED_REMINDERS chronologically', async () => {
+    const workspace = defaultWorkspace();
+    workspace.tasks = Array.from({ length: 5 }, (_, index) => ({
+      id: index + 1,
+      title: `Task ${index + 1}`,
+      date: 'today' as const,
+      due: '2026-12-06',
+      priority: 'High' as const,
+      category: 'Study',
+      estimate: 0,
+      status: 'todo' as const,
+    }));
+
+    await refreshAndroidReminders(workspace, 180, settings(true), new Date(2026, 11, 6, 7));
+
+    expect(mocks.schedule).toHaveBeenCalledTimes(MAX_ANDROID_SCHEDULED_REMINDERS);
   });
 
   it('cancels existing reminders when the user disables them', async () => {

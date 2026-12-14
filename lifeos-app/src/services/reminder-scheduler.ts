@@ -5,6 +5,7 @@ import { buildReminderSchedule, type ReminderSettings } from '../core/reminders'
 import type { Workspace } from '../core/types';
 
 const CHANNEL_ID = 'lifeos-reminders';
+export const MAX_ANDROID_SCHEDULED_REMINDERS = 60;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -80,7 +81,10 @@ export function refreshAndroidReminders(
     if (!settings.enabled) return;
     const permission = await Notifications.getPermissionsAsync();
     if (!permission.granted) return;
-    const candidates = buildReminderSchedule(workspace, studyTargetMins, settings, now);
+    const candidates = buildReminderSchedule(workspace, studyTargetMins, settings, now).slice(
+      0,
+      MAX_ANDROID_SCHEDULED_REMINDERS,
+    );
     for (const candidate of candidates) {
       await Notifications.scheduleNotificationAsync({
         content: {

@@ -30,7 +30,11 @@ import { createRecordId } from '../src/core/sync-core';
 import { focusTimerSeconds, resolveExpiredFocusTimer } from '../src/core/focus-utils';
 import { formatMinutes } from '../src/core/format-utils';
 import { rolloverWorkspace } from '../src/core/rollover';
-import { DEFAULT_REMINDER_SETTINGS } from '../src/core/reminders';
+import {
+  DEFAULT_REMINDER_SETTINGS,
+  reminderScheduleFingerprint,
+  resolveNotificationRoute,
+} from '../src/core/reminders';
 import { loadReminderSettings } from '../src/services/reminder-settings';
 import {
   cancelFocusCompletionNotification,
@@ -54,6 +58,8 @@ export default function RootLayout() {
   });
   const router = useRouter();
   const activationKey = useRef<string | null>(null);
+  const lastReminderSignature = useRef<string | null>(null);
+  const handledNotificationId = useRef<string | null>(null);
   const theme = useThemeTokens();
   const userId = useLifeOSStore((state) => state.user?.id ?? null);
   const workspace = useLifeOSStore((state) => state.workspace);
@@ -152,9 +158,15 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     if (!userId || !isReady || loadedReminderUserId !== userId) {
-      void refreshAndroidReminders(workspace, studyTargetMins, DEFAULT_REMINDER_SETTINGS);
+      if (lastReminderSignature.current !== 'disabled') {
+        lastReminderSignature.current = 'disabled';
+        void refreshAndroidReminders(workspace, studyTargetMins, DEFAULT_REMINDER_SETTINGS);
+      }
       return;
     }
+    const signature = `${userId}:${reminderScheduleFingerprint(workspace, studyTargetMins, reminderSettings)}`;
+    if (lastReminderSignature.current === signature) return;
+    lastReminderSignature.current = signature;
     void refreshAndroidReminders(workspace, studyTargetMins, reminderSettings).catch(
       () => undefined,
     );
@@ -236,29 +248,37 @@ export default function RootLayout() {
   }, [isReady, focusTimer.mode, focusTimer.running, focusTimer.startedAt, focusTimer.remaining]);
 
   useEffect(() => {
-    if (Platform.OS === 'web') return;
-    const routeFromData = (data: Record<string, unknown> | undefined) => {
-      if (!data) return;
-      if (data.lifeosKind === 'focus') {
-        router.push('/(tabs)/focus');
+    if (Platform.OS === 'web' || !isReady || !userId) return;
+    let pendingTimeout: ReturnType<typeof setTimeout> | null = null;
+    const handleResponse = (
+      response: Notifications.NotificationResponse | null,
+      deferForColdStart: boolean,
+    ) => {
+      if (!response) return;
+      const id = response.notification.request.identifier;
+      if (handledNotificationId.current === id) return;
+      const data = response.notification.request.content.data as
+        Record<string, unknown> | undefined;
+      const route = resolveNotificationRoute(data);
+      if (!route) return;
+      handledNotificationId.current = id;
+      if (deferForColdStart) {
+        pendingTimeout = setTimeout(() => router.push(route), 0);
+      } else {
+        router.push(route);
       }
     };
     void Notifications.getLastNotificationResponseAsync()
-      .then((response) => {
-        const data = response?.notification.request.content.data as
-          Record<string, unknown> | undefined;
-        routeFromData(data);
-      })
+      .then((response) => handleResponse(response, true))
       .catch(() => undefined);
     const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const data = response.notification.request.content.data as
-        Record<string, unknown> | undefined;
-      routeFromData(data);
+      handleResponse(response, false);
     });
     return () => {
+      if (pendingTimeout) clearTimeout(pendingTimeout);
       sub.remove();
     };
-  }, [router]);
+  }, [router, isReady, userId]);
 
   useEffect(() => {
     let lastCheckedDay = '';
@@ -274,12 +294,14 @@ export default function RootLayout() {
           Object.assign(workspace, result.workspace);
         });
       const current = useLifeOSStore.getState();
-      if (current.user && Platform.OS === 'android')
+      if (current.user && Platform.OS === 'android') {
+        lastReminderSignature.current = `${current.user.id}:${reminderScheduleFingerprint(current.workspace, current.preferences.studyTargetMins, current.reminderSettings)}`;
         void refreshAndroidReminders(
           current.workspace,
           current.preferences.studyTargetMins,
           current.reminderSettings,
         ).catch(() => undefined);
+      }
     };
     checkDay();
     const interval = setInterval(checkDay, 30000);
@@ -290,12 +312,14 @@ export default function RootLayout() {
             if (state === 'active') {
               checkDay();
               const current = useLifeOSStore.getState();
-              if (current.user && Platform.OS === 'android')
+              if (current.user && Platform.OS === 'android') {
+                lastReminderSignature.current = `${current.user.id}:${reminderScheduleFingerprint(current.workspace, current.preferences.studyTargetMins, current.reminderSettings)}`;
                 void refreshAndroidReminders(
                   current.workspace,
                   current.preferences.studyTargetMins,
                   current.reminderSettings,
                 ).catch(() => undefined);
+              }
             }
           });
     const onVisibilityChange = () => {
