@@ -29,7 +29,7 @@
         "backgroundColor": "#111315",
         "foregroundImage": "./assets/adaptive-icon.png"
       },
-      "versionCode": 3
+      "versionCode": 4
     },
     "ios": {
       "bundleIdentifier": "com.lifeos.personal"
