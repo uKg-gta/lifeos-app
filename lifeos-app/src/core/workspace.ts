@@ -386,15 +386,30 @@ export function normalizeWorkspace(value: unknown): Workspace {
       text: stringValue(item.text, '', 300),
     })),
   }));
-  const projects = withIds(objectRows(input.projects), (row, id): ProjectRecord => ({
-    ...row,
-    id,
-    _lifeosUpdatedAt: syncStamp(row),
-    title: stringValue(row.title, 'Untitled', 140),
-    status: stringValue(row.status, 'Not started', 40),
-    tasks: Math.max(0, numberValue(row.tasks)),
-    done: Math.max(0, numberValue(row.done)),
-  }));
+  const projects = withIds(objectRows(input.projects), (row, id): ProjectRecord => {
+    const milestones = normalizeStepRows(row.milestones);
+    const hasMilestones = milestones.length > 0;
+    return {
+      ...row,
+      id,
+      _lifeosUpdatedAt: syncStamp(row),
+      title: stringValue(row.title, 'Untitled', 140),
+      status: stringValue(row.status, 'Not started', 40),
+      tasks: hasMilestones ? milestones.length : Math.max(0, numberValue(row.tasks)),
+      done: hasMilestones
+        ? milestones.filter((step) => step.done).length
+        : Math.max(0, numberValue(row.done)),
+      category: stringValue(row.category, '', 40),
+      date: stringValue(row.date, '', 40),
+      desc: stringValue(row.desc, '', 5000),
+      milestones,
+      timeline: objectRows(row.timeline).map((item) => ({
+        ...item,
+        date: stringValue(item.date, '', 40),
+        text: stringValue(item.text, '', 300),
+      })),
+    };
+  });
   const investments = withIds(objectRows(input.investments), (row, id): Investment => ({
     ...row,
     id,

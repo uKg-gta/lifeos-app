@@ -82,6 +82,13 @@ export function validateGoalInput(title: string): Validation<{ title: string }> 
     : { ok: false, error: 'Enter a goal name.' };
 }
 
+export function validateProjectInput(title: string): Validation<{ title: string }> {
+  const cleanTitle = title.trim();
+  return cleanTitle
+    ? { ok: true, value: { title: cleanTitle } }
+    : { ok: false, error: 'Enter a project name.' };
+}
+
 export function validateResourceInput(title: string): Validation<{ title: string }> {
   const cleanTitle = title.trim();
   return cleanTitle

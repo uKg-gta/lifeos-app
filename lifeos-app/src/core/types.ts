@@ -124,13 +124,17 @@ export interface Goal extends SyncRecord {
   timeline: GoalTimelineItem[];
 }
 
-/** Existing data-only collection. The reference app has no separate Projects UI. */
 export interface ProjectRecord extends SyncRecord {
   id: number;
   title: string;
   status: string;
   tasks: number;
   done: number;
+  category?: string;
+  date?: string;
+  desc?: string;
+  milestones?: GoalStep[];
+  timeline?: GoalTimelineItem[];
 }
 
 export interface Investment extends SyncRecord {
