@@ -77,9 +77,7 @@ export function resolveCategoryName(
   customInput: string,
   existingCategories: readonly string[] = [],
 ): string {
-  const raw = (selected === CUSTOM_CATEGORY_VALUE ? customInput : selected)
-    .trim()
-    .slice(0, 40);
+  const raw = (selected === CUSTOM_CATEGORY_VALUE ? customInput : selected).trim().slice(0, 40);
   if (!raw) return '';
   const lower = raw.toLowerCase();
   const match = existingCategories.find((item) => item.trim().toLowerCase() === lower);
