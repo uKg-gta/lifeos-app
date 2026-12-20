@@ -1,6 +1,91 @@
 import type { Budget, Transaction, Workspace } from './types';
 import { dayKey } from './date-utils';
 
+export const DEFAULT_BUDGET_CATEGORIES = [
+  'Living',
+  'Study',
+  'Health',
+  'Personal',
+  'Food',
+  'Transport',
+  'Bills',
+  'Shopping',
+  'Other',
+] as const;
+
+export const DEFAULT_INCOME_CATEGORIES = [
+  'Income',
+  'Salary',
+  'Freelance',
+  'Investment',
+  'Other',
+] as const;
+
+export const CUSTOM_CATEGORY_VALUE = '__custom__';
+
+function dedupeCategories(values: readonly string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const raw of values) {
+    const clean = String(raw || '')
+      .trim()
+      .slice(0, 40);
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+  return result;
+}
+
+export function collectBudgetCategories(
+  workspace: Pick<Workspace, 'budgets' | 'transactions'>,
+): string[] {
+  return dedupeCategories([
+    ...DEFAULT_BUDGET_CATEGORIES,
+    ...workspace.budgets.map((item) => item.name),
+    ...workspace.transactions
+      .filter((item) => item.type === 'expense')
+      .map((item) => item.category),
+  ]);
+}
+
+export function collectTransactionCategories(
+  workspace: Pick<Workspace, 'budgets' | 'transactions'>,
+  type: 'expense' | 'income' = 'expense',
+): string[] {
+  if (type === 'income') {
+    return dedupeCategories([
+      ...DEFAULT_INCOME_CATEGORIES,
+      ...workspace.transactions
+        .filter((item) => item.type === 'income')
+        .map((item) => item.category),
+    ]);
+  }
+  return dedupeCategories([
+    ...DEFAULT_BUDGET_CATEGORIES,
+    ...workspace.budgets.map((item) => item.name),
+    ...workspace.transactions
+      .filter((item) => item.type === 'expense')
+      .map((item) => item.category),
+  ]);
+}
+
+export function resolveCategoryName(
+  selected: string,
+  customInput: string,
+  existingCategories: readonly string[] = [],
+): string {
+  const raw = (selected === CUSTOM_CATEGORY_VALUE ? customInput : selected)
+    .trim()
+    .slice(0, 40);
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
+  const match = existingCategories.find((item) => item.trim().toLowerCase() === lower);
+  return match ?? raw;
+}
+
 export function transactionDate(raw: string, now = new Date()): string {
   const value = String(raw || '').trim();
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;

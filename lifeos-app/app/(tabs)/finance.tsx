@@ -17,11 +17,15 @@ import {
 } from '../../src/components/NativeUI';
 import { dayKey } from '../../src/core/date-utils';
 import {
+  CUSTOM_CATEGORY_VALUE,
   budgetCycleLabel as cycleLabel,
   budgetCycleStart as cycleStart,
   budgetUsage,
+  collectBudgetCategories,
+  collectTransactionCategories,
   financeCycles,
   financeSummary,
+  resolveCategoryName,
   transactionDate,
   transactionsForCycle,
 } from '../../src/core/finance-utils';
@@ -41,8 +45,6 @@ import { useThemeTokens } from '../../src/theme/use-theme';
 type EntryKind = 'transaction' | 'budget' | 'asset' | 'investment' | 'liability';
 type EditableEntry = Transaction | Budget | Asset | Investment | Liability;
 
-const TXN_CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Income', 'Investment', 'Other'];
-const BUDGET_CATEGORIES = ['Living', 'Study', 'Health', 'Personal', 'Other'];
 const ASSET_TYPES = ['Cash', 'Bank account', 'Savings', 'Property', 'Other'];
 const INVESTMENT_TYPES = ['Mutual fund', 'SIP', 'Stock', 'ETF', 'Fixed deposit', 'Other'];
 
@@ -66,18 +68,28 @@ export default function FinanceScreen() {
   const today = dayKey();
   const currentCycle = cycleStart(today, resetDay);
 
-  const transactionCategories = [
-    ...new Set([
-      ...TXN_CATEGORIES,
-      ...workspace.transactions.map((item) => item.category).filter(Boolean),
-    ]),
-  ];
-  const budgetCategories = [
-    ...new Set([
-      ...BUDGET_CATEGORIES,
-      ...workspace.budgets.map((item) => item.name).filter(Boolean),
-    ]),
-  ];
+  const [txnType, setTxnType] = useState<'expense' | 'income'>('expense');
+  const [customCategory, setCustomCategory] = useState('');
+
+  const transactionCategories = useMemo(
+    () => collectTransactionCategories(workspace, txnType),
+    [workspace, txnType],
+  );
+  const budgetCategories = useMemo(() => collectBudgetCategories(workspace), [workspace]);
+  const transactionCategoryOptions = useMemo(
+    () => [
+      ...transactionCategories.map((item) => ({ value: item, label: item })),
+      { value: CUSTOM_CATEGORY_VALUE, label: '+ Create custom category…' },
+    ],
+    [transactionCategories],
+  );
+  const budgetCategoryOptions = useMemo(
+    () => [
+      ...budgetCategories.map((item) => ({ value: item, label: item })),
+      { value: CUSTOM_CATEGORY_VALUE, label: '+ Create custom category…' },
+    ],
+    [budgetCategories],
+  );
   const assetTypes = [
     ...new Set([...ASSET_TYPES, ...workspace.assets.map((item) => item.type).filter(Boolean)]),
   ];
@@ -98,7 +110,6 @@ export default function FinanceScreen() {
   const [kind, setKind] = useState<EntryKind>('transaction');
   const [editing, setEditing] = useState<EditableEntry | null>(null);
   const [open, setOpen] = useState(false);
-  const [txnType, setTxnType] = useState<'expense' | 'income'>('expense');
   const [title, setTitle] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Living');
@@ -122,6 +133,7 @@ export default function FinanceScreen() {
     (entryKind: EntryKind, item?: EditableEntry) => {
       setKind(entryKind);
       setEditing(item ?? null);
+      setCustomCategory('');
       if (entryKind === 'transaction') {
         const row = item as Transaction | undefined;
         setTitle(row?.title ?? '');
@@ -189,12 +201,17 @@ export default function FinanceScreen() {
         Alert.alert('Invalid transaction', result.error);
         return;
       }
+      const resolvedCategory = resolveCategoryName(category, customCategory, transactionCategories);
+      if (!resolvedCategory) {
+        Alert.alert('Invalid category', 'Enter a custom category name.');
+        return;
+      }
       void workspaceSync.updateWorkspace((w) => {
         const data = {
           title: result.value.title,
           amount: result.value.amount,
           type: txnType,
-          category,
+          category: resolvedCategory,
           date: result.value.date,
         };
         const row = editing
@@ -204,7 +221,8 @@ export default function FinanceScreen() {
         else w.transactions.push({ id: createRecordId(), ...data });
       });
     } else if (kind === 'budget') {
-      const result = validateBudgetInput(name, budgetLimit);
+      const resolvedBudgetName = resolveCategoryName(name, customCategory, budgetCategories);
+      const result = validateBudgetInput(resolvedBudgetName, budgetLimit);
       if (!result.ok) {
         Alert.alert('Invalid budget', result.error);
         return;
@@ -681,7 +699,16 @@ export default function FinanceScreen() {
                 { value: 'expense', label: 'Expense' },
                 { value: 'income', label: 'Income' },
               ]}
-              onChange={(v) => setTxnType(v as 'expense' | 'income')}
+              onChange={(v) => {
+                const nextType = v as 'expense' | 'income';
+                setTxnType(nextType);
+                if (category !== CUSTOM_CATEGORY_VALUE) {
+                  const nextCategories = collectTransactionCategories(workspace, nextType);
+                  if (!nextCategories.includes(category)) {
+                    setCategory(nextType === 'income' ? 'Income' : 'Living');
+                  }
+                }
+              }}
             />
             <Field
               label="Description"
@@ -699,9 +726,22 @@ export default function FinanceScreen() {
             <SelectField
               label="Category"
               value={category}
-              options={transactionCategories}
-              onChange={setCategory}
+              options={transactionCategoryOptions}
+              onChange={(val) => {
+                setCategory(val);
+                if (val !== CUSTOM_CATEGORY_VALUE) setCustomCategory('');
+              }}
             />
+            {category === CUSTOM_CATEGORY_VALUE ? (
+              <Field
+                label="Custom category name"
+                value={customCategory}
+                onChangeText={setCustomCategory}
+                placeholder={
+                  txnType === 'income' ? 'e.g. Bonus, Dividends' : 'e.g. Groceries, Rent, Gym'
+                }
+              />
+            ) : null}
             <DatePickerField label="Date" value={date} onChange={setDate} />
           </>
         ) : null}
@@ -710,11 +750,22 @@ export default function FinanceScreen() {
             <SelectField
               label="Expense category"
               value={name}
-              options={budgetCategories}
-              onChange={setName}
+              options={budgetCategoryOptions}
+              onChange={(val) => {
+                setName(val);
+                if (val !== CUSTOM_CATEGORY_VALUE) setCustomCategory('');
+              }}
             />
+            {name === CUSTOM_CATEGORY_VALUE ? (
+              <Field
+                label="Custom category name"
+                value={customCategory}
+                onChangeText={setCustomCategory}
+                placeholder="e.g. Groceries, Rent, Gym"
+              />
+            ) : null}
             <BodyText
-              text="Choose the same category you use when adding an expense."
+              text="Custom categories added here also appear when logging an expense."
               muted
               size={11}
             />

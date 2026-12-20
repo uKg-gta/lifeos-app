@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CUSTOM_CATEGORY_VALUE,
   budgetCycleStart,
   budgetUsage,
+  collectBudgetCategories,
+  collectTransactionCategories,
   financeCycles,
   financeSummary,
+  resolveCategoryName,
   transactionDate,
   transactionsForCycle,
 } from '../../src/core/finance-utils';
@@ -87,5 +91,52 @@ describe('finance cycles and net worth', () => {
       transactionsForCycle(workspace.transactions, '2026-11-10', 10).map((item) => item.id),
     ).toEqual([3]);
     expect(financeCycles(workspace.transactions, '2026-12-15', 10)).toContain('2026-12-10');
+  });
+
+  it('connects custom categories two-way between budgets and expense transactions', () => {
+    const workspace = defaultWorkspace();
+    workspace.budgets = [{ name: 'Gym', total: 2500, used: 0 }];
+    workspace.transactions = [
+      {
+        id: 10,
+        title: 'Coffee beans',
+        amount: 450,
+        type: 'expense',
+        category: 'Coffee',
+        date: '2026-12-15',
+      },
+      {
+        id: 11,
+        title: 'Dividend',
+        amount: 1200,
+        type: 'income',
+        category: 'Dividends',
+        date: '2026-12-15',
+      },
+    ];
+
+    const expenseCategories = collectTransactionCategories(workspace, 'expense');
+    const budgetCategories = collectBudgetCategories(workspace);
+    const incomeCategories = collectTransactionCategories(workspace, 'income');
+
+    expect(expenseCategories).toContain('Gym');
+    expect(expenseCategories).toContain('Coffee');
+    expect(expenseCategories).not.toContain('Dividends');
+
+    expect(budgetCategories).toContain('Gym');
+    expect(budgetCategories).toContain('Coffee');
+    expect(budgetCategories).not.toContain('Dividends');
+
+    expect(incomeCategories).toContain('Dividends');
+    expect(incomeCategories).not.toContain('Gym');
+  });
+
+  it('resolves custom category input with trimming, 40-char limit, and case-insensitive matching', () => {
+    const existing = ['Living', 'Gym', 'Coffee'];
+    expect(resolveCategoryName(CUSTOM_CATEGORY_VALUE, '  gym  ', existing)).toBe('Gym');
+    expect(resolveCategoryName(CUSTOM_CATEGORY_VALUE, '  Groceries  ', existing)).toBe('Groceries');
+    expect(resolveCategoryName(CUSTOM_CATEGORY_VALUE, '   ', existing)).toBe('');
+    expect(resolveCategoryName('Living', 'Ignored', existing)).toBe('Living');
+    expect(resolveCategoryName(CUSTOM_CATEGORY_VALUE, 'A'.repeat(60), existing)).toHaveLength(40);
   });
 });
